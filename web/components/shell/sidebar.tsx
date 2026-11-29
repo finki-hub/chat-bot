@@ -40,6 +40,7 @@ export type SidebarProps = {
   onGenerateTitle?: (id: string) => void;
   onNewChat: () => void;
   onOpen?: () => void;
+  onPin?: MaybeAsyncAction<[id: string, pinned: boolean]>;
   onRename: MaybeAsyncAction<[id: string, title: string]>;
   onRetryList?: () => Promise<void>;
   onSelect: (id: string) => void;
@@ -88,6 +89,7 @@ export const Sidebar = ({
   onGenerateTitle,
   onNewChat,
   onOpen,
+  onPin,
   onRename,
   onRetryList,
   onSelect,
@@ -285,6 +287,7 @@ export const Sidebar = ({
         generatingTitleId={generatingTitleId}
         onDelete={onDelete}
         onGenerateTitle={onGenerateTitle}
+        onPin={onPin}
         onRename={onRename}
         onSelect={handleSelect}
       />

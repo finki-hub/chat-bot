@@ -20,6 +20,7 @@ from app.data.chat_persistence import (
     load_conversation,
     search_conversations,
     set_active_stream,
+    set_conversation_pinned,
     update_conversation,
     upsert_message,
 )
@@ -57,6 +58,7 @@ from app.schemas.chat_state import (
     ChatHistoryDeleteResponse,
     ClearStaleActiveStreamsRequest,
     ClearStaleActiveStreamsResponse,
+    ConversationPinRequest,
     ConversationUpdateRequest,
     SetActiveStreamRequest,
     UserMessageUpsertRequest,
@@ -306,6 +308,27 @@ async def update_conversation_state(
         conversation_id=conversation_id,
         user_id=payload.user_id,
         update=ChatConversationUpdate(model=payload.model, title=payload.title),
+    )
+    if updated is None:
+        raise _not_found()
+    return updated
+
+
+@router.put(
+    "/conversations/{conversation_id}/pin",
+    status_code=status.HTTP_200_OK,
+    operation_id="pinChatStateConversation",
+)
+async def pin_conversation_state(
+    conversation_id: UUID,
+    payload: ConversationPinRequest,
+    db: ChatPersistenceDatabase = db_dep,
+) -> ChatConversation:
+    updated = await set_conversation_pinned(
+        db,
+        conversation_id=conversation_id,
+        user_id=payload.user_id,
+        pinned=payload.pinned,
     )
     if updated is None:
         raise _not_found()

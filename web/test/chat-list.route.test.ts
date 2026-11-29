@@ -38,6 +38,7 @@ describe('GET /api/chat', () => {
       {
         id: CONVERSATION_ID,
         model: 'claude-sonnet-5-5',
+        pinned: false,
         title: 'Stored title',
       },
     ]);

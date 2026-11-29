@@ -107,7 +107,10 @@ const parseConversations = (value: unknown): ConversationRow[] => {
       if (typeof item !== 'object' || item === null) {
         return null;
       }
-      const { id, model, title, updatedAt } = item as Record<string, unknown>;
+      const { id, model, pinned, title, updatedAt } = item as Record<
+        string,
+        unknown
+      >;
       return typeof id !== 'string' ||
         (model !== null && typeof model !== 'string') ||
         (title !== null && typeof title !== 'string')
@@ -115,6 +118,7 @@ const parseConversations = (value: unknown): ConversationRow[] => {
         : {
             id,
             model,
+            ...(pinned === true && { pinned }),
             title: title ?? 'New conversation',
             ...(typeof updatedAt === 'string' && { updatedAt }),
           };
@@ -273,6 +277,21 @@ export const saveChatConversation = async ({
     }),
     headers: { 'content-type': 'application/json' },
     method: 'PATCH',
+  });
+
+  if (!response.ok) {
+    throw new ChatConversationRequestError(response.status);
+  }
+};
+
+export const pinChatConversation = async (
+  id: string,
+  pinned: boolean,
+): Promise<void> => {
+  const response = await fetch(`/api/chat/${encodeURIComponent(id)}/pin`, {
+    body: JSON.stringify({ pinned }),
+    headers: { 'content-type': 'application/json' },
+    method: 'PUT',
   });
 
   if (!response.ok) {

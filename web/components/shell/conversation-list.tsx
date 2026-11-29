@@ -25,6 +25,7 @@ export type ConversationListProps = {
   generatingTitleId?: null | string;
   onDelete: MaybeAsyncAction<[id: string]>;
   onGenerateTitle?: (id: string) => void;
+  onPin?: MaybeAsyncAction<[id: string, pinned: boolean]>;
   onRename: MaybeAsyncAction<[id: string, title: string]>;
   onSelect: (id: string) => void;
 };
@@ -35,6 +36,7 @@ export const ConversationList = ({
   generatingTitleId = null,
   onDelete,
   onGenerateTitle,
+  onPin,
   onRename,
   onSelect,
 }: ConversationListProps) => {
@@ -110,6 +112,7 @@ export const ConversationList = ({
           generatingTitleId={generatingTitleId}
           onDeleteAction={setPendingDelete}
           onGenerateTitle={onGenerateTitle}
+          onPin={onPin}
           onRenameAction={openRename}
         />
       </div>

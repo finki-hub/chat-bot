@@ -281,6 +281,23 @@ describe('buildChatTransport', () => {
     await expect(listChatConversations()).resolves.toStrictEqual([]);
   });
 
+  it('keeps the pinned flag only when it is true', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json([
+          { id: 'a', model: null, pinned: true, title: 'A' },
+          { id: 'b', model: null, pinned: false, title: 'B' },
+        ]),
+      ),
+    );
+
+    await expect(listChatConversations()).resolves.toStrictEqual([
+      { id: 'a', model: null, pinned: true, title: 'A' },
+      { id: 'b', model: null, title: 'B' },
+    ]);
+  });
+
   it('returns null when conversation history JSON cannot be parsed', async () => {
     vi.stubGlobal(
       'fetch',

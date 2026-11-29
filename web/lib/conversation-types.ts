@@ -29,6 +29,7 @@ export type ChatSearchResult = {
 export type ConversationRow = {
   readonly id: string;
   readonly model: null | string;
+  readonly pinned?: boolean;
   readonly title: string;
   // A new chat whose title is still being generated; `title` is a placeholder.
   readonly titlePending?: boolean;

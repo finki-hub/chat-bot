@@ -181,6 +181,7 @@ export const ChatScreen = () => {
     onEditMessage,
     onGenerateTitle,
     onNewChat,
+    onPin,
     onRename,
     onRetryConversationList,
     onSelect,
@@ -291,6 +292,7 @@ export const ChatScreen = () => {
           onOpen={() => {
             setSidebarOpen(true);
           }}
+          onPin={onPin}
           onRename={onRename}
           onRetryList={onRetryConversationList}
           onSelect={handleSelectConversation}

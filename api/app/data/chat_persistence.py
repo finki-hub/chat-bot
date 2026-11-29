@@ -96,6 +96,28 @@ async def update_conversation(
     return None if row is None else conversation_from_row(row)
 
 
+async def set_conversation_pinned(
+    db: ChatPersistenceDatabase,
+    *,
+    conversation_id: UUID,
+    user_id: UUID,
+    pinned: bool,
+) -> ChatConversation | None:
+    """Pin or unpin without touching updated_at, so the chat keeps its place."""
+    row = await db.fetchrow(
+        """
+        UPDATE chat_conversation
+        SET pinned_at = CASE WHEN $3 THEN COALESCE(pinned_at, NOW()) END
+        WHERE id = $1 AND user_id = $2
+        RETURNING *
+        """,
+        conversation_id,
+        user_id,
+        pinned,
+    )
+    return None if row is None else conversation_from_row(row)
+
+
 async def list_conversations(
     db: ChatPersistenceDatabase,
     *,
@@ -107,7 +129,8 @@ async def list_conversations(
         SELECT *
         FROM chat_conversation
         WHERE user_id = $1
-        ORDER BY updated_at DESC
+        -- Pinned chats first, so the limit never drops an old pinned one.
+        ORDER BY pinned_at DESC NULLS LAST, updated_at DESC
         LIMIT $2
         """,
         user_id,

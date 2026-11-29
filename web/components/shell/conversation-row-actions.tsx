@@ -2,10 +2,13 @@ import {
   Ellipsis,
   LoaderCircle,
   Pencil,
+  Pin,
+  PinOff,
   Trash2,
   WandSparkles,
 } from 'lucide-react';
 
+import type { MaybeAsyncAction } from '@/lib/action-result';
 import type { ConversationRow } from '@/lib/conversation-types';
 
 import {
@@ -15,6 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { fireAndForget } from '@/lib/async';
 import { t } from '@/lib/i18n';
 
 type ConversationRowActionsProps = {
@@ -22,6 +26,7 @@ type ConversationRowActionsProps = {
   readonly generatingTitleId: null | string;
   readonly onDeleteAction: (conversation: ConversationRow) => void;
   readonly onGenerateTitle?: (id: string) => void;
+  readonly onPin?: MaybeAsyncAction<[id: string, pinned: boolean]>;
   readonly onRenameAction: (conversation: ConversationRow) => void;
 };
 
@@ -30,6 +35,7 @@ export const ConversationRowActions = ({
   generatingTitleId,
   onDeleteAction,
   onGenerateTitle,
+  onPin,
   onRenameAction,
 }: ConversationRowActionsProps) => {
   const isGeneratingAnyTitle = generatingTitleId !== null;
@@ -87,6 +93,27 @@ export const ConversationRowActions = ({
                 <WandSparkles aria-hidden="true" />
               )}
               {t('conversation.generateTitle')}
+            </DropdownMenuItem>
+          ) : null}
+          {onPin ? (
+            <DropdownMenuItem
+              className="min-h-11 pointer-fine:min-h-8"
+              onSelect={() => {
+                fireAndForget(
+                  Promise.resolve(
+                    onPin(conversation.id, conversation.pinned !== true),
+                  ),
+                );
+              }}
+            >
+              {conversation.pinned === true ? (
+                <PinOff aria-hidden="true" />
+              ) : (
+                <Pin aria-hidden="true" />
+              )}
+              {conversation.pinned === true
+                ? t('conversation.unpin')
+                : t('conversation.pin')}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem

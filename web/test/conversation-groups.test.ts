@@ -42,6 +42,20 @@ describe('groupConversationsByDate', () => {
     ]);
   });
 
+  it('puts pinned conversations in their own first section', () => {
+    const groups = groupConversationsByDate(
+      [{ ...row('pinned-old', at(90)), pinned: true }, row('today', at(0))],
+      NOW,
+    );
+
+    expect(
+      groups?.map((group) => [group.label, idsOf(group.conversations)]),
+    ).toStrictEqual([
+      ['Закачени', ['pinned-old']],
+      ['Денес', ['today']],
+    ]);
+  });
+
   it('stays flat when the API sends no timestamps', () => {
     expect(groupConversationsByDate([row('a'), row('b')], NOW)).toBeNull();
   });
