@@ -1,16 +1,23 @@
 import type { ConversationSharing } from '@/components/chat/use-conversation-sharing';
+import type { MyUIMessage } from '@/lib/api-types';
 
+import { ExportConversationButton } from '@/components/chat/export-conversation-button';
 import { ShareConversationButton } from '@/components/chat/share-conversation-button';
 import { t } from '@/lib/i18n';
 
 type ConversationContextBarProps = {
   readonly conversationId: string;
+  // A partial answer while one streams.
+  readonly exportDisabled?: boolean;
+  readonly messages: readonly MyUIMessage[];
   readonly sharing: ConversationSharing;
   readonly title: string;
 };
 
 export const ConversationContextBar = ({
   conversationId,
+  exportDisabled = false,
+  messages,
   sharing,
   title,
 }: ConversationContextBarProps) => (
@@ -26,6 +33,11 @@ export const ConversationContextBar = ({
     >
       {title}
     </h2>
+    <ExportConversationButton
+      disabled={exportDisabled}
+      messages={messages}
+      title={title}
+    />
     <ShareConversationButton
       conversationId={conversationId}
       sharing={sharing}

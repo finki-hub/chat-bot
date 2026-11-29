@@ -248,13 +248,20 @@ export const ChatScreen = () => {
   }, [markStopped, onStop]);
   // One share state for the header (phones) and the context bar (wider screens).
   const sharing = useConversationSharing(activeId);
+  const exportDisabled = status === 'streaming' || status === 'submitted';
 
   return (
     <div className="flex h-dvh w-full flex-col">
       <Header
         conversation={
           activeId
-            ? { id: activeId, sharing, title: activeConversationTitle }
+            ? {
+                exportDisabled,
+                id: activeId,
+                messages,
+                sharing,
+                title: activeConversationTitle,
+              }
             : undefined
         }
         onToggleSidebar={toggleSidebar}
@@ -306,6 +313,8 @@ export const ChatScreen = () => {
           {activeId ? (
             <ConversationContextBar
               conversationId={activeId}
+              exportDisabled={exportDisabled}
+              messages={messages}
               sharing={sharing}
               title={activeConversationTitle}
             />
