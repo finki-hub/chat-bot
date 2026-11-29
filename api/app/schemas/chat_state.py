@@ -34,6 +34,10 @@ class ConversationUpdateRequest(UserScopedRequest):
         return stripped
 
 
+class ConversationPinRequest(UserScopedRequest):
+    pinned: bool
+
+
 class UserMessageUpsertRequest(UserScopedRequest):
     id: UUID
     content: str = Field(min_length=1)

@@ -2,13 +2,21 @@ import type { ConversationRow } from '@/lib/conversation-types';
 
 import { t, type TKey } from '@/lib/i18n';
 
-const PERIODS = ['today', 'yesterday', 'week', 'month', 'older'] as const;
+const PERIODS = [
+  'pinned',
+  'today',
+  'yesterday',
+  'week',
+  'month',
+  'older',
+] as const;
 
 type Period = (typeof PERIODS)[number];
 
 const PERIOD_LABELS: Record<Period, TKey> = {
   month: 'sidebar.month',
   older: 'sidebar.older',
+  pinned: 'sidebar.pinned',
   today: 'sidebar.today',
   week: 'sidebar.week',
   yesterday: 'sidebar.yesterday',
@@ -55,7 +63,7 @@ const periodOf = (updatedAt: string | undefined, now: Date): Period => {
 };
 /* eslint-enable unicorn/prefer-temporal -- end of the calendar-day helpers. */
 
-// Date sections for the sidebar, newest first, keeping the server's order
+// Pinned chats, then date sections, newest first, keeping the server's order
 // inside each. Without any timestamps (an older API) the list stays flat.
 export const groupConversationsByDate = (
   conversations: readonly ConversationRow[],
@@ -69,7 +77,8 @@ export const groupConversationsByDate = (
   const byPeriod = new Map<Period, ConversationRow[]>();
 
   for (const row of conversations) {
-    const period = periodOf(row.updatedAt, now);
+    const period =
+      row.pinned === true ? 'pinned' : periodOf(row.updatedAt, now);
     const group = byPeriod.get(period);
 
     if (group === undefined) {

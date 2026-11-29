@@ -17,6 +17,7 @@ import {
   clearChatConversations,
   deleteChatConversation,
   DeleteChatConversationError,
+  pinChatConversation,
   saveChatConversation,
   StopChatStreamError,
 } from '@/lib/transport';
@@ -256,10 +257,30 @@ export const useConversationManagement = ({
     [refreshConversations],
   );
 
+  const handlePin = useCallback(
+    async (id: string, pinned: boolean): Promise<boolean> => {
+      try {
+        await pinChatConversation(id, pinned);
+        await refreshConversations();
+        return true;
+      } catch (error) {
+        if (
+          error instanceof ChatConversationRequestError ||
+          error instanceof TypeError
+        ) {
+          return false;
+        }
+        throw error;
+      }
+    },
+    [refreshConversations],
+  );
+
   return {
     handleClearAll,
     handleDelete,
     handleNewChat,
+    handlePin,
     handleRename,
     handleSelect,
     submitMessage,

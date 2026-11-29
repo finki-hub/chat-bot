@@ -293,6 +293,17 @@ class FakeChatDatabase:
             current["updated_at"] = self.now
             return current
 
+        if "UPDATE chat_conversation" in query and "SET pinned_at" in query:
+            conversation_id, user_id, pinned = args
+            current = self._owned_conversation(conversation_id, user_id)
+            if current is None:
+                return None
+            if not pinned:
+                current["pinned_at"] = None
+            elif current["pinned_at"] is None:
+                current["pinned_at"] = self.now
+            return current
+
         if "UPDATE chat_conversation" in query and "model = COALESCE" in query:
             conversation_id, user_id, model, title, status = args
             current = self._owned_conversation(conversation_id, user_id)
@@ -480,7 +491,14 @@ class FakeChatDatabase:
             rows = [
                 row for row in self.conversations.values() if row["user_id"] == user_id
             ]
-            return sorted(rows, key=self._updated_at, reverse=True)[:limit]
+            by_recency = sorted(rows, key=self._updated_at, reverse=True)
+            pinned = sorted(
+                (row for row in by_recency if row["pinned_at"] is not None),
+                key=self._pinned_at,
+                reverse=True,
+            )
+            unpinned = [row for row in by_recency if row["pinned_at"] is None]
+            return [*pinned, *unpinned][:limit]
 
         if "FROM chat_message" in query:
             (conversation_id,) = args
@@ -619,6 +637,12 @@ class FakeChatDatabase:
             raise TypeError("created_at must be datetime")
         return created_at
 
+    def _pinned_at(self, row: dict[str, object]) -> datetime:
+        pinned_at = row["pinned_at"]
+        if not isinstance(pinned_at, datetime):
+            raise TypeError("pinned_at must be datetime")
+        return pinned_at
+
     def _updated_at(self, row: dict[str, object]) -> datetime:
         updated_at = row["updated_at"]
         if not isinstance(updated_at, datetime):
@@ -647,6 +671,7 @@ class FakeChatDatabase:
             "active_status": active_status,
             "model": model,
             "title": title,
+            "pinned_at": None,
             "created_at": self.now,
             "updated_at": updated_at,
         }

@@ -12,6 +12,7 @@ from app.data.chat_persistence import (
     list_conversations,
     load_conversation,
     set_active_stream,
+    set_conversation_pinned,
     update_conversation,
     upsert_message,
 )
@@ -354,3 +355,52 @@ async def test_ordinary_upsert_allows_user_edit_with_null_response_id():
     assert edited.role == ChatMessageRole.USER
     assert edited.response_id is None
     assert edited.content == "synthetic edit"
+
+
+@pytest.mark.anyio
+async def test_pinned_conversations_list_first_without_moving_in_recents() -> None:
+    db = FakeChatDatabase()
+    ids = []
+    for title in ("Oldest", "Middle", "Newest"):
+        created = await create_conversation(
+            db,
+            ChatConversationCreate(id=uuid4(), user_id=OWNER_ID, title=title),
+        )
+        ids.append(created.id)
+    for hours, conversation_id in zip((3, 2, 1), ids, strict=True):
+        db.conversations[conversation_id]["updated_at"] = db.now - timedelta(
+            hours=hours,
+        )
+    oldest, middle, newest = ids
+
+    pinned = await set_conversation_pinned(
+        db,
+        conversation_id=oldest,
+        user_id=OWNER_ID,
+        pinned=True,
+    )
+    intruder = await set_conversation_pinned(
+        db,
+        conversation_id=middle,
+        user_id=INTRUDER_ID,
+        pinned=True,
+    )
+    limited = await list_conversations(db, user_id=OWNER_ID, limit=1)
+
+    assert pinned is not None
+    assert pinned.pinned_at is not None
+    assert pinned.updated_at == db.now - timedelta(hours=3)
+    assert intruder is None
+    assert [c.id for c in limited] == [oldest]
+
+    unpinned = await set_conversation_pinned(
+        db,
+        conversation_id=oldest,
+        user_id=OWNER_ID,
+        pinned=False,
+    )
+    listed = await list_conversations(db, user_id=OWNER_ID, limit=10)
+
+    assert unpinned is not None
+    assert unpinned.pinned_at is None
+    assert [c.id for c in listed] == [newest, middle, oldest]

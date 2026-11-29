@@ -61,6 +61,7 @@ type AssistantPersistence = {
 type ConversationSummary = {
   readonly id: string;
   readonly model: null | string;
+  readonly pinned: boolean;
   readonly title: null | string;
   readonly updatedAt?: string;
 };
@@ -99,11 +100,13 @@ const empty = (status: number): Response => new Response(null, { status });
 const conversationSummary = (conversation: {
   readonly id: string;
   readonly model?: null | string;
+  readonly pinned_at?: null | string;
   readonly title?: null | string;
   readonly updated_at?: string;
 }): ConversationSummary => ({
   id: conversation.id,
   model: conversation.model ?? null,
+  pinned: typeof conversation.pinned_at === 'string',
   title: conversation.title ?? null,
   ...(conversation.updated_at !== undefined && {
     updatedAt: conversation.updated_at,

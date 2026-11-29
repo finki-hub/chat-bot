@@ -32,6 +32,7 @@ export type ChatStateClient = {
   readonly markActiveStreamStreamingIfPending: (
     input: ClearActiveStreamInput,
   ) => Promise<void>;
+  readonly pinConversation: (input: PinConversationInput) => Promise<void>;
   // Drops everything after a user message that is being edited and resent.
   readonly pruneAfterUserMessage: (
     input: PruneAfterUserMessageInput,
@@ -74,6 +75,7 @@ export type ChatStateConversation = {
   readonly created_at?: string;
   readonly id: string;
   readonly model?: null | string;
+  readonly pinned_at?: null | string;
   readonly title?: null | string;
   readonly updated_at?: string;
   readonly user_id: string;
@@ -143,6 +145,12 @@ type ListConversationsInput = {
 
 type LoadConversationInput = {
   readonly conversationId: string;
+  readonly userId: string;
+};
+
+type PinConversationInput = {
+  readonly conversationId: string;
+  readonly pinned: boolean;
   readonly userId: string;
 };
 
@@ -342,6 +350,15 @@ export const createChatStateClient = (): ChatStateClient => ({
       {
         body: JSON.stringify({ user_id: userId }),
         method: 'POST',
+      },
+    );
+  },
+  pinConversation: async ({ conversationId, pinned, userId }) => {
+    await sendStateRequest(
+      `/conversations/${encodeURIComponent(conversationId)}/pin`,
+      {
+        body: JSON.stringify({ pinned, user_id: userId }),
+        method: 'PUT',
       },
     );
   },

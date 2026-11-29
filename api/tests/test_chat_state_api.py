@@ -1155,3 +1155,34 @@ def test_chat_state_clear_stale_active_streams_uses_cutoff() -> None:
     assert response.json() == {"cleared_count": 1}
     assert db.conversations[stale_conversation_id]["active_stream_id"] is None
     assert isinstance(db.conversations[fresh_conversation_id]["active_stream_id"], UUID)
+
+
+def test_chat_state_pins_only_owned_conversations() -> None:
+    db = FakeChatDatabase()
+    client = _client(db)
+    conversation_id = uuid4()
+    client.post(
+        "/chat/state/conversations",
+        headers=_auth_headers(),
+        json={"id": str(conversation_id), "user_id": OWNER_ID},
+    )
+
+    pinned = client.put(
+        f"/chat/state/conversations/{conversation_id}/pin",
+        headers=_auth_headers(),
+        json={"pinned": True, "user_id": OWNER_ID},
+    )
+    foreign = client.put(
+        f"/chat/state/conversations/{conversation_id}/pin",
+        headers=_auth_headers(),
+        json={"pinned": True, "user_id": str(uuid4())},
+    )
+    unauthorized = client.put(
+        f"/chat/state/conversations/{conversation_id}/pin",
+        json={"pinned": True, "user_id": OWNER_ID},
+    )
+
+    assert pinned.status_code == 200
+    assert pinned.json()["pinned_at"] is not None
+    assert foreign.status_code == 404
+    assert unauthorized.status_code == 401

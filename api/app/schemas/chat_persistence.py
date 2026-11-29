@@ -74,6 +74,7 @@ class ChatConversation(BaseModel):
     active_status: ActiveStreamStatus | None = None
     model: str | None = None
     title: str | None = None
+    pinned_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
