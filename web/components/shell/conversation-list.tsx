@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Bookmark } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 import type { MaybeAsyncAction } from '@/lib/action-result';
 import type { ConversationRow } from '@/lib/conversation-types';
@@ -16,8 +17,52 @@ import {
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { fireAndForget } from '@/lib/async';
-import { groupConversationsByDate } from '@/lib/conversation-groups';
+import {
+  type ConversationGroup,
+  groupConversationsByDate,
+} from '@/lib/conversation-groups';
 import { t } from '@/lib/i18n';
+
+// Saved chats sit in a tinted card with a bookmark, apart from the date groups.
+const ConversationGroupSection = ({
+  group,
+  renderRow,
+}: {
+  group: ConversationGroup;
+  renderRow: (conversation: ConversationRow) => ReactNode;
+}) => {
+  const saved = group.key === 'pinned';
+
+  return (
+    <section
+      aria-label={group.label}
+      className={
+        saved ? 'rounded-xl border border-primary/15 bg-primary/5 p-1' : ''
+      }
+      data-testid={saved ? 'saved-conversations' : undefined}
+    >
+      <h3
+        className={
+          saved
+            ? // The brand green is too light for small text on a light card.
+              'flex items-center gap-1.5 px-2 pb-1 pt-1 text-xs font-semibold text-green-800 dark:text-primary'
+            : 'px-2.5 pb-1 text-xs font-medium text-muted-foreground'
+        }
+      >
+        {saved ? (
+          <Bookmark
+            aria-hidden="true"
+            className="size-3.5 fill-current"
+          />
+        ) : null}
+        {group.label}
+      </h3>
+      <ul className="flex flex-col gap-1">
+        {group.conversations.map(renderRow)}
+      </ul>
+    </section>
+  );
+};
 
 export type ConversationListProps = {
   activeId: null | string;
@@ -129,17 +174,11 @@ export const ConversationList = ({
       ) : (
         <div className="flex flex-col gap-3">
           {groups.map((group) => (
-            <section
-              aria-label={group.label}
+            <ConversationGroupSection
+              group={group}
               key={group.key}
-            >
-              <h3 className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">
-                {group.label}
-              </h3>
-              <ul className="flex flex-col gap-1">
-                {group.conversations.map(renderRow)}
-              </ul>
-            </section>
+              renderRow={renderRow}
+            />
           ))}
         </div>
       )}
