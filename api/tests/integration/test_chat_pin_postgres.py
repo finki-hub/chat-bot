@@ -30,7 +30,7 @@ def test_pinned_conversations_list_first_and_keep_their_recency() -> None:
 
         owner_id = uuid4()
         old, new = uuid4(), uuid4()
-        now = datetime.fromisoformat("2026-11-02T12:00:00+00:00")
+        now = datetime.fromisoformat("2026-11-02T12:00:00")
 
         try:
             await database.execute(
