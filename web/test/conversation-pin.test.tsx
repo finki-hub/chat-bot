@@ -44,8 +44,8 @@ const rowFor = (pinned: boolean): ConversationRow => ({
 
 describe('pinning in the sidebar', () => {
   it.each([
-    [false, 'Закачи', true],
-    [true, 'Откачи', false],
+    [false, 'Зачувај', true],
+    [true, 'Отстрани од зачувани', false],
   ])(
     'a row pinned=%s offers "%s" and asks for pinned=%s',
     async (pinned, label, next) => {
@@ -89,8 +89,35 @@ describe('pinning in the sidebar', () => {
     );
 
     expect(
-      screen.queryByRole('menuitem', { name: 'Закачи' }),
+      screen.queryByRole('menuitem', { name: 'Зачувај' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('saved conversations section', () => {
+  it('stands apart from the date groups', () => {
+    render(
+      <ConversationList
+        activeId={null}
+        conversations={[
+          { ...rowFor(true), updatedAt: '2026-01-01T09:00:00.000Z' },
+          // Not saved yet, so it counts as today.
+          { id: 'recent', model: null, title: 'Рокови' },
+        ]}
+        onDelete={noop()}
+        onRename={noop()}
+        onSelect={noop()}
+      />,
+    );
+
+    const saved = screen.getByTestId('saved-conversations');
+
+    expect(saved).toHaveAccessibleName('Зачувани');
+    expect(saved).toHaveTextContent('Упис');
+    expect(saved).not.toHaveTextContent('Рокови');
+    expect(screen.getByRole('region', { name: 'Денес' })).not.toHaveAttribute(
+      'data-testid',
+    );
   });
 });
 

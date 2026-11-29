@@ -51,7 +51,7 @@ describe('groupConversationsByDate', () => {
     expect(
       groups?.map((group) => [group.label, idsOf(group.conversations)]),
     ).toStrictEqual([
-      ['Закачени', ['pinned-old']],
+      ['Зачувани', ['pinned-old']],
       ['Денес', ['today']],
     ]);
   });

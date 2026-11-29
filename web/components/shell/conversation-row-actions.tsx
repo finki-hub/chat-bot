@@ -1,9 +1,9 @@
 import {
+  Bookmark,
+  BookmarkMinus,
   Ellipsis,
   LoaderCircle,
   Pencil,
-  Pin,
-  PinOff,
   Trash2,
   WandSparkles,
 } from 'lucide-react';
@@ -107,9 +107,9 @@ export const ConversationRowActions = ({
               }}
             >
               {conversation.pinned === true ? (
-                <PinOff aria-hidden="true" />
+                <BookmarkMinus aria-hidden="true" />
               ) : (
-                <Pin aria-hidden="true" />
+                <Bookmark aria-hidden="true" />
               )}
               {conversation.pinned === true
                 ? t('conversation.unpin')
