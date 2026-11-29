@@ -82,13 +82,17 @@ const safeFileNameChar = (char: string): string => {
 };
 
 const MAX_FILE_NAME_LENGTH = 80;
+const REVOKE_DELAY_MS = 1_000;
 
 export const exportFileName = (title: string): string => {
-  const base = Array.from(title, safeFileNameChar)
+  const cleaned = Array.from(title, safeFileNameChar)
     .join('')
     .replaceAll(/\s+/gu, ' ')
-    .trim()
+    .trim();
+  // Cut by code point, so an emoji is never split in half.
+  const base = Array.from(cleaned)
     .slice(0, MAX_FILE_NAME_LENGTH)
+    .join('')
     .trim();
 
   return `${base || t('conversation.untitled')}.md`;
@@ -106,6 +110,12 @@ export const downloadConversation = (
   const link = document.createElement('a');
   link.href = url;
   link.download = exportFileName(title);
+  // Safari and older Firefox only download from an attached link, and read the
+  // file after the click returns, so the URL is released a moment later.
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, REVOKE_DELAY_MS);
 };

@@ -87,6 +87,7 @@ describe('exportFileName', () => {
     ['Упис: рокови / цени?', 'Упис рокови цени.md'],
     [' '.repeat(3), 'Разговор.md'],
     ['а'.repeat(120), `${'а'.repeat(80)}.md`],
+    [`${'а'.repeat(79)}😀x`, `${'а'.repeat(79)}😀.md`],
   ])('%j becomes %j', (title, expected) => {
     expect(exportFileName(title)).toBe(expected);
   });
@@ -94,19 +95,24 @@ describe('exportFileName', () => {
 
 describe('ExportConversationButton', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   it('downloads the conversation as a Markdown file', () => {
+    vi.useFakeTimers();
     const createObjectURL = vi
       .spyOn(URL, 'createObjectURL')
       .mockReturnValue('blob:export');
     const revokeObjectURL = vi
       .spyOn(URL, 'revokeObjectURL')
       .mockReturnValue(undefined);
+    const attachedOnClick: boolean[] = [];
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
-      .mockReturnValue(undefined);
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        attachedOnClick.push(this.isConnected);
+      });
     render(
       <ExportConversationButton
         messages={[QUESTION, ANSWER]}
@@ -121,6 +127,13 @@ describe('ExportConversationButton', () => {
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
     expect(click.mock.contexts[0]).toHaveProperty('download', 'Упис.md');
+    // Attached while clicked, removed afterwards.
+    expect(attachedOnClick).toStrictEqual([true]);
+    expect(click.mock.contexts[0]).toHaveProperty('isConnected', false);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+
+    vi.runAllTimers();
+
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
   });
 
