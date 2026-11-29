@@ -44,7 +44,8 @@ const ConversationGroupSection = ({
       <h3
         className={
           saved
-            ? 'flex items-center gap-1.5 px-2 pb-1 pt-1 text-xs font-semibold text-primary'
+            ? // The brand green is too light for small text on a light card.
+              'flex items-center gap-1.5 px-2 pb-1 pt-1 text-xs font-semibold text-green-800 dark:text-primary'
             : 'px-2.5 pb-1 text-xs font-medium text-muted-foreground'
         }
       >
