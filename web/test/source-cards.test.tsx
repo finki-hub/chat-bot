@@ -22,6 +22,15 @@ const SOURCE: RetrievedSource = {
   title: SOURCE_TITLE,
 };
 
+const webPage = (id: string): RetrievedSource => ({
+  documentDate: '2026-10-03',
+  id,
+  kind: 'web',
+  links: [{ label: 'Лаборатории', url: id }],
+  snippet: 'Лабораторијата е во зградата Б.',
+  title: 'Лаборатории',
+});
+
 // The sources live in the message footer: a toggle in its row, cards below.
 const SourceCards = ({ sources }: { sources: readonly RetrievedSource[] }) => (
   <MessageFooter
@@ -282,6 +291,29 @@ describe('source metadata', () => {
     expect(
       screen.getByRole('link', { name: `Врска: ${RULES}` }),
     ).toHaveTextContent('PDF');
+  });
+
+  it('gives each web page its own card with its publish date and site', () => {
+    render(
+      <SourceCards
+        sources={[
+          webPage('https://www.finki.ukim.mk/mk/labs'),
+          webPage('https://ukim.edu.mk/labs'),
+        ]}
+      />,
+    );
+    openSources();
+
+    expect(screen.getAllByText('Веб-страница')).toHaveLength(2);
+    expect(screen.getAllByText('03.10.2026')[0]).toHaveAttribute(
+      'title',
+      'Датум на објава',
+    );
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Врска: Лаборатории' })
+        .map((link) => link.textContent),
+    ).toStrictEqual(['finki.ukim.mk', 'ukim.edu.mk']);
   });
 
   it('shows only a compact count until the sources are opened', async () => {

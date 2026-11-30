@@ -293,7 +293,7 @@ export type RetrievedSource = {
   readonly title: string;
 };
 
-export type RetrievedSourceKind = 'chunk' | 'faq';
+export type RetrievedSourceKind = 'chunk' | 'faq' | 'web';
 
 export type RetrievedSourceLink = {
   readonly label: string;

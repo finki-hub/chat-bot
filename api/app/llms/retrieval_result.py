@@ -10,7 +10,7 @@ class RetrievalSourceLinkPayload(TypedDict):
 
 class RetrievalSourcePayload(TypedDict):
     id: str
-    kind: Literal["chunk", "faq"]
+    kind: Literal["chunk", "faq", "web"]
     title: str
     authority_url: NotRequired[str]
     chunk_index: NotRequired[int]
@@ -35,7 +35,7 @@ class RetrievalSourceLink:
 @dataclass(frozen=True, slots=True)
 class RetrievalSource:
     id: str
-    kind: Literal["chunk", "faq"]
+    kind: Literal["chunk", "faq", "web"]
     title: str
     authority_url: str | None = None
     chunk_index: int | None = None
@@ -104,7 +104,9 @@ def visible_sources(
 def citation_key(source: RetrievalSource) -> str:
     """One citable unit per FAQ entry or per document, matching how clients group
     source cards: every chunk of a document shares its number."""
-    return f"faq:{source.id}" if source.kind == "faq" else f"chunk:{source.title}"
+    if source.kind == "chunk":
+        return f"chunk:{source.title}"
+    return f"{source.kind}:{source.id}"
 
 
 class CitationRefs:

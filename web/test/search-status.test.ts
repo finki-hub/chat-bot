@@ -1,7 +1,12 @@
-import { FileText, Megaphone, Search, Wrench } from 'lucide-react';
+import { FileText, Globe, Megaphone, Search, Wrench } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
-import { isSearchTool, toolCallIcon } from '@/lib/search-status';
+import {
+  isSearchTool,
+  toolCallIcon,
+  toolCallLabel,
+  toolCallShortLabel,
+} from '@/lib/search-status';
 
 describe('toolCallIcon', () => {
   it('keeps search icons and marks announcements and data tools apart', () => {
@@ -10,6 +15,15 @@ describe('toolCallIcon', () => {
     expect(toolCallIcon('search_announcements')).toBe(Megaphone);
     expect(toolCallIcon('get_announcement')).toBe(Megaphone);
     expect(toolCallIcon('list_courses')).toBe(Wrench);
+  });
+
+  it('shows the web search as a search with its own icon and label', () => {
+    expect(toolCallIcon('search_web')).toBe(Globe);
+    expect(isSearchTool('search_web')).toBe(true);
+    expect(toolCallLabel('search_web')).toBe(
+      'Пребарување на страниците на ФИНКИ и УКИМ',
+    );
+    expect(toolCallShortLabel('search_web')).toBe('Веб');
   });
 
   it('does not count announcement tools as knowledge-base searches', () => {

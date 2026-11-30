@@ -5,12 +5,18 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  Globe,
+  type LucideIcon,
   MessageCircleQuestion,
   TriangleAlert,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import type { RetrievedSource, RetrievedSourceLink } from '@/lib/api-types';
+import type {
+  RetrievedSource,
+  RetrievedSourceKind,
+  RetrievedSourceLink,
+} from '@/lib/api-types';
 
 import {
   MessageResponse,
@@ -52,6 +58,18 @@ const disallowedSourceMarkdownElements = [
   'source',
 ] as const satisfies NonNullable<MessageResponseProps['disallowedElements']>;
 
+const SOURCE_KIND_ICONS: Record<RetrievedSourceKind, LucideIcon> = {
+  chunk: FileText,
+  faq: MessageCircleQuestion,
+  web: Globe,
+};
+
+const SOURCE_KIND_LABELS: Record<RetrievedSourceKind, string> = {
+  chunk: t('sources.chunk'),
+  faq: t('sources.faq'),
+  web: t('sources.web'),
+};
+
 const SourceKindIcon = ({
   className,
   source,
@@ -59,7 +77,7 @@ const SourceKindIcon = ({
   className: string;
   source: RetrievedSource;
 }) => {
-  const Icon = source.kind === 'faq' ? MessageCircleQuestion : FileText;
+  const Icon = SOURCE_KIND_ICONS[source.kind];
 
   return (
     <Icon
@@ -91,15 +109,17 @@ const SourceMeta = ({
         className="size-3.5 shrink-0"
         source={source}
       />
-      <span>
-        {source.kind === 'faq' ? t('sources.faq') : t('sources.chunk')}
-      </span>
+      <span>{SOURCE_KIND_LABELS[source.kind]}</span>
       {date === null ? null : (
         <>
           <span aria-hidden="true">·</span>
           <time
             dateTime={source.documentDate}
-            title={t('sources.date')}
+            title={
+              source.kind === 'web'
+                ? t('sources.publishedDate')
+                : t('sources.date')
+            }
           >
             {date}
           </time>

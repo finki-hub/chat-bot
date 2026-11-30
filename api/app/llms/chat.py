@@ -8,6 +8,7 @@ from app.llms.models import model_id
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
+    AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
     build_user_agent_prompt,
     markdown_instructions,
@@ -23,6 +24,7 @@ from app.llms.tools import (
     agent_request_tools,
     get_agent_tools,
 )
+from app.llms.web_search import MAX_WEB_SEARCHES_PER_ANSWER, WebSearch
 from app.schemas.chat import ChatSchema
 from app.schemas.chat_credentials import ChatCredentialSecret
 from app.utils.settings import Settings
@@ -105,6 +107,20 @@ async def handle_chat(
     )
     if search is not None:
         tools.extend(search.tools())
+    if settings.EXA_API_KEY is not None and settings.WEB_SEARCH_DOMAINS:
+        web_search = WebSearch(
+            settings.EXA_API_KEY.get_secret_value(),
+            tuple(settings.WEB_SEARCH_DOMAINS),
+            citations,
+            excluded=tuple(settings.WEB_SEARCH_EXCLUDED_DOMAINS),
+        )
+        tools.extend(web_search.tools())
+        tool_rules.append(
+            AGENT_WEB_SEARCH_PROMPT.replace(
+                "{max_searches}",
+                str(MAX_WEB_SEARCHES_PER_ANSWER),
+            ),
+        )
 
     async def fallback() -> tuple[str, str]:
         found = (

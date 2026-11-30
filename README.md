@@ -198,6 +198,20 @@ The compose files also support optional variables that are not listed in `.env.s
 
 The standalone web app reads `API_BASE_URL`, `CHAT_API_KEY`, `RESUMABLE_STREAM_REDIS_URL`, `AUTH_URL`, `AUTH_SECRET`, and any configured OAuth provider credentials from `web/.env.local`. Optional web-facing variables include `SITE_URL`, `NEXT_PUBLIC_POSTHOG_KEY`, and `NEXT_PUBLIC_POSTHOG_HOST`.
 
+### Web search
+
+When `EXA_API_KEY` is set, the agent gets a `search_web` tool that searches FINKI and
+UKIM web pages through [Exa](https://exa.ai/). The agent uses it only when the
+knowledge base and announcements don't answer a question, at most twice per answer,
+and web answers show the pages as numbered sources. Leave the key blank to turn it off.
+Only the API service needs the key.
+
+`WEB_SEARCH_DOMAINS` (JSON list) sets the allowed sites: an `*.` entry allows every
+subdomain, and a plain entry only that site and its `www.` form. The default allows all
+of FINKI and only the main UKIM site, since other faculties' rules would mislead FINKI
+students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes sites from that list; by default, the
+outdated `oldsite.finki.ukim.mk`.
+
 ### Sponsored model rollout
 
 The sponsored model is an API-only, server-side fallback for users who do not
