@@ -182,6 +182,7 @@ async def test_keeps_finki_subdomains_but_not_other_faculties_or_the_old_site() 
             [
                 _page("https://mf.ukim.edu.mk/upis"),
                 _page("https://oldsite.finki.ukim.mk/mk/studies/lab-grid"),
+                _page("https://x.oldsite.finki.ukim.mk/"),
                 _page("https://osc-lab.finki.ukim.mk/"),
                 _page("https://www.ukim.edu.mk/kontakt"),
             ],

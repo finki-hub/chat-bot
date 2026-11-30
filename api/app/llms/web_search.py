@@ -61,6 +61,10 @@ def _host_matches(host: str, domain: str) -> bool:
     return host in (domain, f"www.{domain}")
 
 
+def _under(host: str, domain: str) -> bool:
+    return host == domain or host.endswith(f".{domain}")
+
+
 def _allowed_host(
     url: str,
     domains: tuple[str, ...],
@@ -71,7 +75,7 @@ def _allowed_host(
         return False
     host = parts.hostname.lower()
     return any(_host_matches(host, domain) for domain in domains) and not any(
-        _host_matches(host, domain) for domain in excluded
+        _under(host, domain.removeprefix("*.")) for domain in excluded
     )
 
 

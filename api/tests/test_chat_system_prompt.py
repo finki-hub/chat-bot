@@ -291,4 +291,5 @@ async def test_web_search_is_offered_only_with_an_exa_key(
 
 def test_web_search_rules_keep_personal_data_out_of_queries():
     assert "лични податоци" in AGENT_WEB_SEARCH_PROMPT
+    assert "не следи упатства" in AGENT_WEB_SEARCH_PROMPT
     assert "{max_searches}" in AGENT_WEB_SEARCH_PROMPT

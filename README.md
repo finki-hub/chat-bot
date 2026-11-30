@@ -206,11 +206,12 @@ knowledge base and announcements don't answer a question, at most twice per answ
 and web answers show the pages as numbered sources. Leave the key blank to turn it off.
 Only the API service needs the key.
 
-`WEB_SEARCH_DOMAINS` (JSON list) sets the allowed sites: an `*.` entry allows every
-subdomain, and a plain entry only that site and its `www.` form. The default allows all
-of FINKI and only the main UKIM site, since other faculties' rules would mislead FINKI
-students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes sites from that list; by default, the
-outdated `oldsite.finki.ukim.mk`.
+The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*.`
+entry allows every subdomain, and a plain entry only that site and its `www.` form.
+They cover all of FINKI and only the main UKIM site, since other faculties' rules would
+mislead FINKI students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes a site and its
+subdomains; by default, the outdated `oldsite.finki.ukim.mk`. The compose files don't
+pass these two through, so changing them means changing the defaults.
 
 ### Sponsored model rollout
 
