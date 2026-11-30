@@ -107,7 +107,11 @@ async def handle_chat(
     )
     if search is not None:
         tools.extend(search.tools())
-    if settings.EXA_API_KEY is not None and settings.WEB_SEARCH_DOMAINS:
+    if (
+        payload.web_search
+        and settings.EXA_API_KEY is not None
+        and settings.WEB_SEARCH_DOMAINS
+    ):
         web_search = WebSearch(
             settings.EXA_API_KEY.get_secret_value(),
             tuple(settings.WEB_SEARCH_DOMAINS),

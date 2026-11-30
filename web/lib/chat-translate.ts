@@ -22,6 +22,7 @@ export type ChatClientBody = {
   temperature?: number;
   topP?: number;
   trigger?: string;
+  webSearch?: boolean;
 };
 
 export type ToolCallOutput = { summary: string };
@@ -127,6 +128,7 @@ export const toChatRequestBody = (body: ChatClientBody): ChatRequestBody => {
     ...(body.reasoning !== undefined && { reasoning: body.reasoning }),
     ...(body.temperature !== undefined && { temperature: body.temperature }),
     ...(body.topP !== undefined && { top_p: body.topP }),
+    ...(body.webSearch === true && { web_search: true }),
     /* eslint-enable camelcase -- snake_case mirrors the Python API wire contract */
   };
 };

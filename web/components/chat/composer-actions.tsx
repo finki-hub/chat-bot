@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useId } from 'react';
 
+import { WebSearchChip } from '@/components/chat/web-search-chip';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -204,6 +205,7 @@ export const ComposerActions = ({
           />
           {t('composer.reasoning')}
         </Button>
+        <WebSearchChip disabled={disabled} />
         <Select
           disabled={modelSelectDisabled}
           onValueChange={onModelChange}

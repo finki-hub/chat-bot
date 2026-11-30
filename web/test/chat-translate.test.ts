@@ -116,6 +116,19 @@ describe('toChatRequestBody', () => {
     // absent from the body when it is not set.
   });
 
+  it('asks for web search only when it is turned on', () => {
+    expect(
+      toChatRequestBody({ messages: [msg('user', 'hi')], webSearch: true }),
+    ).toStrictEqual({
+      interface: 'web',
+      messages: [{ content: 'hi', role: 'user' }],
+      web_search: true,
+    });
+    expect(
+      toChatRequestBody({ messages: [msg('user', 'hi')], webSearch: false }),
+    ).not.toHaveProperty('web_search');
+  });
+
   it('ignores assistant-only browser messages', () => {
     const out = toChatRequestBody({
       messages: [msg('assistant', 'преамбула', 'одговор')],

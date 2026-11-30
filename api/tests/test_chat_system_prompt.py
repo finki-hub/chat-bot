@@ -254,9 +254,13 @@ async def test_announcement_rules_follow_tool_availability(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(("api_key", "expected"), [("exa-key", True), (None, False)])
-async def test_web_search_is_offered_only_with_an_exa_key(
+@pytest.mark.parametrize(
+    ("requested", "api_key", "expected"),
+    [(True, "exa-key", True), (False, "exa-key", False), (True, None, False)],
+)
+async def test_web_search_is_offered_only_when_requested_and_configured(
     monkeypatch,
+    requested,
     api_key,
     expected,
 ):
@@ -280,7 +284,10 @@ async def test_web_search_is_offered_only_with_an_exa_key(
         fake_stream_response_with_agent,
     )
     payload = ChatSchema.model_validate(
-        {"messages": [{"role": "user", "content": "Каде е лабораторијата?"}]},
+        {
+            "messages": [{"role": "user", "content": "Каде е лабораторијата?"}],
+            "web_search": requested,
+        },
     )
 
     await handle_chat(payload, "Контекст")

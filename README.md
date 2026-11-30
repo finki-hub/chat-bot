@@ -200,11 +200,12 @@ The standalone web app reads `API_BASE_URL`, `CHAT_API_KEY`, `RESUMABLE_STREAM_R
 
 ### Web search
 
-When `EXA_API_KEY` is set, the agent gets a `search_web` tool that searches FINKI and
-UKIM web pages through [Exa](https://exa.ai/). The agent uses it only when the
-knowledge base and announcements don't answer a question, at most twice per answer,
-and web answers show the pages as numbered sources. Leave the key blank to turn it off.
-Only the API service needs the key.
+The web app's composer has a "Веб" chip, off by default. When a user turns it on and
+`EXA_API_KEY` is set, the agent gets a `search_web` tool that searches FINKI and UKIM
+web pages through [Exa](https://exa.ai/). The agent uses it only when the knowledge
+base and announcements don't answer a question, at most twice per answer, and the
+pages appear as numbered sources. Discord has no chip, so it never searches the web.
+Leave the key blank to turn the feature off. Only the API service needs the key.
 
 The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*.`
 entry allows every subdomain, and a plain entry only that site and its `www.` form.

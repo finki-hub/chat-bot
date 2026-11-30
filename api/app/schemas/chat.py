@@ -159,6 +159,14 @@ class ChatSchema(BaseModel):
             "a reasoning mode ignore this flag."
         ),
     )
+    web_search: bool = Field(
+        False,
+        examples=[True],
+        description=(
+            "Let the agent search FINKI and UKIM web pages when the knowledge base "
+            "does not answer. Ignored when the server has no Exa key."
+        ),
+    )
 
     @model_validator(mode="after")
     def _default_openrouter_query_transform(self) -> Self:

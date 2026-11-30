@@ -34,6 +34,7 @@ export type ChatRequestBody = {
   reasoning?: boolean;
   temperature?: number;
   top_p?: number;
+  web_search?: boolean;
 };
 
 export type ChatSuggestionsClientPayload = {
