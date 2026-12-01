@@ -382,6 +382,23 @@ export const messages = {
   'toolLabel.studyPrograms': 'Проверка на студиските програми',
   'toolLabel.timetable': 'Проверка на распоредот на часови',
   'toolLabel.weeklyTopics': 'Проверка на темите по недели',
+  'widgets.addToCalendar': 'Додај во календар',
+  'widgets.addToCalendarHint':
+    'Преземи ги часовите како неделни настани до крајот на семестарот',
+  'widgets.announcement.open': 'Отвори',
+  'widgets.board.events': 'Настани',
+  'widgets.board.jobs': 'Работа и пракса',
+  'widgets.board.notices': 'Огласи',
+  'widgets.groups': 'Групи',
+  'widgets.kind.av': 'Аудиториски',
+  'widgets.kind.lv': 'Лабораториски',
+  'widgets.kind.p': 'Предавања',
+  'widgets.new': 'Ново',
+  'widgets.room': 'Просторија',
+  'widgets.showAll': 'Прикажи ги сите',
+  'widgets.showLess': 'Прикажи помалку',
+  'widgets.staff': 'Наставници',
+  'widgets.timetable': 'Распоред на часови',
 } as const;
 
 export type TKey = keyof typeof messages;

@@ -1,5 +1,7 @@
 import type { UIMessage } from 'ai';
 
+import type { ChatWidget } from '@/lib/widgets';
+
 export type CatalogProvider =
   'anthropic' | 'google' | 'ollama' | 'openai' | 'opencode-go' | 'openrouter';
 
@@ -209,6 +211,7 @@ export type MyMetadata = {
   responseId?: string;
   sources?: readonly RetrievedSource[];
   timing?: { totalMs: number; ttftMs: null | number };
+  widgets?: readonly ChatWidget[];
 };
 
 export type MyUIMessage = UIMessage<MyMetadata, MyDataParts>;

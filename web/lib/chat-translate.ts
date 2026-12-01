@@ -9,6 +9,7 @@ import {
 } from '@/lib/api-types';
 import { joinText } from '@/lib/message-parts';
 import { type ParsedEvent } from '@/lib/sse';
+import { type ChatWidget } from '@/lib/widgets';
 
 export type ChatClientBody = {
   embeddingsModel?: string;
@@ -80,6 +81,7 @@ export type UiStreamPart =
       messageMetadata: {
         diagnostics?: MessageDiagnostics;
         sources?: readonly RetrievedSource[];
+        widgets?: readonly ChatWidget[];
       };
       type: 'message-metadata';
     };
@@ -281,6 +283,8 @@ export const translateToUiStream = async (
   const textPart = createStreamPart(writer, idGen, 'text');
   const reasoningPart = createStreamPart(writer, idGen, 'reasoning');
   const toolCalls = createToolCalls(writer);
+  // Metadata arrays are replaced, not merged, so every update carries them all.
+  const widgets: ChatWidget[] = [];
   let stopped = false;
 
   const handleEvent = (event: ParsedEvent): void => {
@@ -364,6 +368,14 @@ export const translateToUiStream = async (
 
       case 'tool_result':
         toolCalls.result(event);
+        break;
+
+      case 'widget':
+        widgets.push(event.widget);
+        writer.write({
+          messageMetadata: { widgets: [...widgets] },
+          type: 'message-metadata',
+        });
         break;
 
       default:

@@ -201,6 +201,44 @@ const reasoningEnd = (id: string): UiStreamPart => ({
 });
 
 describe('translateToUiStream', () => {
+  it('sends every widget so far with each new one', async () => {
+    const writer = new FakeWriter();
+    const notice = {
+      board: 'огласи',
+      items: [{ id: 1, title: 'Рок', url: 'https://finki.ukim.mk/?p=1' }],
+      type: 'announcements',
+    } as const;
+    const lessons = {
+      entries: [
+        {
+          course: 'ОС',
+          day: 'Среда',
+          ends: '11:45',
+          staff: [],
+          starts: '10:00',
+        },
+      ],
+      type: 'timetable',
+    } as const;
+
+    await translateToUiStream(
+      events(
+        { id: 'a', type: 'widget', widget: notice },
+        { id: 'b', type: 'widget', widget: lessons },
+        DONE,
+      ),
+      writer,
+      { inferenceModel: MODEL, responseId: 'r-w' },
+      ids(),
+    );
+
+    const widgetUpdates = writer.parts.flatMap((part) =>
+      part.type === 'message-metadata' ? [part.messageMetadata.widgets] : [],
+    );
+
+    expect(widgetUpdates).toStrictEqual([[notice], [notice, lessons]]);
+  });
+
   it('streams reasoning into a part that ends when the answer begins', async () => {
     const writer = new FakeWriter();
 

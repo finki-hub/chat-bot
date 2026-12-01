@@ -8,6 +8,7 @@ import type { ErrorNotice, MyUIMessage, StatusPart } from '@/lib/api-types';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { ActivityLine } from '@/components/chat/activity-line';
 import { AnswerMarkdown } from '@/components/chat/answer-markdown';
+import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { CitationProvider } from '@/components/chat/citations';
 import { MessageFooter } from '@/components/chat/message-footer';
 import { ReasoningDisclosure } from '@/components/chat/reasoning-disclosure';
@@ -678,6 +679,7 @@ export const AssistantMessage = ({
   const inferenceModel = message.metadata?.inferenceModel;
   const sources = message.metadata?.sources ?? [];
   const responseId = message.metadata?.responseId;
+  const fullAnswer = answerText(message) ?? '';
   // One instance for the whole stream, so it keeps its place and toggle state.
   const reasoning =
     reasoningText.length > 0 ? (
@@ -692,7 +694,7 @@ export const AssistantMessage = ({
     <Message from="assistant">
       <CitationProvider
         sources={sources}
-        text={answerText(message) ?? ''}
+        text={fullAnswer}
       >
         <MessageContent>
           {/* Once the answer is visible, reasoning collapses to a toggle above it. */}
@@ -740,17 +742,23 @@ export const AssistantMessage = ({
               retryPending={retryPending}
             />
           ) : null}
-          {/* One quiet row: actions, the sources toggle and the timing, so the
-            answer is not followed by a stack of metadata. */}
+          {/* Cards come with the answer, so they never appear before the text they
+            support; then one quiet row of actions, the sources toggle and timing. */}
           {footerVisible ? (
-            <MessageFooter
-              actions={actions}
-              diagnostics={diagnostics}
-              inferenceModel={inferenceModel}
-              responseId={responseId}
-              sources={sources}
-              timing={timing}
-            />
+            <>
+              <ChatWidgets
+                answer={fullAnswer}
+                widgets={message.metadata?.widgets}
+              />
+              <MessageFooter
+                actions={actions}
+                diagnostics={diagnostics}
+                inferenceModel={inferenceModel}
+                responseId={responseId}
+                sources={sources}
+                timing={timing}
+              />
+            </>
           ) : null}
         </MessageContent>
       </CitationProvider>

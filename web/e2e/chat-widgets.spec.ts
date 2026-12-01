@@ -1,0 +1,287 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import type { ChatWidget, TimetableEntry, Weekday } from '@/lib/widgets';
+
+import { installMockChatState } from './helpers/chat-state';
+import { mockModels } from './helpers/models';
+import { startChatStreamServer, type UiChunk } from './helpers/sse';
+
+const RESPONSE_ID = '99999999-8888-7777-6666-555555555555';
+const ANSWER = [
+  'Во понеделник имаш Линеарна алгебра од 10:00 во 203 (ТМФ), а во среда Компјутерски мрежи и безбедност.',
+  'Првите парцијални испити се според [распоредот](https://finki.ukim.mk/?p=21779), а за уписот види https://finki.ukim.mk/?p=21777.',
+].join(' ');
+const SCREENSHOTS = process.env['WIDGET_SCREENSHOTS'];
+
+const isoDaysAgo = (days: number): string =>
+  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+
+type Row = readonly [Weekday, string, string, string, string, string, string];
+
+const entry = ([
+  day,
+  starts,
+  ends,
+  course,
+  kind,
+  room,
+  staff,
+]: Row): TimetableEntry => ({
+  course,
+  day,
+  ends,
+  groups: '2г-КН',
+  kind,
+  room,
+  staff: [staff],
+  starts,
+});
+
+const WIDGETS = [
+  {
+    end: '2027-01-15',
+    entries: [
+      entry([
+        'Понеделник',
+        '10:00',
+        '11:45',
+        'Линеарна алгебра и примени',
+        'п',
+        '203 (ТМФ)',
+        'Марија Михова',
+      ]),
+      entry([
+        'Понеделник',
+        '12:00',
+        '13:45',
+        'Веројатност и статистика',
+        'ав',
+        'Б3.2 (Бараки)',
+        'Пеце Георгиев',
+      ]),
+      entry([
+        'Вторник',
+        '08:00',
+        '09:45',
+        'Алгоритми и податочни структури',
+        'лв',
+        'Лаб 215',
+        'Ана Мадевска Богдановска',
+      ]),
+      entry([
+        'Среда',
+        '10:00',
+        '11:45',
+        'Компјутерски мрежи и безбедност',
+        'п',
+        '203 (ТМФ)',
+        'Дејан Спасов',
+      ]),
+      entry([
+        'Среда',
+        '12:00',
+        '13:45',
+        'Алгоритми и податочни структури',
+        'п',
+        '117 (ТМФ)',
+        'Ана Мадевска Богдановска',
+      ]),
+      entry([
+        'Четврток',
+        '14:00',
+        '15:45',
+        'Оперативни системи',
+        'п',
+        '138 (ТМФ)',
+        'Димитар Трајанов',
+      ]),
+      entry([
+        'Четврток',
+        '16:00',
+        '17:45',
+        'Оперативни системи',
+        'ав',
+        'Б2.2 (Бараки)',
+        'Ристе Стојанов',
+      ]),
+      entry([
+        'Петок',
+        '09:00',
+        '10:45',
+        'Веројатност и статистика',
+        'п',
+        '200аб (ТМФ)',
+        'Пеце Георгиев',
+      ]),
+      entry([
+        'Петок',
+        '11:00',
+        '12:45',
+        'Линеарна алгебра и примени',
+        'ав',
+        'Б3.2 (Бараки)',
+        'Марија Михова',
+      ]),
+    ],
+    start: '2026-10-10',
+    type: 'timetable',
+  },
+  {
+    board: 'огласи',
+    items: [
+      {
+        excerpt:
+          'Втората колоквиумска недела ќе се одржи во периодот 09.01.2027-16.01.2027, а јануарската испитна сесија од 18.01.2027 до 12.02.2027.',
+        id: 21_779,
+        published: isoDaysAgo(2),
+        title:
+          'Распоред за први парцијални испити во зимски семестар 2026/2027',
+        url: 'https://finki.ukim.mk/?p=21779',
+      },
+      {
+        excerpt:
+          'Заверката на летниот и уписот на зимскиот семестар за II циклус ќе се врши од 02.11.2026 до 06.11.2026 на шалтерот на Студентската служба.',
+        id: 21_777,
+        published: isoDaysAgo(20),
+        title:
+          'Заверка и упис на семестар за втор циклус студии за учебната 2026/2027',
+        url: 'https://finki.ukim.mk/?p=21777',
+      },
+      {
+        id: 21_653,
+        published: isoDaysAgo(60),
+        title:
+          'Продолжување на рокот за заверка на летен и упис на зимски семестар 2026/2027',
+        url: 'https://finki.ukim.mk/?p=21653',
+      },
+    ],
+    type: 'announcements',
+  },
+] satisfies ChatWidget[];
+
+const chunks = (): UiChunk[] => [
+  {
+    messageMetadata: { inferenceModel: 'gpt-6-luna', responseId: RESPONSE_ID },
+    type: 'start',
+  },
+  { id: 'a', type: 'text-start' },
+  { delta: ANSWER, id: 'a', type: 'text-delta' },
+  { id: 'a', type: 'text-end' },
+  { messageMetadata: { widgets: WIDGETS }, type: 'message-metadata' },
+  { type: 'finish' },
+];
+
+const ask = async (page: Page, url: string): Promise<void> => {
+  await page.route('**/api/health', async (route) => {
+    await route.fulfill({
+      body: '{}',
+      contentType: 'application/json',
+      status: 200,
+    });
+  });
+  await mockModels(page);
+  await installMockChatState(page, { streamUrl: url });
+  await page.goto('/');
+  await page
+    .getByTestId('composer-input')
+    .fill('Кој е мојот распоред за 2г-КН?');
+  await page.getByTestId('composer-input').press('Enter');
+  await expect(page.getByTestId('answer-text')).toContainText(
+    'Линеарна алгебра',
+  );
+};
+
+const shoot = async (page: Page, name: string): Promise<void> => {
+  if (SCREENSHOTS === undefined) {
+    return;
+  }
+
+  await page.getByTestId('chat-widgets').scrollIntoViewIfNeeded();
+  await page.screenshot({ fullPage: true, path: `${SCREENSHOTS}/${name}.png` });
+};
+
+test.describe('chat widgets', () => {
+  test('shows the timetable and announcement cards under the answer', async ({
+    page,
+  }) => {
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url);
+      const timetable = page.getByTestId('widget-timetable');
+
+      await expect(timetable).toContainText('Распоред на часови');
+      await expect(timetable).toContainText('10.10.2026 – 15.01.2027');
+      await expect(timetable).toContainText('Предавања');
+      await expect(timetable).not.toContainText('11:00–12:45');
+      await shoot(page, 'desktop-collapsed');
+
+      await timetable
+        .getByRole('button', { name: 'Прикажи ги сите (9)' })
+        .click();
+      await expect(timetable).toContainText('11:00–12:45');
+
+      const cards = page.getByTestId('widget-announcements').getByRole('link');
+      // The third announcement is not mentioned in the answer, so it gets no card.
+      await expect(cards).toHaveCount(2);
+      await expect(cards.first()).toHaveAttribute(
+        'href',
+        'https://finki.ukim.mk/?p=21779',
+      );
+      await expect(cards.first()).toContainText('Ново');
+      await expect(cards.nth(1)).not.toContainText('Ново');
+      await shoot(page, 'desktop-expanded');
+
+      const downloadEvent = page.waitForEvent('download');
+      await timetable
+        .getByRole('button', { name: 'Додај во календар' })
+        .click();
+      const download = await downloadEvent;
+      const stream = await download.createReadStream();
+      const parts: Buffer[] = [];
+
+      for await (const part of stream) {
+        parts.push(Buffer.from(part as Uint8Array));
+      }
+
+      const calendar = Buffer.concat(parts).toString('utf8');
+
+      expect(calendar.match(/BEGIN:VEVENT/gu)).toHaveLength(9);
+      expect(calendar).toContain('DTSTART;TZID=Europe/Skopje:20261012T100000');
+      expect(calendar).toContain('RRULE:FREQ=WEEKLY;UNTIL=20270115T225959Z');
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('fits a phone screen in dark mode', async ({ page }) => {
+    await page.setViewportSize({ height: 900, width: 390 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url);
+      const widgets = page.getByTestId('chat-widgets');
+
+      await expect(widgets).toBeVisible();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shoot(page, 'mobile-dark');
+    } finally {
+      await server.close();
+    }
+  });
+});

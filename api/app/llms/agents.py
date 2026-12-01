@@ -20,6 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from app.llms.retrieval_result import RetrievalSourcePayload
 from app.llms.web_search import WEB_SEARCH_TOOL_NAME
+from app.llms.widgets import build_widget
 from app.schemas.sponsored_access import SafeErrorDetails, SponsoredErrorCode
 from app.utils.async_iterators import closing_stream
 from app.utils.posthog_client import capture
@@ -120,6 +121,10 @@ def meta_event(payload: dict[str, object]) -> str:
 
 def sources_event(sources: list[RetrievalSourcePayload]) -> str:
     return _sse("sources", {"sources": sources})
+
+
+def widget_event(call_id: str, widget: dict[str, object]) -> str:
+    return _sse("widget", {"id": call_id, "widget": widget})
 
 
 RESET_EVENT = _sse("reset", {})
@@ -568,7 +573,7 @@ async def create_agent_token_generator[ResponseT](
         if observation is not None
         else {"input": 0, "output": 0, "total": 0}
     )
-    tool_runs: dict[str, tuple[str, float, int]] = {}
+    tool_runs: dict[str, tuple[str, float, int, object]] = {}
     try:
         agent_input = InputAgentState(
             messages=[message.model_dump() for message in messages],
@@ -591,6 +596,7 @@ async def create_agent_token_generator[ResponseT](
                         event["name"],
                         time.perf_counter(),
                         _content_len(tool_input),
+                        tool_input,
                     )
                     tool_since_text = streamed_text
                     yield status_event(stage="retrieve", tool=event["name"])
@@ -605,7 +611,7 @@ async def create_agent_token_generator[ResponseT](
                 if kind in ("on_tool_end", "on_tool_error"):
                     started = tool_runs.pop(event["run_id"], None)
                     if started is not None:
-                        name, start, arg_len = started
+                        name, start, arg_len, tool_input = started
                         is_error = kind == "on_tool_error"
                         output = None if is_error else event["data"].get("output")
                         artifact = _tool_artifact(output)
@@ -673,6 +679,13 @@ async def create_agent_token_generator[ResponseT](
                             if observation is not None:
                                 observation.sources = sources
                             yield sources_event(sources)
+                        widget = (
+                            build_widget(name, tool_input, output)
+                            if succeeded
+                            else None
+                        )
+                        if widget is not None:
+                            yield widget_event(event["run_id"], widget)
                     continue
 
                 if kind == "on_chat_model_end":

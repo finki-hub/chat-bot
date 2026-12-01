@@ -247,6 +247,37 @@ describe('parseProtocolV2 web sources', () => {
   });
 });
 
+describe('parseProtocolV2 widgets', () => {
+  it('keeps checked widgets and drops unknown or malformed ones', async () => {
+    const events = await collect(
+      'event: widget\ndata: {"id":"c1","widget":{"type":"announcements","board":"огласи","opened":true,"items":[{"id":7,"title":"Рок","url":"https://finki.ukim.mk/?p=7","published":"2026-11-03"}]}}\n\n',
+      'event: widget\ndata: {"id":"c2","widget":{"type":"chart"}}\n\n',
+      'event: widget\ndata: {"widget":{"type":"announcements","board":"огласи","items":[{"id":1,"title":"x","url":"https://finki.ukim.mk/"}]}}\n\n',
+      DONE_FRAME,
+    );
+
+    expect(events).toStrictEqual([
+      {
+        id: 'c1',
+        type: 'widget',
+        widget: {
+          board: 'огласи',
+          items: [
+            {
+              id: 7,
+              published: '2026-11-03',
+              title: 'Рок',
+              url: 'https://finki.ukim.mk/?p=7',
+            },
+          ],
+          type: 'announcements',
+        },
+      },
+      DONE,
+    ]);
+  });
+});
+
 /* eslint-enable camelcase -- end wire-contract fixtures. */
 
 describe('parseProtocolV2 tool events', () => {

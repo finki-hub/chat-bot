@@ -123,10 +123,14 @@ export const sanitizeSharedMessages = (
 ): MyUIMessage[] =>
   messages.map((message) => ({
     id: message.id,
-    metadata:
-      message.metadata?.sources === undefined
-        ? {}
-        : { sources: message.metadata.sources },
+    metadata: {
+      ...(message.metadata?.sources !== undefined && {
+        sources: message.metadata.sources,
+      }),
+      ...(message.metadata?.widgets !== undefined && {
+        widgets: message.metadata.widgets,
+      }),
+    },
     parts: message.parts,
     role: message.role,
   }));
