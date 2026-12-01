@@ -22,13 +22,14 @@ import {
 } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
 import {
+  dayNumber,
   downloadCalendar,
   kindLabel,
-  localToday,
   timetableCalendar,
 } from '@/lib/calendar';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
+import { useToday } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
   type AnnouncementBoard,
@@ -47,7 +48,6 @@ import {
 
 const NEW_FOR_DAYS = 7;
 const COLLAPSED_ENTRIES = 8;
-const DAY_MS = 86_400_000;
 
 const BOARD_ICONS: Record<AnnouncementBoard, LucideIcon> = {
   настани: PartyPopper,
@@ -61,23 +61,25 @@ const BOARD_LABELS: Record<AnnouncementBoard, string> = {
   'работа и пракса': t('widgets.board.jobs'),
 };
 
-const isNew = (published: string | undefined, now: number): boolean => {
-  if (published === undefined) {
+const isNew = (
+  published: string | undefined,
+  today: null | string,
+): boolean => {
+  if (published === undefined || today === null) {
     return false;
   }
 
-  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
-  const age = now - Date.parse(`${published}T00:00:00`);
+  const age = dayNumber(today) - dayNumber(published);
 
-  return age >= 0 && age < NEW_FOR_DAYS * DAY_MS;
+  return age >= 0 && age < NEW_FOR_DAYS;
 };
 
 const AnnouncementCard = ({
   item,
-  now,
+  today,
 }: {
   item: BoardAnnouncement;
-  now: number;
+  today: null | string;
 }) => {
   const date = formatDocumentDate(item.published);
 
@@ -89,12 +91,12 @@ const AnnouncementCard = ({
         rel="noopener noreferrer"
         target="_blank"
       >
-        {date === null && !isNew(item.published, now) ? null : (
+        {date === null && !isNew(item.published, today) ? null : (
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {date === null ? null : (
               <time dateTime={item.published}>{date}</time>
             )}
-            {isNew(item.published, now) ? (
+            {isNew(item.published, today) ? (
               <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-primary">
                 {t('widgets.new')}
               </span>
@@ -123,14 +125,15 @@ const AnnouncementCard = ({
 
 const AnnouncementCards = ({
   items,
+  today,
 }: {
   items: readonly BoardAnnouncement[];
+  today: null | string;
 }) => {
   // One board's icon and name when they all agree, the general one otherwise.
   const boards = new Set(items.map((item) => item.board));
   const board: AnnouncementBoard =
     boards.size === 1 ? (items[0]?.board ?? 'огласи') : 'огласи';
-  const now = Date.now();
 
   return (
     <section
@@ -152,7 +155,7 @@ const AnnouncementCards = ({
           <AnnouncementCard
             item={item}
             key={item.url}
-            now={now}
+            today={today}
           />
         ))}
       </ul>
@@ -361,9 +364,11 @@ export const ChatWidgets = ({
   const checked = parseWidgets(widgets);
   const announcements = selectAnnouncements(checked, answer);
   const timetables = timetableWidgets(checked);
-  const people = selectPeople(checked, answer, localToday());
+  const today = useToday();
+  // Cards that depend on the date wait for the browser's.
+  const people = today === null ? [] : selectPeople(checked, answer, today);
   const rooms = selectRooms(checked, answer);
-  const semesters = selectSemesters(checked, answer);
+  const semesters = today === null ? [] : selectSemesters(checked, answer);
 
   if (
     announcements.length === 0 &&
@@ -384,6 +389,7 @@ export const ChatWidgets = ({
         <PersonCard
           key={person.name}
           person={person}
+          today={today ?? ''}
         />
       ))}
       {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
@@ -391,6 +397,7 @@ export const ChatWidgets = ({
         <SemesterCard
           key={`${semester.year}-${semester.kind}`}
           semester={semester}
+          today={today ?? ''}
         />
       ))}
       {timetables.map((widget) => (
@@ -400,7 +407,10 @@ export const ChatWidgets = ({
         />
       ))}
       {announcements.length > 0 ? (
-        <AnnouncementCards items={announcements} />
+        <AnnouncementCards
+          items={announcements}
+          today={today}
+        />
       ) : null}
     </div>
   );

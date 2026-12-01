@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
@@ -346,6 +347,24 @@ describe('ChatWidgets people, rooms and semester cards', () => {
       '58',
     );
     expect(card).toHaveTextContent('Запишување: 15.09.2026 – 23.09.2026');
+  });
+
+  it('leaves date-dependent cards to the browser when rendered on the server', () => {
+    const html = renderToString(
+      <ChatWidgets
+        answer="Јоксимоски е во 203 до 15 јануари."
+        widgets={[
+          staff,
+          consultations,
+          rooms,
+          { semesters: [winter], type: 'semester' },
+        ]}
+      />,
+    );
+
+    expect(html).toContain('widget-rooms');
+    expect(html).not.toContain('widget-person');
+    expect(html).not.toContain('widget-semester');
   });
 
   it('shows nobody the answer does not name', () => {

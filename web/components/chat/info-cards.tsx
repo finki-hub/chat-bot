@@ -22,7 +22,6 @@ import {
   consultationsCalendar,
   dayNumber,
   downloadCalendar,
-  localToday,
   semesterCalendar,
   semesterLabel,
   type SemesterProgress,
@@ -142,9 +141,14 @@ const SlotRow = ({
 };
 
 // The slots are already limited to today and later by selectPeople.
-const Consultations = ({ person }: { person: Person }) => {
+const Consultations = ({
+  person,
+  today,
+}: {
+  person: Person;
+  today: string;
+}) => {
   const [expanded, setExpanded] = useState(false);
-  const today = localToday();
   const upcoming = person.consultations?.slots ?? [];
   const consultationsUrl = person.staff?.consultations;
 
@@ -241,7 +245,13 @@ const Avatar = ({ name, photo }: { name: string; photo?: string }) => {
   );
 };
 
-export const PersonCard = ({ person }: { person: Person }) => {
+export const PersonCard = ({
+  person,
+  today,
+}: {
+  person: Person;
+  today: string;
+}) => {
   const { staff } = person;
   const role = [staff?.title, staff?.position].filter(Boolean).join(', ');
 
@@ -300,7 +310,10 @@ export const PersonCard = ({ person }: { person: Person }) => {
           )}
         </div>
       </div>
-      <Consultations person={person} />
+      <Consultations
+        person={person}
+        today={today}
+      />
     </section>
   );
 };
@@ -401,8 +414,14 @@ const progressText = (progress: SemesterProgress): string => {
   return `${t('widgets.semester.week')} ${String(progress.week)} ${t('widgets.semester.of')} ${String(progress.weeks)} · ${t('widgets.semester.left')} ${String(progress.daysLeft)} ${t('widgets.semester.days')}`;
 };
 
-export const SemesterCard = ({ semester }: { semester: Semester }) => {
-  const progress = semesterProgress(semester, localToday());
+export const SemesterCard = ({
+  semester,
+  today,
+}: {
+  semester: Semester;
+  today: string;
+}) => {
+  const progress = semesterProgress(semester, today);
   const label = semesterLabel(semester);
   const percent = progress.kind === 'upcoming' ? 0 : progress.percent;
   const enrollmentStart = formatDocumentDate(semester.enrollmentStart);
