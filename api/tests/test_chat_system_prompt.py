@@ -12,6 +12,7 @@ from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
+    AGENT_STAFF_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
     markdown_instructions,
@@ -241,15 +242,28 @@ def search_announcements(query: str) -> str:
     return query
 
 
+@tool
+def get_staff(name: str) -> str:
+    """Look up a staff member."""
+    return name
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("loaded_tools", "expected"),
-    [([search_announcements], True), ([], False), (None, False)],
+    ("loaded_tools", "announcements", "staff"),
+    [
+        ([search_announcements], True, False),
+        ([get_staff], False, True),
+        ([search_announcements, get_staff], True, True),
+        ([], False, False),
+        (None, False, False),
+    ],
 )
-async def test_announcement_rules_follow_tool_availability(
+async def test_tool_rules_follow_tool_availability(
     monkeypatch,
     loaded_tools,
-    expected,
+    announcements,
+    staff,
 ):
     captured: dict[str, str] = {}
 
@@ -273,7 +287,13 @@ async def test_announcement_rules_follow_tool_availability(
 
     await handle_chat(payload, "Контекст")
 
-    assert (AGENT_ANNOUNCEMENTS_PROMPT in captured["system_prompt"]) is expected
+    assert (AGENT_ANNOUNCEMENTS_PROMPT in captured["system_prompt"]) is announcements
+    assert (AGENT_STAFF_PROMPT in captured["system_prompt"]) is staff
+
+
+def test_staff_prompt_asks_for_get_staff_on_person_questions():
+    assert "get_staff" in AGENT_STAFF_PROMPT
+    assert "get_professor_consultations" in AGENT_STAFF_PROMPT
 
 
 @pytest.mark.anyio

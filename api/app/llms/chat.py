@@ -10,6 +10,7 @@ from app.llms.models import model_id
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
+    AGENT_STAFF_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
     build_user_agent_prompt,
@@ -39,14 +40,15 @@ PROMPT_SEPARATOR = "\n\n"
 AGENT_SEARCH_CONTEXT = "Изворите не се пребарани однапред; пребарај ги со алатката."
 NO_SOURCES = "Не можев да пронајдам релевантни информации во базата на податоци."
 ANNOUNCEMENTS_TOOL_NAME = "search_announcements"
+STAFF_TOOL_NAME = "get_staff"
 
 
-async def _has_tool(name: str) -> bool:
+async def _tool_names() -> set[str]:
     try:
         tools = await get_agent_tools()
     except Exception:  # ruff: ignore[BLE001] -- the agent reports tool loading failures itself
-        return False
-    return any(tool.name == name for tool in tools)
+        return set()
+    return {tool.name for tool in tools}
 
 
 async def handle_chat(
@@ -165,9 +167,12 @@ async def handle_chat(
         )
 
     with agent_request_tools(tools, fallback):
-        # Only point the model at announcements when the MCP server provides them.
-        if await _has_tool(ANNOUNCEMENTS_TOOL_NAME):
+        # Only point the model at MCP tools the server provides.
+        available = await _tool_names()
+        if ANNOUNCEMENTS_TOOL_NAME in available:
             tool_rules.append(AGENT_ANNOUNCEMENTS_PROMPT)
+        if STAFF_TOOL_NAME in available:
+            tool_rules.append(AGENT_STAFF_PROMPT)
         system_prompt = PROMPT_SEPARATOR.join(
             [DEFAULT_AGENT_SYSTEM_PROMPT, *tool_rules, interface_format],
         )
