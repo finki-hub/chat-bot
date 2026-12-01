@@ -258,7 +258,11 @@ const downloadCalendar = (widget: TimetableWidget): void => {
   link.href = url;
   link.download = 'raspored-finki.ics';
   link.click();
-  URL.revokeObjectURL(url);
+  // Released a moment later: some browsers cancel a download whose URL is revoked
+  // in the same task as the click.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1_000);
 };
 
 const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
