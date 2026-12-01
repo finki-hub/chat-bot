@@ -152,7 +152,12 @@ class Settings(BaseSettings):
     # `*.` entries allow every subdomain; plain ones only the site itself and `www.`.
     # Only the main UKIM site: the other faculties' rules would mislead FINKI students.
     WEB_SEARCH_DOMAINS: list[str] = ["finki.ukim.mk", "*.finki.ukim.mk", "ukim.edu.mk"]
-    WEB_SEARCH_EXCLUDED_DOMAINS: list[str] = ["oldsite.finki.ukim.mk"]
+    # Outdated copies of the old FINKI site.
+    WEB_SEARCH_EXCLUDED_DOMAINS: list[str] = [
+        "oldsite.finki.ukim.mk",
+        "old.finki.ukim.mk",
+        "skopje2web.finki.ukim.mk",
+    ]
 
     POSTHOG_KEY: str = ""
     POSTHOG_HOST: str = "https://eu.i.posthog.com"

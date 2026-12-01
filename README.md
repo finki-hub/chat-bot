@@ -211,7 +211,8 @@ The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*
 entry allows every subdomain, and a plain entry only that site and its `www.` form.
 They cover all of FINKI and only the main UKIM site, since other faculties' rules would
 mislead FINKI students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes a site and its
-subdomains; by default, the outdated `oldsite.finki.ukim.mk`. The compose files don't
+subdomains; by default, the outdated copies `oldsite.finki.ukim.mk`,
+`old.finki.ukim.mk` and `skopje2web.finki.ukim.mk`. The compose files don't
 pass these two through, so changing them means changing the defaults.
 
 ### Sponsored model rollout
