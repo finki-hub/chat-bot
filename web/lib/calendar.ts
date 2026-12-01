@@ -1,0 +1,341 @@
+import type {
+  ConsultationsWidget,
+  Semester,
+  TimetableEntry,
+  TimetableWidget,
+  Weekday,
+} from '@/lib/widgets';
+
+// JavaScript's getUTCDay numbering: Sunday is 0.
+const DAY_NUMBERS: Record<Weekday, number> = {
+  Вторник: 2,
+  Недела: 0,
+  Петок: 5,
+  Понеделник: 1,
+  Сабота: 6,
+  Среда: 3,
+  Четврток: 4,
+};
+
+const KIND_LABELS: Record<string, string> = {
+  ав: 'Аудиториски вежби',
+  лв: 'Лабораториски вежби',
+  п: 'Предавања',
+};
+
+// Times in the timetable are local Skopje time, so the file names the zone and
+// carries its rules for calendars that do not know it.
+const SKOPJE_ZONE = [
+  'BEGIN:VTIMEZONE',
+  'TZID:Europe/Skopje',
+  'BEGIN:STANDARD',
+  'DTSTART:19701025T030000',
+  'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+  'TZOFFSETFROM:+0200',
+  'TZOFFSETTO:+0100',
+  'TZNAME:CET',
+  'END:STANDARD',
+  'BEGIN:DAYLIGHT',
+  'DTSTART:19700329T020000',
+  'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+  'TZOFFSETFROM:+0100',
+  'TZOFFSETTO:+0200',
+  'TZNAME:CEST',
+  'END:DAYLIGHT',
+  'END:VTIMEZONE',
+];
+
+export const kindLabel = (kind: string | undefined): string | undefined =>
+  kind === undefined ? undefined : (KIND_LABELS[kind] ?? kind);
+
+const escapeText = (value: string): string =>
+  value
+    .replaceAll('\\', '\\\\')
+    .replaceAll(';', String.raw`\;`)
+    .replaceAll(',', String.raw`\,`)
+    .replaceAll(/\r?\n/gu, String.raw`\n`);
+
+// Lines longer than 75 octets continue on the next line after a space; Cyrillic
+// takes two octets per letter, so this counts bytes, not characters.
+const fold = (line: string): string => {
+  const encoder = new TextEncoder();
+  const pieces: string[] = [];
+  let current = '';
+  let size = 0;
+
+  for (const char of line) {
+    const bytes = encoder.encode(char).length;
+    const limit = pieces.length === 0 ? 75 : 74;
+
+    if (size + bytes > limit) {
+      pieces.push(current);
+      current = '';
+      size = 0;
+    }
+
+    current += char;
+    size += bytes;
+  }
+
+  pieces.push(current);
+  return pieces.join('\r\n ');
+};
+
+const compactDate = (isoDate: string): string => isoDate.replaceAll('-', '');
+
+const compactTime = (time: string): string => `${time.replace(':', '')}00`;
+
+/* eslint-disable unicorn/prefer-temporal -- browser support is required here. */
+// The first date on or after the semester start that falls on the entry's day.
+const firstDate = (start: string, day: Weekday): string => {
+  const date = new Date(`${start}T00:00:00Z`);
+  const offset = (DAY_NUMBERS[day] - date.getUTCDay() + 7) % 7;
+
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+const stamp = (now: Date): string =>
+  `${now.toISOString().replaceAll(/[-:]/gu, '').slice(0, 15)}Z`;
+
+const uid = (key: string, index: number): string => {
+  let hash = 0;
+
+  for (const char of key) {
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 2_147_483_647;
+  }
+
+  return `${index}-${hash.toString(36)}@finki-hub.com`;
+};
+
+type EventInput = {
+  entry: TimetableEntry;
+  index: number;
+  now: Date;
+  period: { end: string; start: string };
+};
+
+const eventLines = ({ entry, index, now, period }: EventInput): string[] => {
+  const day = compactDate(firstDate(period.start, entry.day));
+  const kind = kindLabel(entry.kind);
+  const summary =
+    kind === undefined ? entry.course : `${entry.course} (${kind})`;
+  const description = [
+    entry.staff.length > 0 ? entry.staff.join(', ') : undefined,
+    entry.groups === undefined ? undefined : `Групи: ${entry.groups}`,
+  ].filter((line) => line !== undefined);
+
+  return [
+    'BEGIN:VEVENT',
+    `UID:${uid([entry.course, entry.day, entry.starts, entry.room ?? ''].join('|'), index)}`,
+    `DTSTAMP:${stamp(now)}`,
+    `DTSTART;TZID=Europe/Skopje:${day}T${compactTime(entry.starts)}`,
+    `DTEND;TZID=Europe/Skopje:${day}T${compactTime(entry.ends)}`,
+    // UNTIL must be in UTC; 22:59:59Z is the last second of the day in winter time.
+    `RRULE:FREQ=WEEKLY;UNTIL=${compactDate(period.end)}T225959Z`,
+    `SUMMARY:${escapeText(summary)}`,
+    ...(entry.room === undefined ? [] : [`LOCATION:${escapeText(entry.room)}`]),
+    ...(description.length === 0
+      ? []
+      : [`DESCRIPTION:${escapeText(description.join('\n'))}`]),
+    'END:VEVENT',
+  ];
+};
+
+const calendarFile = (events: readonly string[]): string => {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//ФИНКИ Хаб//Распоред//MK',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...SKOPJE_ZONE,
+    ...events,
+    'END:VCALENDAR',
+  ];
+
+  return `${lines.map(fold).join('\r\n')}\r\n`;
+};
+
+// An iCalendar file with each class as a weekly event for the semester, or null
+// when the timetable has no semester dates to repeat within.
+export const timetableCalendar = (
+  widget: TimetableWidget,
+  now: Date = new Date(),
+): null | string => {
+  const { end, start } = widget;
+
+  return start === undefined || end === undefined
+    ? null
+    : calendarFile(
+        widget.entries.flatMap((entry, index) =>
+          eventLines({ entry, index, now, period: { end, start } }),
+        ),
+      );
+};
+
+// Each listed consultation as a one-off event; the list covers about two weeks.
+export const consultationsCalendar = (
+  widget: ConsultationsWidget,
+  now: Date = new Date(),
+): string => {
+  const summary = escapeText(`Консултации: ${widget.name}`);
+
+  return calendarFile(
+    widget.slots.flatMap((slot, index) => [
+      'BEGIN:VEVENT',
+      `UID:${uid([widget.name, slot.date, slot.starts].join('|'), index)}`,
+      `DTSTAMP:${stamp(now)}`,
+      `DTSTART;TZID=Europe/Skopje:${compactDate(slot.date)}T${compactTime(slot.starts)}`,
+      `DTEND;TZID=Europe/Skopje:${compactDate(slot.date)}T${compactTime(slot.ends)}`,
+      `SUMMARY:${summary}`,
+      ...(slot.place === undefined
+        ? []
+        : [`LOCATION:${escapeText(slot.place)}`]),
+      'END:VEVENT',
+    ]),
+  );
+};
+
+const nextDay = (isoDate: string): string => {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+};
+
+export const semesterLabel = (semester: Semester): string => {
+  const kind =
+    semester.kind === 'WINTER' ? 'Зимски семестар' : 'Летен семестар';
+
+  return `${kind} ${semester.year.replace('-', '/')}`;
+};
+
+// All-day events for the semester's start, end and enrollment window.
+export const semesterCalendar = (
+  semester: Semester,
+  now: Date = new Date(),
+): string => {
+  type DayEvent = { first: string; last: string; summary: string };
+
+  const label = semesterLabel(semester);
+  const events: DayEvent[] = [
+    ...(semester.enrollmentStart === undefined ||
+    semester.enrollmentEnd === undefined
+      ? []
+      : [
+          {
+            first: semester.enrollmentStart,
+            last: semester.enrollmentEnd,
+            summary: `Запишување: ${label}`,
+          },
+        ]),
+    {
+      first: semester.start,
+      last: semester.start,
+      summary: `Почеток: ${label}`,
+    },
+    { first: semester.end, last: semester.end, summary: `Крај: ${label}` },
+  ];
+
+  return calendarFile(
+    events.flatMap((event, index) => [
+      'BEGIN:VEVENT',
+      `UID:${uid([event.summary, event.first].join('|'), index)}`,
+      `DTSTAMP:${stamp(now)}`,
+      `DTSTART;VALUE=DATE:${compactDate(event.first)}`,
+      // An all-day event ends on the day after its last day.
+      `DTEND;VALUE=DATE:${compactDate(nextDay(event.last))}`,
+      `SUMMARY:${escapeText(event.summary)}`,
+      'END:VEVENT',
+    ]),
+  );
+};
+const DAY_MS = 86_400_000;
+
+// Today's date where the student is, as YYYY-MM-DD.
+export const localToday = (now: Date = new Date()): string => {
+  const offset = now.getTimezoneOffset() * 60_000;
+
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+};
+
+export const dayNumber = (isoDate: string): number =>
+  Math.round(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);
+
+// Spelled out here: browsers such as Chromium ship without Macedonian date names.
+const SHORT_DAYS = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'] as const;
+const SHORT_MONTHS = [
+  'јан',
+  'фев',
+  'мар',
+  'апр',
+  'мај',
+  'јун',
+  'јул',
+  'авг',
+  'сеп',
+  'окт',
+  'ное',
+  'дек',
+] as const;
+
+// "Вто, 1 дек" for 2026-12-01.
+export const shortDate = (isoDate: string): string => {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+
+  return `${SHORT_DAYS[date.getUTCDay()] ?? ''}, ${String(date.getUTCDate())} ${SHORT_MONTHS[date.getUTCMonth()] ?? ''}`;
+};
+
+export type SemesterProgress =
+  | { days: number; kind: 'upcoming' }
+  | {
+      daysLeft: number;
+      kind: 'running';
+      percent: number;
+      week: number;
+      weeks: number;
+    }
+  | { kind: 'finished'; percent: 100 };
+
+export const semesterProgress = (
+  semester: Semester,
+  today: string,
+): SemesterProgress => {
+  const start = dayNumber(semester.start);
+  const end = dayNumber(semester.end);
+  const now = dayNumber(today);
+
+  if (now < start) {
+    return { days: start - now, kind: 'upcoming' };
+  }
+
+  if (now > end) {
+    return { kind: 'finished', percent: 100 };
+  }
+
+  return {
+    daysLeft: end - now,
+    kind: 'running',
+    percent: Math.round(((now - start) / (end - start)) * 100),
+    week: Math.floor((now - start) / 7) + 1,
+    weeks: Math.ceil((end - start + 1) / 7),
+  };
+};
+/* eslint-enable unicorn/prefer-temporal -- end of the date helpers. */
+
+export const downloadCalendar = (contents: string, fileName: string): void => {
+  const url = URL.createObjectURL(
+    new Blob([contents], { type: 'text/calendar;charset=utf-8' }),
+  );
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  // Released a moment later: some browsers cancel a download whose URL is revoked
+  // in the same task as the click.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1_000);
+};

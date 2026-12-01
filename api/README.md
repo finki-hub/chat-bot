@@ -105,10 +105,21 @@ Every agent tool call is streamed as a `tool_call` event (`id`, `name`, `label`,
 around tool calls is kept. `sources` is re-sent after each search, deduplicated,
 interleaved across searches and capped at 12.
 
-After a `search_announcements`, `get_announcement` or `schedule` result, a `widget`
-event (`id`, `widget`) carries the checked fields the web app draws as cards:
-announcement cards (`type: "announcements"`) and a class timetable with an "add to
-calendar" file (`type: "timetable"`). Clients that do not know the event ignore it.
+After a successful result from one of the tools below, a `widget` event (`id`,
+`widget`) carries the checked fields the web app draws as cards. Clients that do not
+know the event ignore it.
+
+| Tool | `type` | Card |
+| --- | --- | --- |
+| `search_announcements`, `get_announcement` | `announcements` | Announcement cards |
+| `schedule` | `timetable` | Class timetable with an "add to calendar" file |
+| `get_staff` | `staff` | Contact card: title, email, office, institute, photo |
+| `get_professor_consultations`, `search_staff_details_by_name` | `consultations` | Upcoming consultation times |
+| `get_room_data` | `rooms` | Building, floor, capacity, directions, booking link |
+| `get_academic_calendar` | `semester` | Semester progress and enrollment dates |
+
+The web app shows a card only when the answer names its announcement, person, room or
+semester date, since the agent looks up more than it ends up using.
 
 ## Retrieval fields
 

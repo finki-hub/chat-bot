@@ -1,0 +1,301 @@
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ChatWidgets } from '@/components/chat/chat-widgets';
+import {
+  consultationsCalendar,
+  semesterCalendar,
+  semesterProgress,
+} from '@/lib/calendar';
+import {
+  type ChatWidget,
+  type ConsultationsWidget,
+  parseWidget,
+  selectPeople,
+  selectRooms,
+  selectSemesters,
+  type Semester,
+  type StaffWidget,
+} from '@/lib/widgets';
+
+const staff: StaffWidget = {
+  consultations: 'https://consultations.finki.ukim.mk/display/boban.joksimoski',
+  email: 'boban.joksimoski@finki.ukim.mk',
+  institute: 'Институт за софтверско инженерство',
+  name: 'Бобан Јоксимоски',
+  office: 'Ф14',
+  photo: 'https://finki.ukim.mk/wp-content/uploads/boban.jpg',
+  position: 'Вонреден професор',
+  profile: 'https://finki.ukim.mk/kadar/d-r-boban-joksimoski/',
+  title: 'д-р',
+  type: 'staff',
+};
+
+const consultations: ConsultationsWidget = {
+  name: 'Бобан Јоксимоски',
+  slots: [
+    {
+      date: '2026-11-30',
+      day: 'Понеделник',
+      ends: '14:00',
+      place: 'Ф14',
+      starts: '12:00',
+    },
+    {
+      date: '2026-12-01',
+      day: 'Вторник',
+      ends: '16:00',
+      place: 'Ф14, Online',
+      starts: '14:00',
+    },
+    {
+      date: '2026-12-03',
+      day: 'Четврток',
+      ends: '16:00',
+      starts: '14:00',
+    },
+  ],
+  type: 'consultations',
+};
+
+const winter: Semester = {
+  end: '2027-01-15',
+  enrollmentEnd: '2026-09-23',
+  enrollmentStart: '2026-09-15',
+  kind: 'WINTER',
+  start: '2026-10-01',
+  year: '2026-27',
+};
+
+const rooms: ChatWidget = {
+  rooms: [
+    {
+      booking: 'https://mrbs.finki.ukim.mk/index.php?room=13',
+      building: 'ТМФ',
+      capacity: 60,
+      directions: 'Нагоре по скалите, па десно',
+      floor: '1',
+      kind: 'Предавална',
+      name: '203',
+    },
+    { name: 'Б2.1' },
+  ],
+  type: 'rooms',
+};
+
+describe('parseWidget for people, rooms and semesters', () => {
+  it('drops foreign links and addresses outside FINKI', () => {
+    expect(
+      parseWidget({
+        ...staff,
+        email: 'someone@gmail.com',
+        photo: 'https://evil.example/x.jpg',
+      }),
+    ).toStrictEqual({
+      consultations: staff.consultations,
+      institute: staff.institute,
+      name: staff.name,
+      office: staff.office,
+      position: staff.position,
+      profile: staff.profile,
+      title: staff.title,
+      type: 'staff',
+    });
+  });
+
+  it('keeps only well-formed consultation slots', () => {
+    expect(
+      parseWidget({
+        ...consultations,
+        slots: [
+          ...consultations.slots,
+          { date: 'утре', day: 'Вторник', ends: '16:00', starts: '14:00' },
+          { date: '2026-12-01', day: 'Funday', ends: '16:00', starts: '14:00' },
+        ],
+      }),
+    ).toStrictEqual(consultations);
+  });
+
+  it('rejects semesters with unknown kinds or reversed dates', () => {
+    expect(
+      parseWidget({
+        semesters: [
+          { ...winter, kind: 'AUTUMN' },
+          { ...winter, end: '2026-01-01' },
+        ],
+        type: 'semester',
+      }),
+    ).toBeNull();
+    expect(
+      parseWidget({ rooms: [{ capacity: -1, name: '203' }], type: 'rooms' }),
+    ).toStrictEqual({ rooms: [{ name: '203' }], type: 'rooms' });
+  });
+});
+
+describe('selection', () => {
+  it('joins a person’s card and consultations and keeps those the answer names', () => {
+    const other: StaffWidget = { name: 'Весна Димитрова', type: 'staff' };
+
+    expect(
+      selectPeople(
+        [consultations, staff, other],
+        'Проф. Јоксимоски има консултации во вторник.',
+      ),
+    ).toStrictEqual([{ consultations, name: staff.name, staff }]);
+  });
+
+  it('matches rooms only as whole words', () => {
+    expect(
+      selectRooms([rooms], 'Предавањето е во б2.1, не во 1203.').map(
+        (room) => room.name,
+      ),
+    ).toStrictEqual(['Б2.1']);
+  });
+
+  it('shows a semester only when the answer gives one of its dates', () => {
+    const widget: ChatWidget = { semesters: [winter], type: 'semester' };
+
+    expect(
+      selectSemesters([widget], 'Семестарот трае до 15 јануари.'),
+    ).toHaveLength(1);
+    expect(selectSemesters([widget], 'Настава до 15.01.2027.')).toHaveLength(1);
+    expect(
+      selectSemesters([widget], 'Запишувањето беше до 23.9.'),
+    ).toHaveLength(1);
+    expect(selectSemesters([widget], 'Испитот е на 15 февруари.')).toHaveLength(
+      0,
+    );
+    expect(selectSemesters([widget], 'Денес е 1 декември.')).toHaveLength(0);
+  });
+});
+
+describe('calendar files', () => {
+  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
+  const NOW = new Date('2026-12-01T10:00:00Z');
+
+  it('adds each consultation as a one-off event in Skopje time', () => {
+    const calendar = consultationsCalendar(consultations, NOW);
+
+    expect(calendar).toContain('DTSTART;TZID=Europe/Skopje:20261201T140000');
+    expect(calendar).toContain('SUMMARY:Консултации: Бобан Јоксимоски');
+    expect(calendar).toContain(String.raw`LOCATION:Ф14\, Online`);
+    expect(calendar).not.toContain('RRULE:FREQ=WEEKLY');
+  });
+
+  it('adds the semester dates as all-day events', () => {
+    const calendar = semesterCalendar(winter, NOW);
+
+    expect(calendar).toContain('DTSTART;VALUE=DATE:20260915');
+    expect(calendar).toContain('DTEND;VALUE=DATE:20260924');
+    expect(calendar).toContain('SUMMARY:Почеток: Зимски семестар 2026/27');
+    expect(calendar).toContain('DTEND;VALUE=DATE:20270116');
+  });
+
+  it('measures the semester in weeks', () => {
+    expect(semesterProgress(winter, '2026-12-01')).toStrictEqual({
+      daysLeft: 45,
+      kind: 'running',
+      percent: 58,
+      week: 9,
+      weeks: 16,
+    });
+    expect(semesterProgress(winter, '2026-09-29')).toStrictEqual({
+      days: 2,
+      kind: 'upcoming',
+    });
+    expect(semesterProgress(winter, '2027-02-01').kind).toBe('finished');
+  });
+});
+
+describe('ChatWidgets people, rooms and semester cards', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      // eslint-disable-next-line unicorn/prefer-temporal -- the app reads the time through Date.
+      now: new Date(2_026, 11, 1, 9),
+      toFake: ['Date'],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows contact details and only upcoming consultations', () => {
+    render(
+      <ChatWidgets
+        answer="Јоксимоски има консултации во вторник."
+        widgets={[staff, consultations]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: 'Бобан Јоксимоски' });
+
+    expect(card).toHaveTextContent('д-р, Вонреден професор');
+    expect(
+      within(card).getByRole('link', {
+        name: 'boban.joksimoski@finki.ukim.mk',
+      }),
+    ).toHaveAttribute('href', 'mailto:boban.joksimoski@finki.ukim.mk');
+    expect(card).toHaveTextContent('Кабинет: Ф14');
+    expect(card).toHaveTextContent('Денес');
+    expect(card).toHaveTextContent('Вто, 1 дек');
+    expect(card).toHaveTextContent('Чет, 3 дек');
+    expect(card).not.toHaveTextContent('12:00–14:00');
+    expect(
+      within(card).getByRole('link', { name: 'Сите термини' }),
+    ).toHaveAttribute('href', staff.consultations);
+    expect(
+      within(card).getByRole('button', { name: 'Додај во календар' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows room facts, directions and the booking link', () => {
+    render(
+      <ChatWidgets
+        answer="Часот е во 203 во ТМФ."
+        widgets={[rooms]}
+      />,
+    );
+
+    const section = screen.getByRole('region', { name: 'Простории' });
+
+    expect(within(section).getAllByRole('listitem')).toHaveLength(1);
+    expect(section).toHaveTextContent('Места60');
+    expect(section).toHaveTextContent('Нагоре по скалите, па десно');
+    expect(
+      within(section).getByRole('link', { name: 'Распоред на просторијата' }),
+    ).toHaveAttribute('href', 'https://mrbs.finki.ukim.mk/index.php?room=13');
+  });
+
+  it('shows where the semester is', () => {
+    render(
+      <ChatWidgets
+        answer="Зимскиот семестар завршува на 15.1.2027."
+        widgets={[{ semesters: [winter], type: 'semester' }]}
+      />,
+    );
+
+    const card = screen.getByRole('region', {
+      name: 'Зимски семестар 2026/27',
+    });
+
+    expect(card).toHaveTextContent('01.10.2026 – 15.01.2027');
+    expect(card).toHaveTextContent('Недела 9 од 16 · уште 45 дена');
+    expect(within(card).getByRole('progressbar')).toHaveAttribute(
+      'value',
+      '58',
+    );
+    expect(card).toHaveTextContent('Запишување: 15.09.2026 – 23.09.2026');
+  });
+
+  it('shows nobody the answer does not name', () => {
+    const { container } = render(
+      <ChatWidgets
+        answer="Не најдов таков професор."
+        widgets={[staff, consultations, rooms]}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

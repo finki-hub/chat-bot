@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { TimetableWidget } from '@/lib/widgets';
 
-import { kindLabel, timetableCalendar } from '@/lib/timetable-calendar';
+import { kindLabel, timetableCalendar } from '@/lib/calendar';
 
 // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
 const NOW = new Date('2026-12-01T10:00:00Z');
