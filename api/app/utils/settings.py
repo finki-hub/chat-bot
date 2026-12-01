@@ -158,6 +158,8 @@ class Settings(BaseSettings):
         "old.finki.ukim.mk",
         "skopje2web.finki.ukim.mk",
     ]
+    # Each search is a paid Exa request; past this many in a UTC day the tool declines.
+    WEB_SEARCH_DAILY_LIMIT: int = Field(default=200, gt=0)
 
     POSTHOG_KEY: str = ""
     POSTHOG_HOST: str = "https://eu.i.posthog.com"

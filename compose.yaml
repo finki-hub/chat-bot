@@ -25,6 +25,7 @@ services:
       DIRECTUS_STAFF_URL: ${DIRECTUS_STAFF_URL:-https://data.finki-hub.com/items/staff}
       DIRECTUS_THESIS_STAFF_URL: ${DIRECTUS_THESIS_STAFF_URL:-https://data.finki-hub.com/items/bachelor_thesis_staff}
       EXA_API_KEY: ${EXA_API_KEY:-}
+      WEB_SEARCH_DAILY_LIMIT: ${WEB_SEARCH_DAILY_LIMIT:-200}
       GPU_API_URL: ${GPU_API_URL}
       LOG_LEVEL: ${LOG_LEVEL}
       MCP_API_KEY: ${MCP_API_KEY:-}
