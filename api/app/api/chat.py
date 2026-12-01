@@ -629,8 +629,10 @@ def _schedule_retrieval_gap(
     observation: StreamObservation,
     outcome: str,
 ) -> None:
+    # Rooms, staff and timetables come from their own lookups, so a weak knowledge
+    # base search on those questions is not a missing topic.
     reason = retrieval_gap_reason(observation.searches)
-    if reason is None:
+    if reason is None or observation.tool_answered:
         return
     writes, db = gap_writes
     writes.schedule(

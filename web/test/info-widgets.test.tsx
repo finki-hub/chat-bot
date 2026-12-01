@@ -214,6 +214,18 @@ describe('selection', () => {
     ).toStrictEqual([]);
   });
 
+  it('leaves out a slot that already ended today', () => {
+    const dates = (now: string) =>
+      selectPeople([consultations], {
+        answer: BOBAN,
+        now,
+        today: TODAY,
+      })[0]?.consultations?.slots.map((slot) => `${slot.date} ${slot.starts}`);
+
+    expect(dates(`${TODAY}T15:59`)?.[0]).toBe(`${TODAY} 14:00`);
+    expect(dates(`${TODAY}T16:00`)?.[0]).not.toContain(TODAY);
+  });
+
   it('merges consultation times found twice', () => {
     const [, tuesday, thursday] = consultations.slots;
 

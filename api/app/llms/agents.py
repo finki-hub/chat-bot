@@ -162,6 +162,8 @@ class StreamObservation:
     context_chars: int = 0
     search_hit: bool = False
     searches: list[SearchAttempt] = field(default_factory=list)
+    # A lookup other than a search returned data, as get_room_data does for rooms.
+    tool_answered: bool = False
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
 
 
@@ -643,6 +645,12 @@ async def create_agent_token_generator[ResponseT](
                             if artifact.get("hit") is True:
                                 observation.search_hit = True
                             query = artifact.get("query")
+                            if (
+                                succeeded
+                                and not isinstance(query, str)
+                                and name != WEB_SEARCH_TOOL_NAME
+                            ):
+                                observation.tool_answered = True
                             if succeeded and isinstance(query, str):
                                 observation.searches.append(
                                     SearchAttempt(

@@ -13,6 +13,13 @@ from pydantic import BaseModel, Field, TypeAdapter
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
 _MAX_EXCERPT_CHARS: Final = 240
+# Where the site had an inline link, its text reads "(линк)" or ends "на следниот
+# ЛИНК"; the card links the whole announcement, so those words are dropped.
+_LINK_WORD: Final = re.compile(r"\(\s*(?:линк|link)\s*\)", re.IGNORECASE)
+_TRAILING_LINK: Final = re.compile(
+    r"(?:\s+на)?(?:\s+следниот|\s+овој)?\s+(?:линк|link)[\s.:!]*$",
+    re.IGNORECASE,
+)
 _MAX_TIMETABLE_ENTRIES: Final = 40
 _MAX_CONSULTATIONS: Final = 10
 _MAX_ROOMS: Final = 10
@@ -169,7 +176,8 @@ def _excerpt(text: str | None) -> str | None:
         return None
     # The FINKI site leaves zero-width spaces around its inline links.
     visible = text.replace("\u200b", "").replace("\ufeff", "")
-    collapsed = " ".join(visible.split()).strip("…. ")
+    unlinked = _TRAILING_LINK.sub("", _LINK_WORD.sub("", visible).rstrip("…. "))
+    collapsed = " ".join(unlinked.split()).strip("…. ")
     if len(collapsed) <= _MAX_EXCERPT_CHARS:
         return collapsed or None
     return collapsed[:_MAX_EXCERPT_CHARS].rsplit(" ", 1)[0] + "…"
