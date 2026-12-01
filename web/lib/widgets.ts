@@ -632,14 +632,60 @@ const nameKey = (name: string): string =>
 const surnameOf = (name: string): string =>
   (name.split(WHITESPACE).at(-1) ?? '').toLocaleLowerCase('mk');
 
-// The answer names a person in full, or by a surname no other looked-up person
-// shares, as in "проф. Јоксимоски".
-const personIndex = (
-  answer: string,
+// Macedonian Cyrillic in the plain Latin spelling English answers and Latin-typed
+// questions use, as in "Joksimoski"; letters with diacritics fold to the same form.
+const LATIN: Readonly<Record<string, string>> = {
+  ć: 'kj',
+  č: 'ch',
+  đ: 'gj',
+  ǵ: 'gj',
+  ḱ: 'kj',
+  š: 'sh',
+  ž: 'zh',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  ѓ: 'gj',
+  д: 'd',
+  е: 'e',
+  ж: 'zh',
+  з: 'z',
+  ѕ: 'dz',
+  и: 'i',
+  ј: 'j',
+  к: 'k',
+  ќ: 'kj',
+  л: 'l',
+  љ: 'lj',
+  м: 'm',
+  н: 'n',
+  њ: 'nj',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'c',
+  ч: 'ch',
+  џ: 'dzh',
+  ш: 'sh',
+};
+
+const toLatin = (value: string): string =>
+  Array.from(value.toLocaleLowerCase('mk'), (char) => LATIN[char] ?? char).join(
+    '',
+  );
+
+const nameIndex = (
+  passage: string,
   name: string,
   sharedSurnames: ReadonlySet<string>,
 ): number => {
-  const full = wordIndex(answer, name);
+  const full = wordIndex(passage, name);
 
   if (full !== -1) {
     return full;
@@ -649,7 +695,25 @@ const personIndex = (
 
   return surname.length < 3 || sharedSurnames.has(surname)
     ? -1
-    : wordIndex(answer, surname);
+    : wordIndex(passage, surname);
+};
+
+// The text names a person in full, or by a surname no other looked-up person
+// shares, as in "проф. Јоксимоски" or "Professor Joksimoski".
+const personIndex = (
+  passage: string,
+  name: string,
+  sharedSurnames: ReadonlySet<string>,
+): number => {
+  const cyrillic = nameIndex(passage, name, sharedSurnames);
+
+  if (cyrillic !== -1) {
+    return cyrillic;
+  }
+
+  const latinShared = new Set(sharedSurnames.values().map(toLatin));
+
+  return nameIndex(toLatin(passage), toLatin(name), latinShared);
 };
 
 const mergeSlots = (

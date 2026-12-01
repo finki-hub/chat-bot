@@ -74,6 +74,29 @@ const isNew = (
   return age >= 0 && age < NEW_FOR_DAYS;
 };
 
+const WHITESPACE_RUN = /\s+/gu;
+const LEADING_PUNCTUATION = /^[\s.:–-]+/u;
+
+const collapse = (value: string): string =>
+  value.replaceAll(WHITESPACE_RUN, ' ').trim();
+
+// Many announcements open with their own title, so the excerpt skips it.
+const excerptAfterTitle = (item: BoardAnnouncement): string | undefined => {
+  if (item.excerpt === undefined) {
+    return undefined;
+  }
+
+  const excerpt = collapse(item.excerpt);
+  const title = collapse(item.title);
+  const rest = excerpt
+    .toLocaleLowerCase('mk')
+    .startsWith(title.toLocaleLowerCase('mk'))
+    ? excerpt.slice(title.length).replace(LEADING_PUNCTUATION, '')
+    : excerpt;
+
+  return rest === '' ? undefined : rest;
+};
+
 const AnnouncementCard = ({
   item,
   today,
@@ -82,6 +105,7 @@ const AnnouncementCard = ({
   today: null | string;
 }) => {
   const date = formatDocumentDate(item.published);
+  const excerpt = excerptAfterTitle(item);
 
   return (
     <li className="min-w-0">
@@ -106,9 +130,9 @@ const AnnouncementCard = ({
         <span className="mt-1 line-clamp-3 text-sm font-medium leading-snug text-foreground group-hover/card:underline">
           {item.title}
         </span>
-        {item.excerpt === undefined ? null : (
+        {excerpt === undefined ? null : (
           <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-            {item.excerpt}
+            {excerpt}
           </span>
         )}
         <span className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-medium text-primary">

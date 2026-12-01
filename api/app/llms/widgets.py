@@ -283,6 +283,16 @@ def _staff(text: str) -> Widget | None:
     }
 
 
+def _place(value: str | None) -> str | None:
+    """The listed places once each: "Online (линк), Online" becomes "Online"."""
+    places: dict[str, str] = {}
+    for part in (value or "").split(","):
+        place = _clean(part.replace("(линк)", ""), 80)
+        if place:
+            places.setdefault(place.casefold(), place)
+    return _clean(", ".join(places.values()), 80)
+
+
 def _slot(item: _Consultation) -> dict[str, object] | None:
     match = _DMY.match(item.date)
     day = item.day.strip().capitalize()
@@ -301,7 +311,7 @@ def _slot(item: _Consultation) -> dict[str, object] | None:
         "day": day,
         "starts": item.starts,
         "ends": item.ends,
-        **_present(place=_clean(item.place, 80)),
+        **_present(place=_place(item.place)),
     }
 
 

@@ -20,6 +20,7 @@ import {
 } from '@/lib/widgets';
 
 const TODAY = '2026-12-01';
+const TITLE_THEN_OPEN = /ПРАКСАОтвори$/u;
 const BOBAN = 'Бобан Јоксимоски';
 
 const staff: StaffWidget = {
@@ -222,6 +223,21 @@ describe('selection', () => {
     ).toStrictEqual([]);
   });
 
+  it('finds a name written in Latin letters', () => {
+    expect(
+      selectPeople([consultations], {
+        answer: 'Professor Boban Joksimoski’s office hours are on Tuesday.',
+        today: TODAY,
+      }).map((person) => person.name),
+    ).toStrictEqual([BOBAN]);
+    expect(
+      selectPeople([{ name: 'Ана Мадевска Богданова', type: 'staff' }], {
+        answer: 'Pišete ѝ на e-mail, prof. Madevska Bogdanova odgovara brzo.',
+        today: TODAY,
+      }),
+    ).toHaveLength(1);
+  });
+
   it('drops a person known only from consultations that are over', () => {
     expect(
       selectPeople([consultations], {
@@ -352,6 +368,54 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     expect(
       within(section).getByRole('link', { name: 'Распоред на просторијата' }),
     ).toHaveAttribute('href', 'https://mrbs.finki.ukim.mk/index.php?room=13');
+  });
+
+  it('calls floor 0 the ground floor', () => {
+    render(
+      <ChatWidgets
+        answer="Б2.2 е во Бараките."
+        widgets={[{ rooms: [{ floor: '0', name: 'Б2.2' }], type: 'rooms' }]}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: 'Простории' })).toHaveTextContent(
+      'КатПриземје',
+    );
+  });
+
+  it('skips an excerpt that only repeats the title', () => {
+    render(
+      <ChatWidgets
+        answer="Види https://finki.ukim.mk/?p=7 и https://finki.ukim.mk/?p=8."
+        widgets={[
+          {
+            board: 'огласи',
+            items: [
+              {
+                excerpt: 'ОГЛАС ЗА  СТУДЕНТСКА ПРАКСА',
+                id: 7,
+                title: 'ОГЛАС ЗА СТУДЕНТСКА ПРАКСА',
+                url: 'https://finki.ukim.mk/?p=7',
+              },
+              {
+                excerpt: 'Пракса во Скопје: Агенцијата бара студенти.',
+                id: 8,
+                title: 'Пракса во Скопје',
+                url: 'https://finki.ukim.mk/?p=8',
+              },
+            ],
+            type: 'announcements',
+          },
+        ]}
+      />,
+    );
+
+    const [first, second] = screen.getAllByRole('link');
+
+    expect(first).toHaveTextContent(TITLE_THEN_OPEN);
+    expect(second).toHaveTextContent(
+      'Пракса во СкопјеАгенцијата бара студенти.',
+    );
   });
 
   it('shows where the semester is', () => {

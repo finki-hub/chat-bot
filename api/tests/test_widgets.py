@@ -257,6 +257,19 @@ def test_consultations_of_several_people_give_no_card() -> None:
     )
 
 
+def test_consultation_places_are_listed_once() -> None:
+    slot = _slot(
+        Classroom="Online (линк), Online",
+        title="Бобан Јоксимоски-Online (линк), Online",
+    )
+
+    widget = build_widget("get_professor_consultations", {}, _mcp([slot]))
+
+    assert widget is not None
+    [only] = cast("list[dict[str, str]]", widget["slots"])
+    assert only["place"] == "Online"
+
+
 def test_staff_details_give_consultations_only_for_one_match() -> None:
     person = {
         "name": "Бобан Јоксимоски",

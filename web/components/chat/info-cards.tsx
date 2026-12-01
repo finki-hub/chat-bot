@@ -229,7 +229,6 @@ const Avatar = ({ name, photo }: { name: string; photo?: string }) => {
       {initials(name)}
     </span>
   ) : (
-    // Staff photos come from finki.ukim.mk as they are, without the image optimizer.
     <Image
       alt=""
       className="size-12 shrink-0 rounded-full bg-muted object-cover object-top"
@@ -239,7 +238,6 @@ const Avatar = ({ name, photo }: { name: string; photo?: string }) => {
       }}
       referrerPolicy="no-referrer"
       src={photo}
-      unoptimized
       width={48}
     />
   );
@@ -348,7 +346,7 @@ const RoomCard = ({ room }: { room: Room }) => (
         {room.floor === undefined ? null : (
           <RoomFact
             label={t('widgets.floor')}
-            value={room.floor}
+            value={room.floor === '0' ? t('widgets.groundFloor') : room.floor}
           />
         )}
         {room.capacity === undefined ? null : (
