@@ -63,6 +63,9 @@ services:
     ports:
       - "8880:8880"
     restart: unless-stopped
+    # Lets answers still streaming finish before a deploy stops the container;
+    # Watchtower honors it too.
+    stop_grace_period: 130s
 
   embedding-worker:
     command: ["python", "-m", "app.embedding_worker"]
@@ -202,3 +205,4 @@ services:
     ports:
       - "3000:3000"
     restart: unless-stopped
+    stop_grace_period: 130s

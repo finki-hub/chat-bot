@@ -1,7 +1,11 @@
 name: Docker (GPU API)
 
 on:
+  # Rebuild, and so redeploy, only when this image's own files change.
   push:
+    paths:
+      - gpu-api/**
+      - .github/workflows/docker-gpu-api.yaml
   workflow_dispatch:
 
 permissions:

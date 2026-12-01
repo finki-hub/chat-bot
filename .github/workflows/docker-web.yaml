@@ -1,7 +1,11 @@
 name: Docker (Web)
 
 on:
+  # Rebuild, and so redeploy, only when this image's own files change.
   push:
+    paths:
+      - web/**
+      - .github/workflows/docker-web.yaml
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,11 @@
 name: Docker (API)
 
 on:
+  # Rebuild, and so redeploy, only when this image's own files change.
   push:
+    paths:
+      - api/**
+      - .github/workflows/docker-api.yaml
   workflow_dispatch:
 
 permissions:

@@ -8,6 +8,9 @@ workers = int(os.getenv("WORKERS", "4"))
 
 # uvicorn.workers is deprecated; uvicorn-worker is the maintained package.
 worker_class = "uvicorn_worker.UvicornWorker"
+# On shutdown, workers finish streaming answers for up to this long; the slowest
+# answers take about two minutes. Keep it under the compose stop_grace_period.
+graceful_timeout = int(os.getenv("GRACEFUL_TIMEOUT", "120"))
 
 accesslog = "-"
 errorlog = "-"
