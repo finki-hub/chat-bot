@@ -210,6 +210,15 @@ Every search counts against a daily budget, `WEB_SEARCH_DAILY_LIMIT` (200 per UT
 default, set in `.env`); once it is used up, the agent answers without the web until the
 next day.
 
+The pages web answers return are counted in `web_search_page` (how many answers found and
+cited each one, with nothing about the question), so the pages to add to the documents
+corpus are the most cited ones:
+
+```sql
+SELECT url, title, cited_count, found_count, last_seen
+FROM web_search_page ORDER BY cited_count DESC, found_count DESC LIMIT 20;
+```
+
 The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*.`
 entry allows every subdomain, and a plain entry only that site and its `www.` form.
 They cover all of FINKI and only the main UKIM site, since other faculties' rules would

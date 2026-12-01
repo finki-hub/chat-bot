@@ -40,6 +40,7 @@ from app.data.sponsored_usage import (
     get_sponsored_usage_snapshot,
     release_sponsored_request,
 )
+from app.data.web_search_pages import web_search_pages
 from app.llms.agents import (
     StreamObservation,
     error_event,
@@ -526,6 +527,10 @@ async def _instrument_stream(
                 response_id=response_id,
                 observation=observation,
                 outcome=outcome,
+            )
+            gap_writes[0].schedule_web_pages(
+                gap_writes[1],
+                web_search_pages(observation.sources, "".join(answer_parts)),
             )
         effective_usage = (
             observation.usage if any(observation.usage.values()) else usage
