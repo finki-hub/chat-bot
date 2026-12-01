@@ -4,9 +4,8 @@ from typing import cast
 import pytest
 from langchain_core.messages import ToolMessage
 
-from app.llms import agents
 from app.llms.widgets import build_widget
-from tests.test_agent_error_log_privacy import TestAgentGraph
+from tests.test_agent_tool_events import _run
 
 
 def _mcp(payload: object) -> ToolMessage:
@@ -176,15 +175,6 @@ def test_no_widget_without_usable_data(name: str, output: ToolMessage) -> None:
     assert build_widget(name, {}, output) is None
 
 
-class _Graph:
-    def __init__(self, events: list[dict]) -> None:
-        self._events = events
-
-    async def astream_events(self, *args, **kwargs):
-        for event in self._events:
-            yield event
-
-
 def _tool(run_id: str, name: str, output: ToolMessage) -> list[dict]:
     return [
         {
@@ -202,22 +192,9 @@ def _tool(run_id: str, name: str, output: ToolMessage) -> list[dict]:
     ]
 
 
-async def _frames(events: list[dict]) -> list[tuple[str, dict]]:
-    frames = []
-    async for frame in agents.create_agent_token_generator(
-        cast("TestAgentGraph", _Graph(events)),
-        [],
-    ):
-        name_line, data_line = frame.strip().split("\n", 1)
-        frames.append(
-            (name_line.removeprefix("event: "), json.loads(data_line[len("data: ") :])),
-        )
-    return frames
-
-
 @pytest.mark.anyio
 async def test_stream_sends_a_widget_after_the_tool_result() -> None:
-    frames = await _frames(
+    frames = await _run(
         _tool("a", "search_announcements", _mcp({"announcements": [_announcement()]})),
     )
 
@@ -233,6 +210,6 @@ async def test_failed_tool_sends_no_widget() -> None:
     failed = _mcp({"announcements": [_announcement()]})
     failed.status = "error"
 
-    frames = await _frames(_tool("a", "search_announcements", failed))
+    frames = await _run(_tool("a", "search_announcements", failed))
 
     assert "widget" not in [name for name, _ in frames]
