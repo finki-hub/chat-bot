@@ -207,7 +207,8 @@ base and announcements don't answer a question, at most twice per answer, and th
 pages appear as numbered sources. Discord has no chip, so it never searches the web.
 Leave the key blank to turn the feature off. Only the API service needs the key.
 Every search counts against a daily budget, `WEB_SEARCH_DAILY_LIMIT` (200 per UTC day by
-default); once it is used up, the agent answers without the web until the next day.
+default, set in `.env`); once it is used up, the agent answers without the web until the
+next day.
 
 The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*.`
 entry allows every subdomain, and a plain entry only that site and its `www.` form.
@@ -215,7 +216,7 @@ They cover all of FINKI and only the main UKIM site, since other faculties' rule
 mislead FINKI students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes a site and its
 subdomains; by default, the outdated copies `oldsite.finki.ukim.mk`,
 `old.finki.ukim.mk` and `skopje2web.finki.ukim.mk`. The compose files don't
-pass these two through, so changing them means changing the defaults.
+pass the two site lists through, so changing them means changing the defaults.
 
 ### Sponsored model rollout
 
