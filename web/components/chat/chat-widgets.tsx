@@ -21,7 +21,12 @@ import {
   SemesterCard,
 } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
-import { downloadCalendar, kindLabel, timetableCalendar } from '@/lib/calendar';
+import {
+  downloadCalendar,
+  kindLabel,
+  localToday,
+  timetableCalendar,
+} from '@/lib/calendar';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
 import { cn } from '@/lib/utils';
@@ -356,7 +361,7 @@ export const ChatWidgets = ({
   const checked = parseWidgets(widgets);
   const announcements = selectAnnouncements(checked, answer);
   const timetables = timetableWidgets(checked);
-  const people = selectPeople(checked, answer);
+  const people = selectPeople(checked, answer, localToday());
   const rooms = selectRooms(checked, answer);
   const semesters = selectSemesters(checked, answer);
 

@@ -141,12 +141,11 @@ const SlotRow = ({
   );
 };
 
+// The slots are already limited to today and later by selectPeople.
 const Consultations = ({ person }: { person: Person }) => {
   const [expanded, setExpanded] = useState(false);
   const today = localToday();
-  const upcoming = (person.consultations?.slots ?? []).filter(
-    (slot) => slot.date >= today,
-  );
+  const upcoming = person.consultations?.slots ?? [];
   const consultationsUrl = person.staff?.consultations;
 
   if (consultationsUrl === undefined && upcoming.length === 0) {
@@ -165,22 +164,19 @@ const Consultations = ({ person }: { person: Person }) => {
           />
           {t('widgets.consultations')}
         </h4>
-        {upcoming.length > 0 && person.consultations !== undefined ? (
+        {person.consultations === undefined ? null : (
           <CalendarButton
             onClick={() => {
               if (person.consultations !== undefined) {
                 downloadCalendar(
-                  consultationsCalendar({
-                    ...person.consultations,
-                    slots: upcoming,
-                  }),
+                  consultationsCalendar(person.consultations),
                   'konsultacii-finki.ics',
                 );
               }
             }}
             title={t('widgets.consultationsCalendarHint')}
           />
-        ) : null}
+        )}
       </div>
       {shown.length > 0 ? (
         <ul className="divide-y divide-border/50">

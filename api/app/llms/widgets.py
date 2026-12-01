@@ -4,22 +4,23 @@ Only fields that were checked here reach the client, never the raw tool output.
 """
 
 import re
+from datetime import date
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
 _MAX_EXCERPT_CHARS: Final = 240
 _MAX_TIMETABLE_ENTRIES: Final = 40
 _MAX_CONSULTATIONS: Final = 10
-_MAX_ROOMS: Final = 3
+_MAX_ROOMS: Final = 10
 _BOARDS: Final = frozenset({"огласи", "настани", "работа и пракса"})
 _DAYS: Final = frozenset(
     {"Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"},
 )
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Consultation dates come as "01-12-2026".
 _DMY = re.compile(r"^(\d{2})-(\d{2})-(\d{4})$")
 _EMAIL = re.compile(r"^[a-z0-9._-]+@finki\.ukim\.mk$")
@@ -31,6 +32,17 @@ _PERIOD = re.compile(
 )
 
 type Widget = dict[str, object]
+
+
+def _is_date(value: str) -> bool:
+    """An ISO date that exists on the calendar, so 2026-13-45 is rejected."""
+    if not _DATE_SHAPE.match(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 class _Announcement(BaseModel):
@@ -172,7 +184,7 @@ def _announcement_item(item: _Announcement) -> dict[str, object] | None:
         "url": item.url,
         **(
             {"published": item.published}
-            if item.published and _DATE.match(item.published)
+            if item.published and _is_date(item.published)
             else {}
         ),
         **(
@@ -294,11 +306,14 @@ def _slot(item: _Consultation) -> dict[str, object] | None:
 
 
 def _consultation_owner(items: list[_Consultation]) -> str | None:
+    """The one person the slots belong to; a partial name can match several."""
     # A slot's title is "<name>-<place>".
-    for item in items:
-        if item.place and item.title.endswith(f"-{item.place}"):
-            return _clean(item.title.removesuffix(f"-{item.place}"), 120)
-    return None
+    owners = {
+        _clean(item.title.removesuffix(f"-{item.place}"), 120)
+        for item in items
+        if item.place and item.title.endswith(f"-{item.place}")
+    }
+    return owners.pop() if len(owners) == 1 else None
 
 
 def _consultations(name: str | None, items: list[_Consultation]) -> Widget | None:
@@ -342,7 +357,9 @@ def _rooms(text: str) -> Widget | None:
                 floor=_clean(room.floor, 10),
                 capacity=(
                     int(room.capacity)
-                    if room.capacity and room.capacity.isdigit()
+                    if room.capacity
+                    and room.capacity.isascii()
+                    and room.capacity.isdigit()
                     else None
                 ),
                 directions=_clean(room.description, 300),
@@ -357,7 +374,7 @@ def _rooms(text: str) -> Widget | None:
 
 def _enrollment(semester: _Semester) -> dict[str, str]:
     start, end = semester.enrollment_start, semester.enrollment_end
-    if start and end and _DATE.match(start) and _DATE.match(end) and start <= end:
+    if start and end and _is_date(start) and _is_date(end) and start <= end:
         return {"enrollmentStart": start, "enrollmentEnd": end}
     return {}
 
@@ -373,8 +390,8 @@ def _semesters(text: str) -> Widget | None:
         }
         for semester in _Calendar.model_validate_json(text).semesters
         if semester.kind in _SEMESTER_KINDS
-        and _DATE.match(semester.start)
-        and _DATE.match(semester.end)
+        and _is_date(semester.start)
+        and _is_date(semester.end)
         and semester.start < semester.end
     ][:2]
     return {"type": "semester", "semesters": semesters} if semesters else None
@@ -406,7 +423,8 @@ def build_widget(name: str, tool_input: object, output: object) -> Widget | None
                     tool_input,
                     single=name == "get_announcement",
                 )
-    except ValidationError:
+    # ValidationError is a ValueError; a bad value must never break the answer.
+    except ValueError:
         return None
 
 

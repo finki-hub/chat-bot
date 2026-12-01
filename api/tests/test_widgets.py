@@ -249,6 +249,14 @@ def test_consultations_are_dated_sorted_and_skip_cancelled_slots() -> None:
     }
 
 
+def test_consultations_of_several_people_give_no_card() -> None:
+    other = _slot(title="Ана Мадевска-Ф14, Online")
+
+    assert (
+        build_widget("get_professor_consultations", {}, _mcp([_slot(), other])) is None
+    )
+
+
 def test_staff_details_give_consultations_only_for_one_match() -> None:
     person = {
         "name": "Бобан Јоксимоски",
@@ -303,6 +311,33 @@ def test_room_card_has_directions_and_booking_link() -> None:
             {"name": "Б2.1"},
         ],
     }
+
+
+def test_unusual_digits_and_impossible_dates_are_dropped() -> None:
+    rooms = build_widget(
+        "get_room_data",
+        {},
+        _mcp({"rooms": [{"name": "203", "capacity": "²"}]}),
+    )
+    semester = build_widget(
+        "get_academic_calendar",
+        {},
+        _mcp(
+            {
+                "activeSemesters": [
+                    {
+                        "year": "2026-27",
+                        "semesterType": "WINTER",
+                        "startDate": "2026-10-01",
+                        "endDate": "2026-13-45",
+                    },
+                ],
+            },
+        ),
+    )
+
+    assert rooms == {"type": "rooms", "rooms": [{"name": "203"}]}
+    assert semester is None
 
 
 def test_semester_card_keeps_dates_and_enrollment() -> None:

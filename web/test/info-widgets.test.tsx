@@ -18,6 +18,8 @@ import {
   type StaffWidget,
 } from '@/lib/widgets';
 
+const TODAY = '2026-12-01';
+
 const staff: StaffWidget = {
   consultations: 'https://consultations.finki.ukim.mk/display/boban.joksimoski',
   email: 'boban.joksimoski@finki.ukim.mk',
@@ -42,7 +44,7 @@ const consultations: ConsultationsWidget = {
       starts: '12:00',
     },
     {
-      date: '2026-12-01',
+      date: TODAY,
       day: 'Вторник',
       ends: '16:00',
       place: 'Ф14, Online',
@@ -110,10 +112,19 @@ describe('parseWidget for people, rooms and semesters', () => {
         slots: [
           ...consultations.slots,
           { date: 'утре', day: 'Вторник', ends: '16:00', starts: '14:00' },
-          { date: '2026-12-01', day: 'Funday', ends: '16:00', starts: '14:00' },
+          { date: TODAY, day: 'Funday', ends: '16:00', starts: '14:00' },
         ],
       }),
     ).toStrictEqual(consultations);
+  });
+
+  it('rejects dates that do not exist', () => {
+    expect(
+      parseWidget({
+        semesters: [{ ...winter, end: '2026-13-45' }],
+        type: 'semester',
+      }),
+    ).toBeNull();
   });
 
   it('rejects semesters with unknown kinds or reversed dates', () => {
@@ -140,8 +151,57 @@ describe('selection', () => {
       selectPeople(
         [consultations, staff, other],
         'Проф. Јоксимоски има консултации во вторник.',
+        TODAY,
       ),
-    ).toStrictEqual([{ consultations, name: staff.name, staff }]);
+    ).toStrictEqual([
+      {
+        consultations: {
+          ...consultations,
+          slots: consultations.slots.slice(1),
+        },
+        name: staff.name,
+        staff,
+      },
+    ]);
+  });
+
+  it('needs the full name when two people share a surname', () => {
+    const namesake: StaffWidget = { name: 'Марија Јоксимоска', type: 'staff' };
+    const brother: StaffWidget = { name: 'Петар Јоксимоски', type: 'staff' };
+
+    expect(
+      selectPeople([staff, brother, namesake], 'Јоксимоски е на одмор.', TODAY),
+    ).toStrictEqual([]);
+    expect(
+      selectPeople([staff, brother], 'Бобан Јоксимоски е на одмор.', TODAY).map(
+        (person) => person.name,
+      ),
+    ).toStrictEqual(['Бобан Јоксимоски']);
+  });
+
+  it('merges consultation times found twice', () => {
+    const [, tuesday, thursday] = consultations.slots;
+
+    if (tuesday === undefined || thursday === undefined) {
+      throw new Error('the fixture has three slots');
+    }
+
+    const first: ConsultationsWidget = { ...consultations, slots: [thursday] };
+    const second: ConsultationsWidget = {
+      ...consultations,
+      slots: [tuesday, thursday],
+    };
+
+    expect(
+      selectPeople([first, second], 'Јоксимоски', TODAY)[0]?.consultations
+        ?.slots,
+    ).toStrictEqual([tuesday, thursday]);
+  });
+
+  it('drops a person known only from consultations that are over', () => {
+    expect(
+      selectPeople([consultations], 'Јоксимоски нема термини.', '2026-12-10'),
+    ).toStrictEqual([]);
   });
 
   it('matches rooms only as whole words', () => {
@@ -192,7 +252,7 @@ describe('calendar files', () => {
   });
 
   it('measures the semester in weeks', () => {
-    expect(semesterProgress(winter, '2026-12-01')).toStrictEqual({
+    expect(semesterProgress(winter, TODAY)).toStrictEqual({
       daysLeft: 45,
       kind: 'running',
       percent: 58,

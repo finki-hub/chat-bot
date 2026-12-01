@@ -123,7 +123,8 @@ const MAX_WIDGETS = 40;
 const MAX_ITEMS = 5;
 const MAX_ENTRIES = 40;
 const MAX_SLOTS = 10;
-const MAX_ROOMS = 3;
+const MAX_ROOMS = 10;
+const MAX_SHOWN_ROOMS = 3;
 const EMAIL_RE = /^[\w.-]+@finki\.ukim\.mk$/u;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
@@ -149,8 +150,20 @@ const text = (value: unknown, max: number): string | undefined => {
   return trimmed.length > 0 ? trimmed.slice(0, max) : undefined;
 };
 
-const date = (value: unknown): string | undefined =>
-  typeof value === 'string' && DATE_RE.test(value) ? value : undefined;
+// A real calendar day: 2026-13-45 has the right shape but no date.
+const date = (value: unknown): string | undefined => {
+  if (typeof value !== 'string' || !DATE_RE.test(value)) {
+    return undefined;
+  }
+
+  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
+  const parsed = new Date(`${value}T00:00:00Z`);
+
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+    ? value
+    : undefined;
+};
 
 const finkiUrl = (value: unknown): string | undefined => {
   if (typeof value !== 'string') {
@@ -616,26 +629,56 @@ const WHITESPACE = /\s+/u;
 const nameKey = (name: string): string =>
   name.toLocaleLowerCase('mk').split(WHITESPACE).filter(Boolean).join(' ');
 
-// The answer names a person in full or by surname, as in "проф. Јоксимоски".
-const personIndex = (answer: string, name: string): number => {
+const surnameOf = (name: string): string =>
+  (name.split(WHITESPACE).at(-1) ?? '').toLocaleLowerCase('mk');
+
+// The answer names a person in full, or by a surname no other looked-up person
+// shares, as in "проф. Јоксимоски".
+const personIndex = (
+  answer: string,
+  name: string,
+  sharedSurnames: ReadonlySet<string>,
+): number => {
   const full = wordIndex(answer, name);
 
   if (full !== -1) {
     return full;
   }
 
-  const surname = name.split(WHITESPACE).at(-1);
+  const surname = surnameOf(name);
 
-  return surname === undefined || surname.length < 3
+  return surname.length < 3 || sharedSurnames.has(surname)
     ? -1
     : wordIndex(answer, surname);
 };
 
-// A staff member's contact card and their consultation times, joined by name, for
-// the people the answer talks about.
+const mergeSlots = (
+  first: readonly ConsultationSlot[],
+  second: readonly ConsultationSlot[],
+): ConsultationSlot[] => {
+  const slots = new Map<string, ConsultationSlot>();
+
+  for (const slot of [...first, ...second]) {
+    slots.set(`${slot.date}|${slot.starts}|${slot.place ?? ''}`, slot);
+  }
+
+  return slots
+    .values()
+    .toArray()
+    .toSorted(
+      // ISO dates and HH:MM times sort as plain strings.
+      (a, b) =>
+        Number(a.date > b.date) - Number(a.date < b.date) ||
+        Number(a.starts > b.starts) - Number(a.starts < b.starts),
+    );
+};
+
+// A staff member's contact card and their consultation times from today on, joined
+// by name, for the people the answer talks about.
 export const selectPeople = (
   widgets: readonly ChatWidget[],
   answer: string,
+  today: string,
 ): Person[] => {
   const people = new Map<string, Person>();
 
@@ -647,18 +690,44 @@ export const selectPeople = (
     const key = nameKey(widget.name);
     const person = people.get(key) ?? { name: widget.name };
 
-    people.set(
-      key,
-      widget.type === 'staff'
-        ? { ...person, name: widget.name, staff: widget }
-        : { ...person, consultations: widget },
-    );
+    if (widget.type === 'staff') {
+      people.set(key, { ...person, name: widget.name, staff: widget });
+      continue;
+    }
+
+    const slots = widget.slots.filter((slot) => slot.date >= today);
+
+    if (slots.length === 0) {
+      continue;
+    }
+
+    // The agent may look the times up twice, with different tools.
+    const merged = mergeSlots(person.consultations?.slots ?? [], slots);
+
+    people.set(key, {
+      ...person,
+      consultations: { ...widget, slots: merged },
+    });
   }
 
+  const surnameCounts = new Map<string, number>();
+
+  for (const person of people.values()) {
+    const surname = surnameOf(person.name);
+
+    surnameCounts.set(surname, (surnameCounts.get(surname) ?? 0) + 1);
+  }
+
+  const sharedSurnames = new Set(
+    surnameCounts
+      .entries()
+      .filter(([, count]) => count > 1)
+      .map(([surname]) => surname),
+  );
   const found = new Map<string, { index: number; item: Person }>();
 
   for (const [key, person] of people) {
-    const index = personIndex(answer, person.name);
+    const index = personIndex(answer, person.name, sharedSurnames);
 
     if (index !== -1) {
       found.set(key, { index, item: person });
@@ -689,7 +758,7 @@ export const selectRooms = (
     }
   }
 
-  return byMention(found, MAX_ROOMS);
+  return byMention(found, MAX_SHOWN_ROOMS);
 };
 
 const MONTHS = [
