@@ -187,7 +187,7 @@ export const ComposerActions = ({
         <Button
           aria-label={t('composer.reasoning')}
           aria-pressed={reasoningEnabled}
-          className="min-h-11 w-fit shrink-0 gap-1.5 rounded-full px-3 text-xs font-medium sm:pointer-fine:min-h-8"
+          className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
           data-testid="composer-reasoning"
           disabled={
             disabled || mandatoryReasoning || !isReasoningCapableModel(model)
@@ -203,7 +203,7 @@ export const ComposerActions = ({
             aria-hidden="true"
             className="size-3.5"
           />
-          {t('composer.reasoning')}
+          <span className="hidden sm:inline">{t('composer.reasoning')}</span>
         </Button>
         <WebSearchChip disabled={disabled} />
         <Select

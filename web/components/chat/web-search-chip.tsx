@@ -13,7 +13,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
     <Button
       aria-label={t('composer.webSearchHint')}
       aria-pressed={webSearch}
-      className="min-h-11 w-fit shrink-0 gap-1.5 rounded-full px-3 text-xs font-medium sm:pointer-fine:min-h-8"
+      className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
       data-testid="composer-web-search"
       disabled={disabled}
       onClick={() => {
@@ -28,7 +28,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
         aria-hidden="true"
         className="size-3.5"
       />
-      {t('composer.webSearch')}
+      <span className="hidden sm:inline">{t('composer.webSearch')}</span>
     </Button>
   );
 };
