@@ -41,6 +41,8 @@ export type AssistantMessageProps = {
   onManageCredentials?: (returnFocusTarget: HTMLElement) => void;
   onRetry?: () => void;
   pending?: boolean;
+  // The student's question this message answers, for choosing which cards to show.
+  question?: string;
   retryPending?: boolean;
   statusPart?: StatusPart;
 };
@@ -647,6 +649,7 @@ export const AssistantMessage = ({
   onManageCredentials,
   onRetry,
   pending,
+  question,
   retryPending,
   statusPart,
 }: AssistantMessageProps) => {
@@ -748,6 +751,7 @@ export const AssistantMessage = ({
             <>
               <ChatWidgets
                 answer={fullAnswer}
+                question={question}
                 widgets={message.metadata?.widgets}
               />
               <MessageFooter

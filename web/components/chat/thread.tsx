@@ -14,7 +14,24 @@ import { FollowUpSuggestions } from '@/components/chat/follow-up-suggestions';
 import { AssistantMessage, MessageError } from '@/components/chat/message';
 import { UserMessage } from '@/components/chat/user-message';
 import { t } from '@/lib/i18n';
-import { hasReasoning, hasText, hasToolCalls } from '@/lib/message-parts';
+import {
+  hasReasoning,
+  hasText,
+  hasToolCalls,
+  lastText,
+} from '@/lib/message-parts';
+
+// The question the assistant message at `index` answers.
+const questionBefore = (
+  messages: readonly MyUIMessage[],
+  index: number,
+): string | undefined => {
+  const previous = messages[index - 1];
+
+  return previous?.role === 'user'
+    ? (lastText(previous) ?? undefined)
+    : undefined;
+};
 
 export type ThreadProps = {
   activeError?: ErrorNotice;
@@ -243,7 +260,7 @@ export const Thread = ({
           />
         ) : (
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-            {messages.map((m) => {
+            {messages.map((m, index) => {
               if (
                 activeStatus === undefined &&
                 streaming &&
@@ -303,6 +320,7 @@ export const Thread = ({
                     }
                     onRetry={isLastAssistant ? onRetry : undefined}
                     pending={activeAssistant}
+                    question={questionBefore(messages, index)}
                     retryPending={isLastAssistant ? retryPending : undefined}
                     statusPart={activeAssistant ? activeStatus : undefined}
                   />
