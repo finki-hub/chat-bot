@@ -105,6 +105,11 @@ Every agent tool call is streamed as a `tool_call` event (`id`, `name`, `label`,
 around tool calls is kept. `sources` is re-sent after each search, deduplicated,
 interleaved across searches and capped at 12.
 
+After a `search_announcements`, `get_announcement` or `schedule` result, a `widget`
+event (`id`, `widget`) carries the checked fields the web app draws as cards:
+announcement cards (`type: "announcements"`) and a class timetable with an "add to
+calendar" file (`type: "timetable"`). Clients that do not know the event ignore it.
+
 ## Retrieval fields
 
 The API emits the following bounded, content-free retrieval fields on

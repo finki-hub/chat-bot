@@ -1,0 +1,409 @@
+'use client';
+
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  CalendarPlus,
+  ExternalLink,
+  type LucideIcon,
+  MapPin,
+  Megaphone,
+  PartyPopper,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
+import { useId, useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
+import { formatDocumentDate } from '@/lib/source-groups';
+import { kindLabel, timetableCalendar } from '@/lib/timetable-calendar';
+import { cn } from '@/lib/utils';
+import {
+  type AnnouncementBoard,
+  type BoardAnnouncement,
+  type ChatWidget,
+  parseWidgets,
+  selectAnnouncements,
+  type TimetableEntry,
+  type TimetableWidget,
+  timetableWidgets,
+  WEEKDAYS,
+} from '@/lib/widgets';
+
+const NEW_FOR_DAYS = 7;
+const COLLAPSED_ENTRIES = 8;
+const DAY_MS = 86_400_000;
+
+const BOARD_ICONS: Record<AnnouncementBoard, LucideIcon> = {
+  настани: PartyPopper,
+  огласи: Megaphone,
+  'работа и пракса': BriefcaseBusiness,
+};
+
+const BOARD_LABELS: Record<AnnouncementBoard, string> = {
+  настани: t('widgets.board.events'),
+  огласи: t('widgets.board.notices'),
+  'работа и пракса': t('widgets.board.jobs'),
+};
+
+const isNew = (published: string | undefined, now: number): boolean => {
+  if (published === undefined) {
+    return false;
+  }
+
+  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
+  const age = now - Date.parse(`${published}T00:00:00`);
+
+  return age >= 0 && age < NEW_FOR_DAYS * DAY_MS;
+};
+
+const SectionTitle = ({
+  icon: Icon,
+  label,
+}: {
+  icon: LucideIcon;
+  label: string;
+}) => (
+  <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <Icon
+      aria-hidden="true"
+      className="size-3.5"
+    />
+    {label}
+  </h3>
+);
+
+const AnnouncementCard = ({
+  item,
+  now,
+}: {
+  item: BoardAnnouncement;
+  now: number;
+}) => {
+  const date = formatDocumentDate(item.published);
+
+  return (
+    <li className="min-w-0">
+      <a
+        className="group/card flex h-full min-w-0 flex-col rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:border-border hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        href={item.url}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {date === null && !isNew(item.published, now) ? null : (
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            {date === null ? null : (
+              <time dateTime={item.published}>{date}</time>
+            )}
+            {isNew(item.published, now) ? (
+              <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-primary">
+                {t('widgets.new')}
+              </span>
+            ) : null}
+          </span>
+        )}
+        <span className="mt-1 line-clamp-3 text-sm font-medium leading-snug text-foreground group-hover/card:underline">
+          {item.title}
+        </span>
+        {item.excerpt === undefined ? null : (
+          <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+            {item.excerpt}
+          </span>
+        )}
+        <span className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-medium text-primary">
+          {t('widgets.announcement.open')}
+          <ExternalLink
+            aria-hidden="true"
+            className="size-3"
+          />
+        </span>
+      </a>
+    </li>
+  );
+};
+
+const AnnouncementCards = ({
+  items,
+}: {
+  items: readonly BoardAnnouncement[];
+}) => {
+  // One board's icon and name when they all agree, the general one otherwise.
+  const boards = new Set(items.map((item) => item.board));
+  const board: AnnouncementBoard =
+    boards.size === 1 ? (items[0]?.board ?? 'огласи') : 'огласи';
+  const now = Date.now();
+
+  return (
+    <section
+      aria-label={BOARD_LABELS[board]}
+      data-testid="widget-announcements"
+    >
+      <SectionTitle
+        icon={BOARD_ICONS[board]}
+        label={BOARD_LABELS[board]}
+      />
+      <ul
+        className={cn(
+          'grid gap-2',
+          items.length > 1 && 'sm:grid-cols-2',
+          items.length > 2 && 'lg:grid-cols-3',
+        )}
+      >
+        {items.map((item) => (
+          <AnnouncementCard
+            item={item}
+            key={item.url}
+            now={now}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const KIND_STYLES: Record<string, string> = {
+  ав: 'bg-muted text-foreground/80',
+  лв: 'bg-muted text-foreground/80',
+  п: 'bg-primary/10 text-primary',
+};
+
+const byDayAndTime = (a: TimetableEntry, b: TimetableEntry): number =>
+  WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day) ||
+  a.starts.localeCompare(b.starts);
+
+const EntryDetail = ({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+}) => (
+  <span className="inline-flex min-w-0 items-center gap-1">
+    <Icon
+      aria-hidden="true"
+      className="size-3 shrink-0"
+    />
+    <span className="sr-only">{label}: </span>
+    <span className="truncate">{value}</span>
+  </span>
+);
+
+const TimetableRow = ({ entry }: { entry: TimetableEntry }) => {
+  const kind = kindLabel(entry.kind);
+
+  return (
+    <li className="flex gap-3 py-2 first:pt-0 last:pb-0">
+      <span className="w-[5.5rem] shrink-0 pt-px text-xs tabular-nums text-muted-foreground">
+        {entry.starts}–{entry.ends}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm font-medium leading-snug">
+            {entry.course}
+          </span>
+          {kind === undefined ? null : (
+            <span
+              className={cn(
+                'rounded px-1.5 py-px text-[11px] font-medium',
+                KIND_STYLES[entry.kind ?? ''] ?? 'bg-muted text-foreground/80',
+              )}
+            >
+              {kind}
+            </span>
+          )}
+        </span>
+        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          {entry.room === undefined ? null : (
+            <EntryDetail
+              icon={MapPin}
+              label={t('widgets.room')}
+              value={entry.room}
+            />
+          )}
+          {entry.staff.length === 0 ? null : (
+            <EntryDetail
+              icon={UserRound}
+              label={t('widgets.staff')}
+              value={entry.staff.join(', ')}
+            />
+          )}
+          {entry.groups === undefined ? null : (
+            <EntryDetail
+              icon={UsersRound}
+              label={t('widgets.groups')}
+              value={entry.groups}
+            />
+          )}
+        </span>
+      </span>
+    </li>
+  );
+};
+
+const downloadCalendar = (widget: TimetableWidget): void => {
+  const calendar = timetableCalendar(widget);
+
+  if (calendar === null) {
+    return;
+  }
+
+  const url = URL.createObjectURL(
+    new Blob([calendar], { type: 'text/calendar;charset=utf-8' }),
+  );
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'raspored-finki.ics';
+  link.click();
+  // Released a moment later: some browsers cancel a download whose URL is revoked
+  // in the same task as the click.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1_000);
+};
+
+const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
+  const [expanded, setExpanded] = useState(false);
+  const listId = useId();
+  const entries = widget.entries.toSorted(byDayAndTime);
+  const shown = expanded ? entries : entries.slice(0, COLLAPSED_ENTRIES);
+  const days = WEEKDAYS.filter((day) =>
+    shown.some((entry) => entry.day === day),
+  );
+  const start = formatDocumentDate(widget.start);
+  const end = formatDocumentDate(widget.end);
+  const canExport = widget.start !== undefined && widget.end !== undefined;
+
+  return (
+    <section
+      aria-label={t('widgets.timetable')}
+      className="rounded-lg border border-border/70 bg-muted/20"
+      data-testid="widget-timetable"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
+        <span className="flex min-w-0 items-center gap-2">
+          <CalendarDays
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">
+              {t('widgets.timetable')}
+            </span>
+            {start === null || end === null ? null : (
+              <span className="block text-xs tabular-nums text-muted-foreground">
+                {start} – {end}
+              </span>
+            )}
+          </span>
+        </span>
+        {canExport ? (
+          <Button
+            className="min-h-11 sm:pointer-fine:min-h-8"
+            onClick={() => {
+              downloadCalendar(widget);
+            }}
+            size="sm"
+            title={t('widgets.addToCalendarHint')}
+            type="button"
+            variant="outline"
+          >
+            <CalendarPlus aria-hidden="true" />
+            {t('widgets.addToCalendar')}
+          </Button>
+        ) : null}
+      </header>
+      <div
+        className="space-y-3 px-3 py-3"
+        id={listId}
+      >
+        {days.map((day) => (
+          <div key={day}>
+            <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {day}
+            </h4>
+            <ul className="divide-y divide-border/50">
+              {shown
+                .filter((entry) => entry.day === day)
+                .map((entry) => (
+                  <TimetableRow
+                    entry={entry}
+                    key={`${entry.day}-${entry.starts}-${entry.course}-${entry.groups ?? ''}-${entry.room ?? ''}`}
+                  />
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {entries.length > COLLAPSED_ENTRIES ? (
+        <div className="border-t border-border/60 px-3 py-1.5">
+          <Button
+            aria-controls={listId}
+            aria-expanded={expanded}
+            className="min-h-11 px-0 text-xs sm:pointer-fine:min-h-8"
+            onClick={() => {
+              setExpanded(!expanded);
+            }}
+            size="sm"
+            type="button"
+            variant="link"
+          >
+            {expanded
+              ? t('widgets.showLess')
+              : `${t('widgets.showAll')} (${String(entries.length)})`}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+const timetableKey = (widget: TimetableWidget): string => {
+  const first = widget.entries[0];
+
+  return [
+    widget.start,
+    first?.day,
+    first?.starts,
+    first?.course,
+    widget.entries.length,
+  ].join('|');
+};
+
+// Cards from structured tool results, under the answer text.
+export const ChatWidgets = ({
+  answer,
+  widgets,
+}: {
+  answer: string;
+  widgets: readonly ChatWidget[] | undefined;
+}) => {
+  // Stored and shared conversations replay saved metadata, so it is checked again.
+  const checked = parseWidgets(widgets);
+  const announcements = selectAnnouncements(checked, answer);
+  const timetables = timetableWidgets(checked);
+
+  if (announcements.length === 0 && timetables.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className="mt-1 flex flex-col gap-3"
+      data-testid="chat-widgets"
+    >
+      {timetables.map((widget) => (
+        <TimetableCard
+          key={timetableKey(widget)}
+          widget={widget}
+        />
+      ))}
+      {announcements.length > 0 ? (
+        <AnnouncementCards items={announcements} />
+      ) : null}
+    </div>
+  );
+};

@@ -6,6 +6,8 @@ import type {
   RetrievedSourceLink,
 } from '@/lib/api-types';
 
+import { type ChatWidget, parseWidget } from '@/lib/widgets';
+
 /* eslint-disable camelcase -- SSE fields mirror the Python wire contract. */
 
 export type ParsedEvent =
@@ -25,6 +27,7 @@ export type ParsedEvent =
       summary: string;
       type: 'tool_result';
     }
+  | { id: string; type: 'widget'; widget: ChatWidget }
   | {
       label: string;
       stage?: string;
@@ -373,6 +376,14 @@ const buildEvent = (
       return toToolCall(obj);
     case 'tool_result':
       return toToolResult(obj);
+    case 'widget': {
+      const widget = parseWidget(obj['widget']);
+      const id = obj['id'];
+
+      return widget !== null && typeof id === 'string' && id.length > 0
+        ? { id, type: 'widget', widget }
+        : null;
+    }
     default:
       return null;
   }
