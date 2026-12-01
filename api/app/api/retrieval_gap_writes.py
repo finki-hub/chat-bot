@@ -7,6 +7,7 @@ from app.data.retrieval_gaps import (
     delete_orphaned_retrieval_gaps,
     insert_retrieval_gap,
 )
+from app.data.web_search_pages import WebSearchPage, record_web_search_pages
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,14 @@ class RetrievalGapWrites:
     def schedule(self, db: Database, gap: RetrievalGap) -> None:
         if not self.accepting:
             return
-        task = asyncio.create_task(_store(db, gap))
+        self._track(asyncio.create_task(_store(db, gap)))
+
+    def schedule_web_pages(self, db: Database, pages: list[WebSearchPage]) -> None:
+        if not self.accepting or not pages:
+            return
+        self._track(asyncio.create_task(_store_web_pages(db, pages)))
+
+    def _track(self, task: asyncio.Task[None]) -> None:
         self.pending.add(task)
         task.add_done_callback(self.pending.discard)
 
@@ -49,5 +57,17 @@ async def _store(db: Database, gap: RetrievalGap) -> None:
         logger.warning(
             "Retrieval gap write failed response_id=%s error_type=%s",
             gap.response_id,
+            type(exc).__name__,
+        )
+
+
+async def _store_web_pages(db: Database, pages: list[WebSearchPage]) -> None:
+    try:
+        await record_web_search_pages(db, pages)
+    # ruff: ignore[BLE001] -- a failed diagnostic write must never surface to the answer
+    except Exception as exc:
+        logger.warning(
+            "Web search page write failed pages=%d error_type=%s",
+            len(pages),
             type(exc).__name__,
         )
