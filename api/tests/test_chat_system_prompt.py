@@ -1,9 +1,12 @@
+from typing import cast
+
 import pytest
 from fastapi.responses import StreamingResponse
 from langchain_core.tools import tool
 from pydantic import SecretStr
 from starlette.concurrency import run_in_threadpool
 
+from app.data.connection import Database
 from app.llms.chat import handle_chat
 from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
@@ -255,13 +258,20 @@ async def test_announcement_rules_follow_tool_availability(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("requested", "api_key", "expected"),
-    [(True, "exa-key", True), (False, "exa-key", False), (True, None, False)],
+    ("requested", "api_key", "with_db", "expected"),
+    [
+        (True, "exa-key", True, True),
+        (False, "exa-key", True, False),
+        (True, None, True, False),
+        # The daily budget is counted in the database.
+        (True, "exa-key", False, False),
+    ],
 )
 async def test_web_search_is_offered_only_when_requested_and_configured(
     monkeypatch,
     requested,
     api_key,
+    with_db,
     expected,
 ):
     captured: dict[str, list[str] | str] = {}
@@ -290,7 +300,11 @@ async def test_web_search_is_offered_only_when_requested_and_configured(
         },
     )
 
-    await handle_chat(payload, "Контекст")
+    await handle_chat(
+        payload,
+        "Контекст",
+        db=cast(Database, object()) if with_db else None,
+    )
 
     assert (WEB_SEARCH_TOOL_NAME in captured["tools"]) is expected
     assert ("search_web" in captured["system_prompt"]) is expected

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Awaitable, Callable
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -32,6 +33,10 @@ _DESCRIPTION: Final = (
 )
 _NO_RESULTS: Final = "Нема пронајдени страници за ова барање."
 _SEARCH_FAILED: Final = "Веб-пребарувањето не успеа. Одговори со она што го имаш."
+_LIMIT_REACHED: Final = (
+    "Дневниот лимит за веб-пребарување е достигнат. Одговори со она што го имаш."
+)
+_LIMIT_SUMMARY: Final = "Дневниот лимит за веб-пребарување е достигнат"
 _CITATION_LABEL: Final = "Ознака за цитат"
 
 
@@ -125,12 +130,15 @@ class WebSearch:
         citations: CitationRefs | None = None,
         *,
         excluded: tuple[str, ...] = (),
+        reserve: Callable[[], Awaitable[bool]] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._api_key = api_key
         self._domains = tuple(domain.lower() for domain in domains)
         self._excluded = tuple(domain.lower() for domain in excluded)
         self._citations = citations
+        # Counts a search against the daily budget; False once it is used up.
+        self._reserve = reserve
         self._transport = transport
 
     async def _search(self, query: str) -> list[RetrievalSource]:
@@ -168,6 +176,17 @@ class WebSearch:
         return sources[:_MAX_PAGES]
 
     async def search(self, query: str) -> tuple[str, dict[str, object]]:
+        try:
+            if self._reserve is not None and not await self._reserve():
+                logger.warning("Web search declined: daily limit reached")
+                return _LIMIT_REACHED, {"sources": [], "summary": _LIMIT_SUMMARY}
+        # ruff: ignore[BLE001] -- an unknown budget must not let a paid search through
+        except Exception as exc:
+            logger.warning(
+                "Web search budget check failed error_type=%s",
+                type(exc).__name__,
+            )
+            return _SEARCH_FAILED, {"failed": True}
         try:
             sources = await self._search(query)
         except (httpx.HTTPError, ValidationError) as exc:

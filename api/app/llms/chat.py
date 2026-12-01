@@ -1,8 +1,10 @@
 import logging
+from datetime import UTC, datetime
 
 from fastapi.responses import StreamingResponse
 
 from app.data.connection import Database
+from app.data.web_search_usage import reserve_web_search
 from app.llms.agents import SearchAttempt, StreamObservation
 from app.llms.models import model_id
 from app.llms.prompts import (
@@ -107,16 +109,28 @@ async def handle_chat(
     )
     if search is not None:
         tools.extend(search.tools())
+    # The daily budget lives in the database, so without one there is no web search.
     if (
         payload.web_search
+        and db is not None
         and settings.EXA_API_KEY is not None
         and settings.WEB_SEARCH_DOMAINS
     ):
+        budget_db = db
+
+        async def reserve() -> bool:
+            return await reserve_web_search(
+                budget_db,
+                usage_date=datetime.now(UTC).date(),
+                daily_limit=settings.WEB_SEARCH_DAILY_LIMIT,
+            )
+
         web_search = WebSearch(
             settings.EXA_API_KEY.get_secret_value(),
             tuple(settings.WEB_SEARCH_DOMAINS),
             citations,
             excluded=tuple(settings.WEB_SEARCH_EXCLUDED_DOMAINS),
+            reserve=reserve,
         )
         tools.extend(web_search.tools())
         tool_rules.append(

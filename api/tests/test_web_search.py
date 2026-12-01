@@ -197,3 +197,57 @@ async def test_keeps_finki_subdomains_but_not_other_faculties_or_the_old_site() 
         "https://osc-lab.finki.ukim.mk/",
         "https://www.ukim.edu.mk/kontakt",
     ]
+
+
+@pytest.mark.anyio
+async def test_searches_while_the_daily_budget_lasts() -> None:
+    seen: list[httpx.Request] = []
+
+    async def reserve() -> bool:
+        return True
+
+    search = WebSearch(
+        "key",
+        DOMAINS,
+        reserve=reserve,
+        transport=_exa([_page("https://finki.ukim.mk/labs")], seen),
+    )
+
+    _, artifact = await search.search("лаборатории")
+
+    assert len(seen) == 1
+    assert artifact["summary"] == "Пронајдени страници: 1"
+
+
+@pytest.mark.anyio
+async def test_declines_without_calling_exa_once_the_daily_budget_is_used() -> None:
+    seen: list[httpx.Request] = []
+
+    async def reserve() -> bool:
+        return False
+
+    search = WebSearch("key", DOMAINS, reserve=reserve, transport=_exa([], seen))
+
+    content, artifact = await search.search("лаборатории")
+
+    assert seen == []
+    assert "Дневниот лимит" in content
+    assert artifact == {
+        "sources": [],
+        "summary": "Дневниот лимит за веб-пребарување е достигнат",
+    }
+
+
+@pytest.mark.anyio
+async def test_does_not_search_when_the_budget_cannot_be_checked() -> None:
+    seen: list[httpx.Request] = []
+
+    async def reserve() -> bool:
+        raise OSError("database unavailable")
+
+    search = WebSearch("key", DOMAINS, reserve=reserve, transport=_exa([], seen))
+
+    _, artifact = await search.search("лаборатории")
+
+    assert seen == []
+    assert artifact == {"failed": True}
