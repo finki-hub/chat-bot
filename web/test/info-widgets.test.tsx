@@ -20,12 +20,13 @@ import {
 } from '@/lib/widgets';
 
 const TODAY = '2026-12-01';
+const BOBAN = 'Бобан Јоксимоски';
 
 const staff: StaffWidget = {
   consultations: 'https://consultations.finki.ukim.mk/display/boban.joksimoski',
   email: 'boban.joksimoski@finki.ukim.mk',
   institute: 'Институт за софтверско инженерство',
-  name: 'Бобан Јоксимоски',
+  name: BOBAN,
   office: 'Ф14',
   photo: 'https://finki.ukim.mk/wp-content/uploads/boban.jpg',
   position: 'Вонреден професор',
@@ -35,7 +36,7 @@ const staff: StaffWidget = {
 };
 
 const consultations: ConsultationsWidget = {
-  name: 'Бобан Јоксимоски',
+  name: BOBAN,
   slots: [
     {
       date: '2026-11-30',
@@ -149,11 +150,10 @@ describe('selection', () => {
     const other: StaffWidget = { name: 'Весна Димитрова', type: 'staff' };
 
     expect(
-      selectPeople(
-        [consultations, staff, other],
-        'Проф. Јоксимоски има консултации во вторник.',
-        TODAY,
-      ),
+      selectPeople([consultations, staff, other], {
+        answer: 'Проф. Јоксимоски има консултации во вторник.',
+        today: TODAY,
+      }),
     ).toStrictEqual([
       {
         consultations: {
@@ -171,13 +171,17 @@ describe('selection', () => {
     const brother: StaffWidget = { name: 'Петар Јоксимоски', type: 'staff' };
 
     expect(
-      selectPeople([staff, brother, namesake], 'Јоксимоски е на одмор.', TODAY),
+      selectPeople([staff, brother, namesake], {
+        answer: 'Јоксимоски е на одмор.',
+        today: TODAY,
+      }),
     ).toStrictEqual([]);
     expect(
-      selectPeople([staff, brother], 'Бобан Јоксимоски е на одмор.', TODAY).map(
-        (person) => person.name,
-      ),
-    ).toStrictEqual(['Бобан Јоксимоски']);
+      selectPeople([staff, brother], {
+        answer: 'Бобан Јоксимоски е на одмор.',
+        today: TODAY,
+      }).map((person) => person.name),
+    ).toStrictEqual([BOBAN]);
   });
 
   it('merges consultation times found twice', () => {
@@ -194,14 +198,36 @@ describe('selection', () => {
     };
 
     expect(
-      selectPeople([first, second], 'Јоксимоски', TODAY)[0]?.consultations
-        ?.slots,
+      selectPeople([first, second], { answer: 'Јоксимоски', today: TODAY })[0]
+        ?.consultations?.slots,
     ).toStrictEqual([tuesday, thursday]);
+  });
+
+  it('falls back to the person the question names', () => {
+    const question = 'Кога има консултации Бобан Јоксимоски?';
+
+    expect(
+      selectPeople([consultations], {
+        answer: 'Консултациите се во вторник.',
+        question,
+        today: TODAY,
+      }).map((person) => person.name),
+    ).toStrictEqual([BOBAN]);
+    expect(
+      selectPeople([consultations], {
+        answer: 'Не најдов професор Јоксимовски.',
+        question: 'Кога има консултации Јоксимовски?',
+        today: TODAY,
+      }),
+    ).toStrictEqual([]);
   });
 
   it('drops a person known only from consultations that are over', () => {
     expect(
-      selectPeople([consultations], 'Јоксимоски нема термини.', '2026-12-10'),
+      selectPeople([consultations], {
+        answer: 'Јоксимоски нема термини.',
+        today: '2026-12-10',
+      }),
     ).toStrictEqual([]);
   });
 
@@ -289,7 +315,7 @@ describe('ChatWidgets people, rooms and semester cards', () => {
       />,
     );
 
-    const card = screen.getByRole('region', { name: 'Бобан Јоксимоски' });
+    const card = screen.getByRole('region', { name: BOBAN });
 
     expect(card).toHaveTextContent('д-р, Вонреден професор');
     expect(

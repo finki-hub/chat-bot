@@ -674,12 +674,13 @@ const mergeSlots = (
 };
 
 // A staff member's contact card and their consultation times from today on, joined
-// by name, for the people the answer talks about.
-export const selectPeople = (
+// by name, for the people the answer talks about. Answers often leave out the name
+// the student asked about ("Консултациите се во вторник"), so the question counts
+// too, after anyone the answer names.
+const collectPeople = (
   widgets: readonly ChatWidget[],
-  answer: string,
   today: string,
-): Person[] => {
+): Map<string, Person> => {
   const people = new Map<string, Person>();
 
   for (const widget of widgets) {
@@ -710,24 +711,45 @@ export const selectPeople = (
     });
   }
 
-  const surnameCounts = new Map<string, number>();
+  return people;
+};
 
-  for (const person of people.values()) {
+const sharedSurnamesOf = (people: Iterable<Person>): Set<string> => {
+  const counts = new Map<string, number>();
+
+  for (const person of people) {
     const surname = surnameOf(person.name);
 
-    surnameCounts.set(surname, (surnameCounts.get(surname) ?? 0) + 1);
+    counts.set(surname, (counts.get(surname) ?? 0) + 1);
   }
 
-  const sharedSurnames = new Set(
-    surnameCounts
+  return new Set(
+    counts
       .entries()
       .filter(([, count]) => count > 1)
       .map(([surname]) => surname),
   );
+};
+
+export type PeopleContext = {
+  answer: string;
+  question?: string;
+  today: string;
+};
+
+export const selectPeople = (
+  widgets: readonly ChatWidget[],
+  { answer, question = '', today }: PeopleContext,
+): Person[] => {
+  const people = collectPeople(widgets, today);
+  const shared = sharedSurnamesOf(people.values());
   const found = new Map<string, { index: number; item: Person }>();
 
   for (const [key, person] of people) {
-    const index = personIndex(answer, person.name, sharedSurnames);
+    const inAnswer = personIndex(answer, person.name, shared);
+    const inQuestion =
+      inAnswer === -1 ? personIndex(question, person.name, shared) : -1;
+    const index = inQuestion === -1 ? inAnswer : answer.length + inQuestion;
 
     if (index !== -1) {
       found.set(key, { index, item: person });

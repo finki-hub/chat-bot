@@ -355,9 +355,11 @@ const timetableKey = (widget: TimetableWidget): string => {
 // Cards from structured tool results, under the answer text.
 export const ChatWidgets = ({
   answer,
+  question,
   widgets,
 }: {
   answer: string;
+  question?: string;
   widgets: readonly ChatWidget[] | undefined;
 }) => {
   // Stored and shared conversations replay saved metadata, so it is checked again.
@@ -366,7 +368,8 @@ export const ChatWidgets = ({
   const timetables = timetableWidgets(checked);
   const today = useToday();
   // Cards that depend on the date wait for the browser's.
-  const people = today === null ? [] : selectPeople(checked, answer, today);
+  const people =
+    today === null ? [] : selectPeople(checked, { answer, question, today });
   const rooms = selectRooms(checked, answer);
   const semesters = today === null ? [] : selectSemesters(checked, answer);
 
