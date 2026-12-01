@@ -956,8 +956,9 @@ async def _prepare_chat_response_stream(
         )
 
         try:
-            today = datetime.now(tz=_TZ).strftime("%d.%m.%Y")
-            context = f"Денешен датум: {today}."
+            # The time lets the agent leave out consultation slots that already ended.
+            now = datetime.now(tz=_TZ)
+            context = f"Денешен датум: {now:%d.%m.%Y}. Моментално време: {now:%H:%M}."
 
             preparation.phase = "agent_setup"
             with timed("agent.setup"):
