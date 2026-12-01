@@ -14,6 +14,7 @@ from app.llms.prompts import (
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
+    markdown_instructions,
 )
 from app.llms.tools import _request_tools
 from app.llms.web_search import WEB_SEARCH_TOOL_NAME
@@ -31,6 +32,25 @@ def test_system_prompt_grounds_system_functions_and_preserves_tool_evidence():
         "За конкретни тврдења за ФИНКИ користи го дадениот контекст "
         "или резултат од соодветна алатка."
     ) in DEFAULT_AGENT_SYSTEM_PROMPT
+
+
+def test_system_prompt_points_weak_answers_to_the_right_place():
+    assert "КАДЕ ДА СЕ ОБРАТИ" in DEFAULT_AGENT_SYSTEM_PROMPT
+    for avenue in (
+        "studentski@finki.ukim.mk",
+        "https://help.ukim.mk/pomos-iknow/",
+        "Деканат:",
+        "https://discord.gg/finki-studenti-810997107376914444",
+    ):
+        assert avenue in DEFAULT_AGENT_SYSTEM_PROMPT
+    assert (
+        "упати го корисникот според „КАДЕ ДА СЕ ОБРАТИ“" in DEFAULT_AGENT_SYSTEM_PROMPT
+    )
+
+
+def test_discord_answers_point_to_a_channel_instead_of_an_invite():
+    assert "не праќај линк" in markdown_instructions("discord")
+    assert "не праќај линк" not in markdown_instructions("web")
 
 
 def test_system_prompt_prefers_faq_over_general_regulation():
