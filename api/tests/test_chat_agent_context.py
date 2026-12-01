@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 from typing import cast
 from uuid import UUID, uuid4
@@ -74,5 +75,8 @@ async def test_chat_points_agent_to_search_without_pre_retrieval(
     assert "event: sources" not in rendered
     assert "event: status" not in rendered
     [context] = contexts
-    assert context.startswith("Денешен датум: ")
+    assert re.fullmatch(
+        r"Денешен датум: \d{2}\.\d{2}\.\d{4}\. Моментално време: \d{2}:\d{2}\.",
+        context,
+    )
     assert retrieval_credentials == [resolved]
