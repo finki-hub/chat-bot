@@ -1,0 +1,480 @@
+'use client';
+
+import {
+  CalendarPlus,
+  CalendarRange,
+  Clock,
+  DoorOpen,
+  ExternalLink,
+  type LucideIcon,
+  Mail,
+  MapPin,
+  Navigation,
+  UsersRound,
+} from 'lucide-react';
+import Image from 'next/image';
+import { useState } from 'react';
+
+import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
+
+import { Button } from '@/components/ui/button';
+import {
+  consultationsCalendar,
+  dayNumber,
+  downloadCalendar,
+  semesterCalendar,
+  semesterLabel,
+  type SemesterProgress,
+  semesterProgress,
+  shortDate,
+} from '@/lib/calendar';
+import { t } from '@/lib/i18n';
+import { formatDocumentDate } from '@/lib/source-groups';
+
+const WHITESPACE = /\s+/u;
+const SHOWN_SLOTS = 4;
+
+const CARD = 'rounded-lg border border-border/70 bg-muted/20';
+const LINK =
+  'inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const SectionTitle = ({
+  icon: Icon,
+  label,
+}: {
+  icon: LucideIcon;
+  label: string;
+}) => (
+  <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <Icon
+      aria-hidden="true"
+      className="size-3.5"
+    />
+    {label}
+  </h3>
+);
+
+const ExternalLinkText = ({ href, label }: { href: string; label: string }) => (
+  <a
+    className={LINK}
+    href={href}
+    rel="noopener noreferrer"
+    target="_blank"
+  >
+    {label}
+    <ExternalLink
+      aria-hidden="true"
+      className="size-3"
+    />
+  </a>
+);
+
+const CalendarButton = ({
+  onClick,
+  title,
+}: {
+  onClick: () => void;
+  title: string;
+}) => (
+  <Button
+    className="min-h-11 sm:pointer-fine:min-h-8"
+    onClick={onClick}
+    size="sm"
+    title={title}
+    type="button"
+    variant="outline"
+  >
+    <CalendarPlus aria-hidden="true" />
+    {t('widgets.addToCalendar')}
+  </Button>
+);
+
+const initials = (name: string): string =>
+  name
+    .split(WHITESPACE)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join('')
+    .toLocaleUpperCase('mk');
+
+const relativeDay = (daysAway: number): string | undefined => {
+  if (daysAway === 0) {
+    return t('widgets.today');
+  }
+
+  return daysAway === 1 ? t('widgets.tomorrow') : undefined;
+};
+
+const SlotRow = ({
+  slot,
+  today,
+}: {
+  slot: ConsultationSlot;
+  today: string;
+}) => {
+  const relative = relativeDay(dayNumber(slot.date) - dayNumber(today));
+
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+      <span className="w-36 shrink-0 whitespace-nowrap text-sm font-medium">
+        <time dateTime={slot.date}>{shortDate(slot.date)}</time>
+        {relative === undefined ? null : (
+          <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-px text-[11px] font-medium text-primary">
+            {relative}
+          </span>
+        )}
+      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {slot.starts}–{slot.ends}
+      </span>
+      {slot.place === undefined ? null : (
+        <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <MapPin
+            aria-hidden="true"
+            className="size-3 shrink-0"
+          />
+          <span className="truncate">{slot.place}</span>
+        </span>
+      )}
+    </li>
+  );
+};
+
+// The slots are already limited to today and later by selectPeople.
+const Consultations = ({
+  person,
+  today,
+}: {
+  person: Person;
+  today: string;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const upcoming = person.consultations?.slots ?? [];
+  const consultationsUrl = person.staff?.consultations;
+
+  if (consultationsUrl === undefined && upcoming.length === 0) {
+    return null;
+  }
+
+  const shown = expanded ? upcoming : upcoming.slice(0, SHOWN_SLOTS);
+
+  return (
+    <div className="border-t border-border/60 px-3 py-2.5">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <Clock
+            aria-hidden="true"
+            className="size-3"
+          />
+          {t('widgets.consultations')}
+        </h4>
+        {person.consultations === undefined ? null : (
+          <CalendarButton
+            onClick={() => {
+              if (person.consultations !== undefined) {
+                downloadCalendar(
+                  consultationsCalendar(person.consultations),
+                  'konsultacii-finki.ics',
+                );
+              }
+            }}
+            title={t('widgets.consultationsCalendarHint')}
+          />
+        )}
+      </div>
+      {shown.length > 0 ? (
+        <ul className="divide-y divide-border/50">
+          {shown.map((slot) => (
+            <SlotRow
+              key={`${slot.date}-${slot.starts}-${slot.place ?? ''}`}
+              slot={slot}
+              today={today}
+            />
+          ))}
+        </ul>
+      ) : null}
+      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+        {upcoming.length > SHOWN_SLOTS ? (
+          <button
+            className={LINK}
+            onClick={() => {
+              setExpanded(!expanded);
+            }}
+            type="button"
+          >
+            {expanded
+              ? t('widgets.showLess')
+              : `${t('widgets.showAll')} (${String(upcoming.length)})`}
+          </button>
+        ) : null}
+        {consultationsUrl === undefined ? null : (
+          <ExternalLinkText
+            href={consultationsUrl}
+            label={t('widgets.allConsultations')}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Avatar = ({ name, photo }: { name: string; photo?: string }) => {
+  const [failed, setFailed] = useState(false);
+
+  return photo === undefined || failed ? (
+    <span
+      aria-hidden="true"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+    >
+      {initials(name)}
+    </span>
+  ) : (
+    // Staff photos come from finki.ukim.mk as they are, without the image optimizer.
+    <Image
+      alt=""
+      className="size-12 shrink-0 rounded-full bg-muted object-cover object-top"
+      height={48}
+      onError={() => {
+        setFailed(true);
+      }}
+      referrerPolicy="no-referrer"
+      src={photo}
+      unoptimized
+      width={48}
+    />
+  );
+};
+
+export const PersonCard = ({
+  person,
+  today,
+}: {
+  person: Person;
+  today: string;
+}) => {
+  const { staff } = person;
+  const role = [staff?.title, staff?.position].filter(Boolean).join(', ');
+
+  return (
+    <section
+      aria-label={person.name}
+      className={CARD}
+      data-testid="widget-person"
+    >
+      <div className="flex gap-3 px-3 py-3">
+        <Avatar
+          name={person.name}
+          photo={staff?.photo}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium leading-snug">{person.name}</p>
+          {role === '' ? null : (
+            <p className="text-xs text-muted-foreground">{role}</p>
+          )}
+          {staff?.institute === undefined ? null : (
+            <p className="text-xs text-muted-foreground">{staff.institute}</p>
+          )}
+          {staff?.email === undefined && staff?.office === undefined ? null : (
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {staff.email === undefined ? null : (
+                <a
+                  className="inline-flex min-w-0 items-center gap-1 rounded-sm text-foreground/90 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  href={`mailto:${staff.email}`}
+                >
+                  <Mail
+                    aria-hidden="true"
+                    className="size-3 shrink-0 text-muted-foreground"
+                  />
+                  <span className="truncate">{staff.email}</span>
+                </a>
+              )}
+              {staff.office === undefined ? null : (
+                <span className="inline-flex items-center gap-1 text-foreground/90">
+                  <DoorOpen
+                    aria-hidden="true"
+                    className="size-3 text-muted-foreground"
+                  />
+                  <span className="sr-only">{t('widgets.office')}: </span>
+                  {staff.office}
+                </span>
+              )}
+            </div>
+          )}
+          {staff?.profile === undefined ? null : (
+            <div className="mt-2">
+              <ExternalLinkText
+                href={staff.profile}
+                label={t('widgets.profile')}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      <Consultations
+        person={person}
+        today={today}
+      />
+    </section>
+  );
+};
+
+const RoomFact = ({ label, value }: { label: string; value: string }) => (
+  <div className="min-w-0">
+    <dt className="text-[11px] text-muted-foreground">{label}</dt>
+    <dd className="truncate text-sm font-medium">{value}</dd>
+  </div>
+);
+
+const RoomCard = ({ room }: { room: Room }) => (
+  <li className={`${CARD} flex min-w-0 flex-col p-3`}>
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-base font-semibold">{room.name}</span>
+      {room.kind === undefined ? null : (
+        <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-foreground/80">
+          {room.kind}
+        </span>
+      )}
+    </div>
+    {room.building === undefined &&
+    room.floor === undefined &&
+    room.capacity === undefined ? null : (
+      <dl className="mt-2 grid max-w-sm grid-cols-3 gap-2">
+        {room.building === undefined ? null : (
+          <RoomFact
+            label={t('widgets.building')}
+            value={room.building}
+          />
+        )}
+        {room.floor === undefined ? null : (
+          <RoomFact
+            label={t('widgets.floor')}
+            value={room.floor}
+          />
+        )}
+        {room.capacity === undefined ? null : (
+          <RoomFact
+            label={t('widgets.capacity')}
+            value={String(room.capacity)}
+          />
+        )}
+      </dl>
+    )}
+    {room.directions === undefined ? null : (
+      <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-muted-foreground">
+        <Navigation
+          aria-hidden="true"
+          className="mt-0.5 size-3 shrink-0"
+        />
+        <span>
+          <span className="sr-only">{t('widgets.directions')}: </span>
+          {room.directions}
+        </span>
+      </p>
+    )}
+    {room.booking === undefined ? null : (
+      <div className="mt-auto pt-2">
+        <ExternalLinkText
+          href={room.booking}
+          label={t('widgets.roomBookings')}
+        />
+      </div>
+    )}
+  </li>
+);
+
+export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
+  <section
+    aria-label={t('widgets.rooms')}
+    data-testid="widget-rooms"
+  >
+    <SectionTitle
+      icon={MapPin}
+      label={t('widgets.rooms')}
+    />
+    <ul className={`grid gap-2 ${rooms.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+      {rooms.map((room) => (
+        <RoomCard
+          key={room.name}
+          room={room}
+        />
+      ))}
+    </ul>
+  </section>
+);
+
+const progressText = (progress: SemesterProgress): string => {
+  if (progress.kind === 'finished') {
+    return t('widgets.semester.finished');
+  }
+
+  if (progress.kind === 'upcoming') {
+    return `${t('widgets.semester.startsIn')} ${String(progress.days)} ${t('widgets.semester.days')}`;
+  }
+
+  return `${t('widgets.semester.week')} ${String(progress.week)} ${t('widgets.semester.of')} ${String(progress.weeks)} · ${t('widgets.semester.left')} ${String(progress.daysLeft)} ${t('widgets.semester.days')}`;
+};
+
+export const SemesterCard = ({
+  semester,
+  today,
+}: {
+  semester: Semester;
+  today: string;
+}) => {
+  const progress = semesterProgress(semester, today);
+  const label = semesterLabel(semester);
+  const percent = progress.kind === 'upcoming' ? 0 : progress.percent;
+  const enrollmentStart = formatDocumentDate(semester.enrollmentStart);
+  const enrollmentEnd = formatDocumentDate(semester.enrollmentEnd);
+
+  return (
+    <section
+      aria-label={label}
+      className={CARD}
+      data-testid="widget-semester"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
+        <span className="flex min-w-0 items-center gap-2">
+          <CalendarRange
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{label}</span>
+            <span className="block text-xs tabular-nums text-muted-foreground">
+              {formatDocumentDate(semester.start)} –{' '}
+              {formatDocumentDate(semester.end)}
+            </span>
+          </span>
+        </span>
+        <CalendarButton
+          onClick={() => {
+            downloadCalendar(semesterCalendar(semester), 'semestar-finki.ics');
+          }}
+          title={t('widgets.semesterCalendarHint')}
+        />
+      </header>
+      <div className="px-3 pb-3 pt-2.5">
+        <progress
+          aria-label={progressText(progress)}
+          className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
+          max={100}
+          value={percent}
+        />
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {progressText(progress)}
+        </p>
+        {enrollmentStart === null || enrollmentEnd === null ? null : (
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <UsersRound
+              aria-hidden="true"
+              className="size-3"
+            />
+            {t('widgets.semester.enrollment')}: {enrollmentStart} –{' '}
+            {enrollmentEnd}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+};

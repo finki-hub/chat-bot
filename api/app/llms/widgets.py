@@ -4,20 +4,27 @@ Only fields that were checked here reach the client, never the raw tool output.
 """
 
 import re
+from datetime import date
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
 _MAX_EXCERPT_CHARS: Final = 240
 _MAX_TIMETABLE_ENTRIES: Final = 40
+_MAX_CONSULTATIONS: Final = 10
+_MAX_ROOMS: Final = 10
 _BOARDS: Final = frozenset({"огласи", "настани", "работа и пракса"})
 _DAYS: Final = frozenset(
     {"Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"},
 )
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Consultation dates come as "01-12-2026".
+_DMY = re.compile(r"^(\d{2})-(\d{2})-(\d{4})$")
+_EMAIL = re.compile(r"^[a-z0-9._-]+@finki\.ukim\.mk$")
+_SEMESTER_KINDS: Final = frozenset({"WINTER", "SUMMER"})
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # The timetable label ends with its period, e.g. "(10/10/2026 - 15/1/2027)".
 _PERIOD = re.compile(
@@ -25,6 +32,17 @@ _PERIOD = re.compile(
 )
 
 type Widget = dict[str, object]
+
+
+def _is_date(value: str) -> bool:
+    """An ISO date that exists on the calendar, so 2026-13-45 is rejected."""
+    if not _DATE_SHAPE.match(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 class _Announcement(BaseModel):
@@ -54,6 +72,78 @@ class _TimetableEntry(BaseModel):
 class _Timetable(BaseModel):
     timetable: str | None = None
     entries: list[_TimetableEntry] = Field(default_factory=list)
+
+
+class _Staff(BaseModel):
+    title: str | None = None
+    position: str | None = None
+    email: str | None = None
+    cabinet: str | None = None
+    consultations: str | None = None
+    profile: str | None = None
+    photo: str | None = None
+
+
+class _StaffMember(BaseModel):
+    name: str = Field(min_length=1)
+    staff: _Staff
+    institute: str | None = None
+
+
+class _Consultation(BaseModel):
+    title: str = ""
+    day: str = Field(alias="Day")
+    starts: str = Field(alias="TimeFrom")
+    ends: str = Field(alias="TimeTo")
+    place: str | None = Field(default=None, alias="Classroom")
+    date: str = Field(alias="dateFormatted")
+    cancelled: list[str] = Field(default_factory=list, alias="DeactivatedStr")
+
+
+class _StaffDetails(BaseModel):
+    name: str = Field(min_length=1)
+    regular: list[_Consultation] = Field(
+        default_factory=list,
+        alias="regularConsultations",
+    )
+    irregular: list[_Consultation] = Field(
+        default_factory=list,
+        alias="irregularConsultations",
+    )
+
+
+class _Room(BaseModel):
+    name: str = Field(min_length=1)
+    type: str | None = None
+    location: str | None = None
+    description: str | None = None
+    floor: str | None = None
+    capacity: str | None = None
+    mrbs: str | None = None
+
+
+class _Rooms(BaseModel):
+    rooms: list[_Room] = Field(default_factory=list)
+
+
+class _Semester(BaseModel):
+    year: str = Field(min_length=1, max_length=10)
+    kind: str = Field(alias="semesterType")
+    start: str = Field(alias="startDate")
+    end: str = Field(alias="endDate")
+    enrollment_start: str | None = Field(default=None, alias="enrollmentStartDate")
+    enrollment_end: str | None = Field(default=None, alias="enrollmentEndDate")
+
+
+class _Calendar(BaseModel):
+    semesters: list[_Semester] = Field(
+        default_factory=list,
+        alias="activeSemesters",
+    )
+
+
+_CONSULTATION_LIST: Final = TypeAdapter(list[_Consultation])
+_STAFF_DETAILS_LIST: Final = TypeAdapter(list[_StaffDetails])
 
 
 def _output_text(output: object) -> str:
@@ -94,7 +184,7 @@ def _announcement_item(item: _Announcement) -> dict[str, object] | None:
         "url": item.url,
         **(
             {"published": item.published}
-            if item.published and _DATE.match(item.published)
+            if item.published and _is_date(item.published)
             else {}
         ),
         **(
@@ -160,18 +250,193 @@ def _timetable(text: str) -> Widget | None:
     return {"type": "timetable", **_period(timetable.timetable), "entries": entries}
 
 
+def _clean(value: str | None, limit: int) -> str | None:
+    collapsed = " ".join((value or "").split())[:limit]
+    return collapsed or None
+
+
+def _link(url: str | None) -> str | None:
+    return url if url and _finki_url(url) else None
+
+
+def _present(**fields: object) -> dict[str, object]:
+    return {key: value for key, value in fields.items() if value is not None}
+
+
+def _staff(text: str) -> Widget | None:
+    member = _StaffMember.model_validate_json(text)
+    staff = member.staff
+    email = (staff.email or "").strip().lower()
+    return {
+        "type": "staff",
+        "name": " ".join(member.name.split()),
+        **_present(
+            title=_clean(staff.title, 40),
+            position=_clean(staff.position, 80),
+            email=email if _EMAIL.match(email) else None,
+            office=_clean(staff.cabinet, 40),
+            institute=_clean(member.institute, 120),
+            photo=_link(staff.photo),
+            profile=_link(staff.profile),
+            consultations=_link(staff.consultations),
+        ),
+    }
+
+
+def _slot(item: _Consultation) -> dict[str, object] | None:
+    match = _DMY.match(item.date)
+    day = item.day.strip().capitalize()
+    if (
+        match is None
+        or item.date in item.cancelled
+        or day not in _DAYS
+        or not _TIME.match(item.starts)
+        or not _TIME.match(item.ends)
+        or item.starts >= item.ends
+    ):
+        return None
+    d, m, y = match.groups()
+    return {
+        "date": f"{y}-{m}-{d}",
+        "day": day,
+        "starts": item.starts,
+        "ends": item.ends,
+        **_present(place=_clean(item.place, 80)),
+    }
+
+
+def _consultation_owner(items: list[_Consultation]) -> str | None:
+    """The one person the slots belong to; a partial name can match several."""
+    # A slot's title is "<name>-<place>".
+    owners = {
+        _clean(item.title.removesuffix(f"-{item.place}"), 120)
+        for item in items
+        if item.place and item.title.endswith(f"-{item.place}")
+    }
+    return owners.pop() if len(owners) == 1 else None
+
+
+def _consultations(name: str | None, items: list[_Consultation]) -> Widget | None:
+    slots: dict[tuple[object, ...], dict[str, object]] = {}
+    for item in items:
+        slot = _slot(item)
+        if slot is not None:
+            slots.setdefault((slot["date"], slot["starts"], slot.get("place")), slot)
+    if name is None or not slots:
+        return None
+    ordered = sorted(slots.values(), key=lambda s: (str(s["date"]), str(s["starts"])))
+    return {
+        "type": "consultations",
+        "name": name,
+        "slots": ordered[:_MAX_CONSULTATIONS],
+    }
+
+
+def _staff_consultations(text: str, *, detailed: bool) -> Widget | None:
+    if not detailed:
+        items = _CONSULTATION_LIST.validate_json(text)
+        return _consultations(_consultation_owner(items), items)
+    people = _STAFF_DETAILS_LIST.validate_json(text)
+    # Several matches mean the name was ambiguous; the answer settles which one.
+    if len(people) != 1:
+        return None
+    [person] = people
+    return _consultations(
+        _clean(person.name, 120),
+        [*person.regular, *person.irregular],
+    )
+
+
+def _rooms(text: str) -> Widget | None:
+    rooms = [
+        {
+            "name": name,
+            **_present(
+                kind=_clean(room.type, 40),
+                building=_clean(room.location, 40),
+                floor=_clean(room.floor, 10),
+                capacity=(
+                    int(room.capacity)
+                    if room.capacity
+                    and room.capacity.isascii()
+                    and room.capacity.isdigit()
+                    else None
+                ),
+                directions=_clean(room.description, 300),
+                booking=_link(room.mrbs),
+            ),
+        }
+        for room in _Rooms.model_validate_json(text).rooms[:_MAX_ROOMS]
+        if (name := _clean(room.name, 40)) is not None
+    ]
+    return {"type": "rooms", "rooms": rooms} if rooms else None
+
+
+def _enrollment(semester: _Semester) -> dict[str, str]:
+    start, end = semester.enrollment_start, semester.enrollment_end
+    if start and end and _is_date(start) and _is_date(end) and start <= end:
+        return {"enrollmentStart": start, "enrollmentEnd": end}
+    return {}
+
+
+def _semesters(text: str) -> Widget | None:
+    semesters = [
+        {
+            "year": semester.year,
+            "kind": semester.kind,
+            "start": semester.start,
+            "end": semester.end,
+            **_enrollment(semester),
+        }
+        for semester in _Calendar.model_validate_json(text).semesters
+        if semester.kind in _SEMESTER_KINDS
+        and _is_date(semester.start)
+        and _is_date(semester.end)
+        and semester.start < semester.end
+    ][:2]
+    return {"type": "semester", "semesters": semesters} if semesters else None
+
+
 def build_widget(name: str, tool_input: object, output: object) -> Widget | None:
     """The card for a successful tool result, or None for tools without one."""
-    if name not in ("search_announcements", "get_announcement", "schedule"):
+    if name not in _WIDGET_TOOLS:
         return None
     text = _output_text(output)
     try:
-        if name == "schedule":
-            return _timetable(text)
-        return _announcements(
-            text,
-            tool_input,
-            single=name == "get_announcement",
-        )
-    except ValidationError:
+        match name:
+            case "schedule":
+                return _timetable(text)
+            case "get_staff":
+                return _staff(text)
+            case "get_professor_consultations" | "search_staff_details_by_name":
+                return _staff_consultations(
+                    text,
+                    detailed=name == "search_staff_details_by_name",
+                )
+            case "get_room_data":
+                return _rooms(text)
+            case "get_academic_calendar":
+                return _semesters(text)
+            case _:
+                return _announcements(
+                    text,
+                    tool_input,
+                    single=name == "get_announcement",
+                )
+    # ValidationError is a ValueError; a bad value must never break the answer.
+    except ValueError:
         return None
+
+
+_WIDGET_TOOLS: Final = frozenset(
+    {
+        "search_announcements",
+        "get_announcement",
+        "schedule",
+        "get_staff",
+        "get_professor_consultations",
+        "search_staff_details_by_name",
+        "get_room_data",
+        "get_academic_calendar",
+    },
+)

@@ -99,19 +99,102 @@ const WIDGETS = [
   },
 ] satisfies ChatWidget[];
 
-const chunks = (): UiChunk[] => [
+const PERSON_ANSWER = [
+  'Проф. Бобан Јоксимоски има консултации во вторник и четврток од 14:00 до 16:00 во кабинетот Ф14.',
+  'Предавањата му се во 203 во ТМФ, а зимскиот семестар трае до 15 јануари 2027.',
+].join(' ');
+
+const PERSON_WIDGETS = [
+  {
+    consultations:
+      'https://consultations.finki.ukim.mk/display/boban.joksimoski',
+    email: 'boban.joksimoski@finki.ukim.mk',
+    institute: 'Институт за софтверско инженерство',
+    name: 'Бобан Јоксимоски',
+    office: 'Ф14',
+    photo: 'https://finki.ukim.mk/wp-content/uploads/boban.jpg',
+    position: 'Вонреден професор',
+    profile: 'https://finki.ukim.mk/kadar/d-r-boban-joksimoski/',
+    title: 'д-р',
+    type: 'staff',
+  },
+  {
+    name: 'Бобан Јоксимоски',
+    slots: [
+      {
+        date: isoDaysAgo(0),
+        day: 'Вторник',
+        ends: '16:00',
+        place: 'Ф14, Online',
+        starts: '14:00',
+      },
+      {
+        date: isoDaysAgo(-2),
+        day: 'Четврток',
+        ends: '16:00',
+        place: 'Ф14, Online',
+        starts: '14:00',
+      },
+      {
+        date: isoDaysAgo(-6),
+        day: 'Понеделник',
+        ends: '14:00',
+        place: 'Ф14, Online',
+        starts: '12:00',
+      },
+    ],
+    type: 'consultations',
+  },
+  {
+    rooms: [
+      {
+        booking:
+          'https://mrbs.finki.ukim.mk/index.php?view=week&area=1&room=13',
+        building: 'ТМФ',
+        capacity: 60,
+        directions: 'Нагоре по скалите, па десно, па десно',
+        floor: '1',
+        kind: 'Предавална',
+        name: '203',
+      },
+    ],
+    type: 'rooms',
+  },
+  {
+    semesters: [
+      {
+        end: '2027-01-15',
+        enrollmentEnd: '2026-09-23',
+        enrollmentStart: '2026-09-15',
+        kind: 'WINTER',
+        start: '2026-10-01',
+        year: '2026-27',
+      },
+    ],
+    type: 'semester',
+  },
+] satisfies ChatWidget[];
+
+const chunks = (
+  answer = ANSWER,
+  widgets: ChatWidget[] = WIDGETS,
+): UiChunk[] => [
   {
     messageMetadata: { inferenceModel: 'gpt-6-luna', responseId: RESPONSE_ID },
     type: 'start',
   },
   { id: 'a', type: 'text-start' },
-  { delta: ANSWER, id: 'a', type: 'text-delta' },
+  { delta: answer, id: 'a', type: 'text-delta' },
   { id: 'a', type: 'text-end' },
-  { messageMetadata: { widgets: WIDGETS }, type: 'message-metadata' },
+  { messageMetadata: { widgets }, type: 'message-metadata' },
   { type: 'finish' },
 ];
 
-const ask = async (page: Page, url: string): Promise<void> => {
+const ask = async (
+  page: Page,
+  url: string,
+  expected = 'Линеарна алгебра',
+): Promise<void> => {
   await page.route('**/api/health', async (route) => {
     await route.fulfill({
       body: '{}',
@@ -126,9 +209,7 @@ const ask = async (page: Page, url: string): Promise<void> => {
     .getByTestId('composer-input')
     .fill('Кој е мојот распоред за 2г-КН?');
   await page.getByTestId('composer-input').press('Enter');
-  await expect(page.getByTestId('answer-text')).toContainText(
-    'Линеарна алгебра',
-  );
+  await expect(page.getByTestId('answer-text')).toContainText(expected);
 };
 
 const shoot = async (page: Page, name: string): Promise<void> => {
@@ -138,6 +219,22 @@ const shoot = async (page: Page, name: string): Promise<void> => {
 
   await page.getByTestId('chat-widgets').scrollIntoViewIfNeeded();
   await page.screenshot({ fullPage: true, path: `${SCREENSHOTS}/${name}.png` });
+};
+
+const shootWidgets = async (page: Page, name: string): Promise<void> => {
+  if (SCREENSHOTS === undefined) {
+    return;
+  }
+
+  // Lets the theme's color transition finish.
+  await page.evaluate(async () => {
+    await Promise.all(
+      document.getAnimations().map(async (animation) => animation.finished),
+    );
+  });
+  await page
+    .getByTestId('chat-widgets')
+    .screenshot({ path: `${SCREENSHOTS}/${name}.png` });
 };
 
 test.describe('chat widgets', () => {
@@ -219,6 +316,60 @@ test.describe('chat widgets', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
       await shoot(page, 'mobile-dark');
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('shows the person, room and semester the answer talks about', async ({
+    page,
+  }) => {
+    // The photo would come from finki.ukim.mk; without it the card shows initials.
+    await page.route('https://finki.ukim.mk/wp-content/**', async (route) => {
+      await route.abort();
+    });
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(PERSON_ANSWER, PERSON_WIDGETS),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url, 'Јоксимоски');
+      const person = page.getByTestId('widget-person');
+
+      await expect(person).toContainText('д-р, Вонреден професор');
+      await expect(person).toContainText('БЈ');
+      await expect(person).toContainText('Денес');
+      await expect(
+        person.getByRole('link', { name: 'Сите термини' }),
+      ).toHaveAttribute(
+        'href',
+        'https://consultations.finki.ukim.mk/display/boban.joksimoski',
+      );
+      await expect(page.getByTestId('widget-rooms')).toContainText(
+        'Нагоре по скалите',
+      );
+      await expect(page.getByTestId('widget-semester')).toContainText(
+        'Зимски семестар 2026/27',
+      );
+      await shootWidgets(page, 'person-desktop');
+
+      await page.setViewportSize({ height: 900, width: 390 });
+      await page.getByRole('button', { name: 'Промени тема' }).click();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shootWidgets(page, 'person-mobile-dark');
+
+      const downloadEvent = page.waitForEvent('download');
+      await person.getByRole('button', { name: 'Додај во календар' }).click();
+      const download = await downloadEvent;
+
+      expect(download.suggestedFilename()).toBe('konsultacii-finki.ics');
     } finally {
       await server.close();
     }

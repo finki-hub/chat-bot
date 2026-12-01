@@ -14,10 +14,22 @@ import {
 } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import {
+  PersonCard,
+  RoomCards,
+  SectionTitle,
+  SemesterCard,
+} from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
+import {
+  dayNumber,
+  downloadCalendar,
+  kindLabel,
+  timetableCalendar,
+} from '@/lib/calendar';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
-import { kindLabel, timetableCalendar } from '@/lib/timetable-calendar';
+import { useToday } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
   type AnnouncementBoard,
@@ -25,6 +37,9 @@ import {
   type ChatWidget,
   parseWidgets,
   selectAnnouncements,
+  selectPeople,
+  selectRooms,
+  selectSemesters,
   type TimetableEntry,
   type TimetableWidget,
   timetableWidgets,
@@ -33,7 +48,6 @@ import {
 
 const NEW_FOR_DAYS = 7;
 const COLLAPSED_ENTRIES = 8;
-const DAY_MS = 86_400_000;
 
 const BOARD_ICONS: Record<AnnouncementBoard, LucideIcon> = {
   настани: PartyPopper,
@@ -47,39 +61,25 @@ const BOARD_LABELS: Record<AnnouncementBoard, string> = {
   'работа и пракса': t('widgets.board.jobs'),
 };
 
-const isNew = (published: string | undefined, now: number): boolean => {
-  if (published === undefined) {
+const isNew = (
+  published: string | undefined,
+  today: null | string,
+): boolean => {
+  if (published === undefined || today === null) {
     return false;
   }
 
-  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
-  const age = now - Date.parse(`${published}T00:00:00`);
+  const age = dayNumber(today) - dayNumber(published);
 
-  return age >= 0 && age < NEW_FOR_DAYS * DAY_MS;
+  return age >= 0 && age < NEW_FOR_DAYS;
 };
-
-const SectionTitle = ({
-  icon: Icon,
-  label,
-}: {
-  icon: LucideIcon;
-  label: string;
-}) => (
-  <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-    <Icon
-      aria-hidden="true"
-      className="size-3.5"
-    />
-    {label}
-  </h3>
-);
 
 const AnnouncementCard = ({
   item,
-  now,
+  today,
 }: {
   item: BoardAnnouncement;
-  now: number;
+  today: null | string;
 }) => {
   const date = formatDocumentDate(item.published);
 
@@ -91,12 +91,12 @@ const AnnouncementCard = ({
         rel="noopener noreferrer"
         target="_blank"
       >
-        {date === null && !isNew(item.published, now) ? null : (
+        {date === null && !isNew(item.published, today) ? null : (
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {date === null ? null : (
               <time dateTime={item.published}>{date}</time>
             )}
-            {isNew(item.published, now) ? (
+            {isNew(item.published, today) ? (
               <span className="rounded-full bg-primary/10 px-1.5 py-px font-medium text-primary">
                 {t('widgets.new')}
               </span>
@@ -125,14 +125,15 @@ const AnnouncementCard = ({
 
 const AnnouncementCards = ({
   items,
+  today,
 }: {
   items: readonly BoardAnnouncement[];
+  today: null | string;
 }) => {
   // One board's icon and name when they all agree, the general one otherwise.
   const boards = new Set(items.map((item) => item.board));
   const board: AnnouncementBoard =
     boards.size === 1 ? (items[0]?.board ?? 'огласи') : 'огласи';
-  const now = Date.now();
 
   return (
     <section
@@ -154,7 +155,7 @@ const AnnouncementCards = ({
           <AnnouncementCard
             item={item}
             key={item.url}
-            now={now}
+            today={today}
           />
         ))}
       </ul>
@@ -243,28 +244,6 @@ const TimetableRow = ({ entry }: { entry: TimetableEntry }) => {
   );
 };
 
-const downloadCalendar = (widget: TimetableWidget): void => {
-  const calendar = timetableCalendar(widget);
-
-  if (calendar === null) {
-    return;
-  }
-
-  const url = URL.createObjectURL(
-    new Blob([calendar], { type: 'text/calendar;charset=utf-8' }),
-  );
-  const link = document.createElement('a');
-
-  link.href = url;
-  link.download = 'raspored-finki.ics';
-  link.click();
-  // Released a moment later: some browsers cancel a download whose URL is revoked
-  // in the same task as the click.
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1_000);
-};
-
 const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
@@ -275,7 +254,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   );
   const start = formatDocumentDate(widget.start);
   const end = formatDocumentDate(widget.end);
-  const canExport = widget.start !== undefined && widget.end !== undefined;
+  const calendar = timetableCalendar(widget);
 
   return (
     <section
@@ -300,11 +279,11 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
             )}
           </span>
         </span>
-        {canExport ? (
+        {calendar === null ? null : (
           <Button
             className="min-h-11 sm:pointer-fine:min-h-8"
             onClick={() => {
-              downloadCalendar(widget);
+              downloadCalendar(calendar, 'raspored-finki.ics');
             }}
             size="sm"
             title={t('widgets.addToCalendarHint')}
@@ -314,7 +293,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
             <CalendarPlus aria-hidden="true" />
             {t('widgets.addToCalendar')}
           </Button>
-        ) : null}
+        )}
       </header>
       <div
         className="space-y-3 px-3 py-3"
@@ -385,8 +364,19 @@ export const ChatWidgets = ({
   const checked = parseWidgets(widgets);
   const announcements = selectAnnouncements(checked, answer);
   const timetables = timetableWidgets(checked);
+  const today = useToday();
+  // Cards that depend on the date wait for the browser's.
+  const people = today === null ? [] : selectPeople(checked, answer, today);
+  const rooms = selectRooms(checked, answer);
+  const semesters = today === null ? [] : selectSemesters(checked, answer);
 
-  if (announcements.length === 0 && timetables.length === 0) {
+  if (
+    announcements.length === 0 &&
+    timetables.length === 0 &&
+    people.length === 0 &&
+    rooms.length === 0 &&
+    semesters.length === 0
+  ) {
     return null;
   }
 
@@ -395,6 +385,21 @@ export const ChatWidgets = ({
       className="mt-1 flex flex-col gap-3"
       data-testid="chat-widgets"
     >
+      {people.map((person) => (
+        <PersonCard
+          key={person.name}
+          person={person}
+          today={today ?? ''}
+        />
+      ))}
+      {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
+      {semesters.map((semester) => (
+        <SemesterCard
+          key={`${semester.year}-${semester.kind}`}
+          semester={semester}
+          today={today ?? ''}
+        />
+      ))}
       {timetables.map((widget) => (
         <TimetableCard
           key={timetableKey(widget)}
@@ -402,7 +407,10 @@ export const ChatWidgets = ({
         />
       ))}
       {announcements.length > 0 ? (
-        <AnnouncementCards items={announcements} />
+        <AnnouncementCards
+          items={announcements}
+          today={today}
+        />
       ) : null}
     </div>
   );

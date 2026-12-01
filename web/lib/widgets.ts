@@ -34,7 +34,69 @@ export const WEEKDAYS = [
   'Недела',
 ] as const;
 
-export type ChatWidget = AnnouncementsWidget | TimetableWidget;
+export type ChatWidget =
+  | AnnouncementsWidget
+  | ConsultationsWidget
+  | RoomsWidget
+  | SemesterWidget
+  | StaffWidget
+  | TimetableWidget;
+
+export type ConsultationSlot = {
+  date: string;
+  day: Weekday;
+  ends: string;
+  place?: string;
+  starts: string;
+};
+
+export type ConsultationsWidget = {
+  name: string;
+  slots: readonly ConsultationSlot[];
+  type: 'consultations';
+};
+
+export type Room = {
+  booking?: string;
+  building?: string;
+  capacity?: number;
+  directions?: string;
+  floor?: string;
+  kind?: string;
+  name: string;
+};
+
+export type RoomsWidget = {
+  rooms: readonly Room[];
+  type: 'rooms';
+};
+
+export type Semester = {
+  end: string;
+  enrollmentEnd?: string;
+  enrollmentStart?: string;
+  kind: 'SUMMER' | 'WINTER';
+  start: string;
+  year: string;
+};
+
+export type SemesterWidget = {
+  semesters: readonly Semester[];
+  type: 'semester';
+};
+
+export type StaffWidget = {
+  consultations?: string;
+  email?: string;
+  institute?: string;
+  name: string;
+  office?: string;
+  photo?: string;
+  position?: string;
+  profile?: string;
+  title?: string;
+  type: 'staff';
+};
 
 export type TimetableEntry = {
   course: string;
@@ -60,11 +122,23 @@ export type Weekday = (typeof WEEKDAYS)[number];
 const MAX_WIDGETS = 40;
 const MAX_ITEMS = 5;
 const MAX_ENTRIES = 40;
+const MAX_SLOTS = 10;
+const MAX_ROOMS = 10;
+const MAX_SHOWN_ROOMS = 3;
+const EMAIL_RE = /^[\w.-]+@finki\.ukim\.mk$/u;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+type Defined<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
+
+// The fields that are set, so optional properties are left out rather than undefined.
+const defined = <T extends Record<string, unknown>>(fields: T): Defined<T> =>
+  Object.fromEntries(
+    Object.entries(fields).filter(([, field]) => field !== undefined),
+  ) as Defined<T>;
 
 const text = (value: unknown, max: number): string | undefined => {
   if (typeof value !== 'string') {
@@ -76,8 +150,20 @@ const text = (value: unknown, max: number): string | undefined => {
   return trimmed.length > 0 ? trimmed.slice(0, max) : undefined;
 };
 
-const date = (value: unknown): string | undefined =>
-  typeof value === 'string' && DATE_RE.test(value) ? value : undefined;
+// A real calendar day: 2026-13-45 has the right shape but no date.
+const date = (value: unknown): string | undefined => {
+  if (typeof value !== 'string' || !DATE_RE.test(value)) {
+    return undefined;
+  }
+
+  // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
+  const parsed = new Date(`${value}T00:00:00Z`);
+
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+    ? value
+    : undefined;
+};
 
 const finkiUrl = (value: unknown): string | undefined => {
   if (typeof value !== 'string') {
@@ -204,6 +290,179 @@ const toTimetable = (
     : null;
 };
 
+const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
+  const name = text(value['name'], 120);
+
+  if (name === undefined) {
+    return null;
+  }
+
+  const email = text(value['email'], 120);
+  const optional = {
+    consultations: finkiUrl(value['consultations']),
+    email: email !== undefined && EMAIL_RE.test(email) ? email : undefined,
+    institute: text(value['institute'], 120),
+    office: text(value['office'], 40),
+    photo: finkiUrl(value['photo']),
+    position: text(value['position'], 80),
+    profile: finkiUrl(value['profile']),
+    title: text(value['title'], 40),
+  };
+
+  return {
+    name,
+    type: 'staff',
+    ...defined(optional),
+  };
+};
+
+const toSlot = (value: unknown): ConsultationSlot | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const slotDate = date(value['date']);
+  const day = WEEKDAYS.find((name) => name === value['day']);
+  const { ends, starts } = value;
+
+  if (
+    slotDate === undefined ||
+    day === undefined ||
+    typeof starts !== 'string' ||
+    typeof ends !== 'string' ||
+    !TIME_RE.test(starts) ||
+    !TIME_RE.test(ends)
+  ) {
+    return null;
+  }
+
+  const place = text(value['place'], 80);
+
+  return {
+    date: slotDate,
+    day,
+    ends,
+    starts,
+    ...(place !== undefined && { place }),
+  };
+};
+
+const toConsultations = (
+  value: Record<string, unknown>,
+): ConsultationsWidget | null => {
+  const name = text(value['name'], 120);
+  const rawSlots = value['slots'];
+
+  if (name === undefined || !Array.isArray(rawSlots)) {
+    return null;
+  }
+
+  const slots = rawSlots
+    .slice(0, MAX_SLOTS)
+    .map(toSlot)
+    .filter((slot) => slot !== null);
+
+  return slots.length > 0 ? { name, slots, type: 'consultations' } : null;
+};
+
+const toRoom = (value: unknown): null | Room => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const name = text(value['name'], 40);
+
+  if (name === undefined) {
+    return null;
+  }
+
+  const capacity = value['capacity'];
+  const optional = {
+    booking: finkiUrl(value['booking']),
+    building: text(value['building'], 40),
+    capacity:
+      typeof capacity === 'number' &&
+      Number.isSafeInteger(capacity) &&
+      capacity > 0
+        ? capacity
+        : undefined,
+    directions: text(value['directions'], 300),
+    floor: text(value['floor'], 10),
+    kind: text(value['kind'], 40),
+  };
+
+  return {
+    name,
+    ...defined(optional),
+  };
+};
+
+const toRooms = (value: Record<string, unknown>): null | RoomsWidget => {
+  const rawRooms = value['rooms'];
+
+  if (!Array.isArray(rawRooms)) {
+    return null;
+  }
+
+  const rooms = rawRooms
+    .slice(0, MAX_ROOMS)
+    .map(toRoom)
+    .filter((room) => room !== null);
+
+  return rooms.length > 0 ? { rooms, type: 'rooms' } : null;
+};
+
+const toSemester = (value: unknown): null | Semester => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const year = text(value['year'], 10);
+  const kind = value['kind'];
+  const start = date(value['start']);
+  const end = date(value['end']);
+
+  if (
+    year === undefined ||
+    start === undefined ||
+    end === undefined ||
+    (kind !== 'WINTER' && kind !== 'SUMMER') ||
+    start >= end
+  ) {
+    return null;
+  }
+
+  const enrollmentStart = date(value['enrollmentStart']);
+  const enrollmentEnd = date(value['enrollmentEnd']);
+  const enrollment =
+    enrollmentStart !== undefined &&
+    enrollmentEnd !== undefined &&
+    enrollmentStart <= enrollmentEnd;
+
+  return {
+    end,
+    kind,
+    start,
+    year,
+    ...(enrollment && { enrollmentEnd, enrollmentStart }),
+  };
+};
+
+const toSemesters = (value: Record<string, unknown>): null | SemesterWidget => {
+  const rawSemesters = value['semesters'];
+
+  if (!Array.isArray(rawSemesters)) {
+    return null;
+  }
+
+  const semesters = rawSemesters
+    .slice(0, 2)
+    .map(toSemester)
+    .filter((semester) => semester !== null);
+
+  return semesters.length > 0 ? { semesters, type: 'semester' } : null;
+};
+
 export const parseWidget = (value: unknown): ChatWidget | null => {
   if (!isRecord(value)) {
     return null;
@@ -212,6 +471,14 @@ export const parseWidget = (value: unknown): ChatWidget | null => {
   switch (value['type']) {
     case 'announcements':
       return toAnnouncements(value);
+    case 'consultations':
+      return toConsultations(value);
+    case 'rooms':
+      return toRooms(value);
+    case 'semester':
+      return toSemesters(value);
+    case 'staff':
+      return toStaff(value);
     case 'timetable':
       return toTimetable(value);
     default:
@@ -226,6 +493,18 @@ export const parseWidgets = (value: unknown): ChatWidget[] =>
         .map(parseWidget)
         .filter((widget) => widget !== null)
     : [];
+
+// The items the answer mentions, in the order it mentions them.
+const byMention = <T>(
+  found: Map<string, { index: number; item: T }>,
+  max: number,
+): T[] =>
+  found
+    .values()
+    .toArray()
+    .toSorted((a, b) => a.index - b.index)
+    .slice(0, max)
+    .map(({ item }) => item);
 
 export type BoardAnnouncement = AnnouncementItem & { board: AnnouncementBoard };
 
@@ -288,12 +567,7 @@ export const selectAnnouncements = (
     }
   }
 
-  return mentioned
-    .values()
-    .toArray()
-    .toSorted((a, b) => a.index - b.index)
-    .slice(0, MAX_SHOWN)
-    .map(({ item }) => item);
+  return byMention(mentioned, MAX_SHOWN);
 };
 
 // The agent sometimes repeats the same lookup; each timetable is shown once.
@@ -316,4 +590,255 @@ export const timetableWidgets = (
     seen.add(key);
     return true;
   });
+};
+
+// The first place the answer contains the needle as a whole word, ignoring case,
+// so room "203" is not found inside "1203".
+const wordIndex = (answer: string, needle: string): number => {
+  const haystack = answer.toLocaleLowerCase('mk');
+  const word = needle.toLocaleLowerCase('mk');
+
+  for (
+    let index = haystack.indexOf(word);
+    index !== -1;
+    index = haystack.indexOf(word, index + 1)
+  ) {
+    const before = haystack.charAt(index - 1);
+    const after = haystack.charAt(index + word.length);
+
+    if (
+      (index === 0 || !WORD_CHAR.test(before)) &&
+      (after === '' || !WORD_CHAR.test(after))
+    ) {
+      return index;
+    }
+  }
+
+  return -1;
+};
+
+export type Person = {
+  consultations?: ConsultationsWidget;
+  name: string;
+  staff?: StaffWidget;
+};
+
+const MAX_PEOPLE = 2;
+const WHITESPACE = /\s+/u;
+
+const nameKey = (name: string): string =>
+  name.toLocaleLowerCase('mk').split(WHITESPACE).filter(Boolean).join(' ');
+
+const surnameOf = (name: string): string =>
+  (name.split(WHITESPACE).at(-1) ?? '').toLocaleLowerCase('mk');
+
+// The answer names a person in full, or by a surname no other looked-up person
+// shares, as in "проф. Јоксимоски".
+const personIndex = (
+  answer: string,
+  name: string,
+  sharedSurnames: ReadonlySet<string>,
+): number => {
+  const full = wordIndex(answer, name);
+
+  if (full !== -1) {
+    return full;
+  }
+
+  const surname = surnameOf(name);
+
+  return surname.length < 3 || sharedSurnames.has(surname)
+    ? -1
+    : wordIndex(answer, surname);
+};
+
+const mergeSlots = (
+  first: readonly ConsultationSlot[],
+  second: readonly ConsultationSlot[],
+): ConsultationSlot[] => {
+  const slots = new Map<string, ConsultationSlot>();
+
+  for (const slot of [...first, ...second]) {
+    slots.set(`${slot.date}|${slot.starts}|${slot.place ?? ''}`, slot);
+  }
+
+  return slots
+    .values()
+    .toArray()
+    .toSorted(
+      // ISO dates and HH:MM times sort as plain strings.
+      (a, b) =>
+        Number(a.date > b.date) - Number(a.date < b.date) ||
+        Number(a.starts > b.starts) - Number(a.starts < b.starts),
+    );
+};
+
+// A staff member's contact card and their consultation times from today on, joined
+// by name, for the people the answer talks about.
+export const selectPeople = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+  today: string,
+): Person[] => {
+  const people = new Map<string, Person>();
+
+  for (const widget of widgets) {
+    if (widget.type !== 'staff' && widget.type !== 'consultations') {
+      continue;
+    }
+
+    const key = nameKey(widget.name);
+    const person = people.get(key) ?? { name: widget.name };
+
+    if (widget.type === 'staff') {
+      people.set(key, { ...person, name: widget.name, staff: widget });
+      continue;
+    }
+
+    const slots = widget.slots.filter((slot) => slot.date >= today);
+
+    if (slots.length === 0) {
+      continue;
+    }
+
+    // The agent may look the times up twice, with different tools.
+    const merged = mergeSlots(person.consultations?.slots ?? [], slots);
+
+    people.set(key, {
+      ...person,
+      consultations: { ...widget, slots: merged },
+    });
+  }
+
+  const surnameCounts = new Map<string, number>();
+
+  for (const person of people.values()) {
+    const surname = surnameOf(person.name);
+
+    surnameCounts.set(surname, (surnameCounts.get(surname) ?? 0) + 1);
+  }
+
+  const sharedSurnames = new Set(
+    surnameCounts
+      .entries()
+      .filter(([, count]) => count > 1)
+      .map(([surname]) => surname),
+  );
+  const found = new Map<string, { index: number; item: Person }>();
+
+  for (const [key, person] of people) {
+    const index = personIndex(answer, person.name, sharedSurnames);
+
+    if (index !== -1) {
+      found.set(key, { index, item: person });
+    }
+  }
+
+  return byMention(found, MAX_PEOPLE);
+};
+
+export const selectRooms = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+): Room[] => {
+  const found = new Map<string, { index: number; item: Room }>();
+
+  for (const widget of widgets) {
+    if (widget.type !== 'rooms') {
+      continue;
+    }
+
+    for (const room of widget.rooms) {
+      const key = room.name.toLocaleLowerCase('mk');
+      const index = wordIndex(answer, room.name);
+
+      if (index !== -1 && !found.has(key)) {
+        found.set(key, { index, item: room });
+      }
+    }
+  }
+
+  return byMention(found, MAX_SHOWN_ROOMS);
+};
+
+const MONTHS = [
+  'јануари',
+  'февруари',
+  'март',
+  'април',
+  'мај',
+  'јуни',
+  'јули',
+  'август',
+  'септември',
+  'октомври',
+  'ноември',
+  'декември',
+] as const;
+
+const NUMERIC_DATE = /(?<!\d)(?<day>\d{1,2})\.\s?(?<month>\d{1,2})\./gu;
+const WRITTEN_DATE =
+  /(?<!\d)(?<day>\d{1,2})\.?\s+(?<name>јануари|февруари|март|април|мај|јуни|јули|август|септември|октомври|ноември|декември)/giu;
+
+// Every day and month the answer writes as 15.1.2027, 15.01. or 15 јануари.
+const answerDays = (answer: string): Set<string> => {
+  const days = new Set<string>();
+
+  for (const { groups } of answer.matchAll(NUMERIC_DATE)) {
+    days.add(
+      `${String(Number(groups?.['day']))}.${String(Number(groups?.['month']))}`,
+    );
+  }
+
+  for (const { groups } of answer.matchAll(WRITTEN_DATE)) {
+    const name = (groups?.['name'] ?? '').toLocaleLowerCase('mk');
+    const month = MONTHS.findIndex((candidate) => candidate === name);
+
+    days.add(`${String(Number(groups?.['day']))}.${String(month + 1)}`);
+  }
+
+  return days;
+};
+
+const mentionsDate = (
+  answer: string,
+  days: ReadonlySet<string>,
+  isoDate: string,
+): boolean => {
+  const [, month = 0, day = 0] = isoDate.split('-').map(Number);
+
+  return (
+    answer.includes(isoDate) || days.has(`${String(day)}.${String(month)}`)
+  );
+};
+
+// A semester card only when the answer talks about its dates; the agent checks the
+// calendar for many date questions that have nothing to do with the semester.
+export const selectSemesters = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+): Semester[] => {
+  const found = new Map<string, Semester>();
+  const days = answerDays(answer);
+
+  for (const widget of widgets) {
+    if (widget.type !== 'semester') {
+      continue;
+    }
+
+    for (const semester of widget.semesters) {
+      const dates = [
+        semester.start,
+        semester.end,
+        semester.enrollmentStart,
+        semester.enrollmentEnd,
+      ].filter((value) => value !== undefined);
+
+      if (dates.some((value) => mentionsDate(answer, days, value))) {
+        found.set(`${semester.year}-${semester.kind}`, semester);
+      }
+    }
+  }
+
+  return found.values().toArray();
 };
