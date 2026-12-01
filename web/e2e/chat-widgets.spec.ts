@@ -222,13 +222,19 @@ const shoot = async (page: Page, name: string): Promise<void> => {
 };
 
 const shootWidgets = async (page: Page, name: string): Promise<void> => {
-  if (SCREENSHOTS !== undefined) {
-    // Lets the theme's color transition finish.
-    await page.waitForTimeout(500);
-    await page
-      .getByTestId('chat-widgets')
-      .screenshot({ path: `${SCREENSHOTS}/${name}.png` });
+  if (SCREENSHOTS === undefined) {
+    return;
   }
+
+  // Lets the theme's color transition finish.
+  await page.evaluate(async () => {
+    await Promise.all(
+      document.getAnimations().map(async (animation) => animation.finished),
+    );
+  });
+  await page
+    .getByTestId('chat-widgets')
+    .screenshot({ path: `${SCREENSHOTS}/${name}.png` });
 };
 
 test.describe('chat widgets', () => {
