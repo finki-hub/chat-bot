@@ -647,8 +647,16 @@ const WHITESPACE = /\s+/u;
 const nameKey = (name: string): string =>
   name.toLocaleLowerCase('mk').split(WHITESPACE).filter(Boolean).join(' ');
 
-const surnameOf = (name: string): string =>
-  (name.split(WHITESPACE).at(-1) ?? '').toLocaleLowerCase('mk');
+// Every word after the first name, so a double surname such as "Мадевска
+// Богданова" is found by either part, even when the answer spells the other one
+// differently.
+const surnamesOf = (name: string): string[] =>
+  name
+    .toLocaleLowerCase('mk')
+    .split(WHITESPACE)
+    .filter(Boolean)
+    .slice(1)
+    .filter((surname) => surname.length >= 3);
 
 // Macedonian Cyrillic in the plain Latin spelling English answers and Latin-typed
 // questions use, as in "Joksimoski"; letters with diacritics fold to the same form.
@@ -709,11 +717,12 @@ const nameIndex = (
     return full;
   }
 
-  const surname = surnameOf(name);
+  const found = surnamesOf(name)
+    .filter((surname) => !sharedSurnames.has(surname))
+    .map((surname) => wordIndex(passage, surname))
+    .filter((index) => index !== -1);
 
-  return surname.length < 3 || sharedSurnames.has(surname)
-    ? -1
-    : wordIndex(passage, surname);
+  return found.length === 0 ? -1 : Math.min(...found);
 };
 
 // The text names a person in full, or by a surname no other looked-up person
@@ -800,9 +809,11 @@ const sharedSurnamesOf = (people: Iterable<Person>): Set<string> => {
   const counts = new Map<string, number>();
 
   for (const person of people) {
-    const surname = surnameOf(person.name);
+    const surnames = new Set(surnamesOf(person.name));
 
-    counts.set(surname, (counts.get(surname) ?? 0) + 1);
+    for (const surname of surnames) {
+      counts.set(surname, (counts.get(surname) ?? 0) + 1);
+    }
   }
 
   return new Set(

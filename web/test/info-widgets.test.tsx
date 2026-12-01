@@ -192,6 +192,28 @@ describe('selection', () => {
     ).toStrictEqual([BOBAN]);
   });
 
+  it('finds a double surname by either part', () => {
+    const ana: StaffWidget = {
+      name: 'Ана Мадевска Богданова',
+      type: 'staff',
+    };
+    const names = (answer: string, people: StaffWidget[] = [ana]) =>
+      selectPeople(people, { answer, today: TODAY }).map(
+        (person) => person.name,
+      );
+
+    expect(names('Консултации има Ана Мадевска Богдановска.')).toStrictEqual([
+      ana.name,
+    ]);
+    expect(names('Professor Madevska is away.')).toStrictEqual([ana.name]);
+    expect(
+      names('Мадевска е на одмор.', [
+        ana,
+        { name: 'Ива Мадевска', type: 'staff' },
+      ]),
+    ).toStrictEqual([]);
+  });
+
   it('merges consultation times found twice', () => {
     const [, tuesday, thursday] = consultations.slots;
 
