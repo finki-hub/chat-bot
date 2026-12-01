@@ -223,6 +223,30 @@ describe('parseProtocolV2', () => {
   });
 });
 
+describe('parseProtocolV2 web sources', () => {
+  it('keeps web page sources', async () => {
+    const events = await collect(
+      'event: sources\ndata: {"sources":[{"id":"https://finki.ukim.mk/labs","kind":"web","title":"Лаборатории","document_date":"2026-10-03","ref":2,"links":[{"label":"Лаборатории","url":"https://finki.ukim.mk/labs"}],"snippet":"Зграда Б."}]}\n\n',
+      DONE_FRAME,
+    );
+
+    expect(events[0]).toStrictEqual({
+      sources: [
+        {
+          documentDate: '2026-10-03',
+          id: 'https://finki.ukim.mk/labs',
+          kind: 'web',
+          links: [{ label: 'Лаборатории', url: 'https://finki.ukim.mk/labs' }],
+          ref: 2,
+          snippet: 'Зграда Б.',
+          title: 'Лаборатории',
+        },
+      ],
+      type: 'sources',
+    });
+  });
+});
+
 /* eslint-enable camelcase -- end wire-contract fixtures. */
 
 describe('parseProtocolV2 tool events', () => {

@@ -6,7 +6,7 @@ export type SourceGroup = {
 };
 
 // Several searches often return chunks of the same document; they share one
-// card. FAQs are separate answers, so each keeps its own.
+// card. FAQs and web pages are separate sources, so each keeps its own.
 export const groupSources = (
   sources: readonly RetrievedSource[],
 ): SourceGroup[] => {
@@ -14,9 +14,9 @@ export const groupSources = (
 
   for (const source of sources) {
     const key =
-      source.kind === 'faq'
-        ? `faq:${source.id}`
-        : `${source.kind}:${source.title}`;
+      source.kind === 'chunk'
+        ? `chunk:${source.title}`
+        : `${source.kind}:${source.id}`;
     const group = groups.get(key);
 
     if (group === undefined) {

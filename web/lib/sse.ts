@@ -80,8 +80,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asNumberOrNull = (value: unknown): null | number =>
   typeof value === 'number' ? value : null;
 
+const SOURCE_KINDS: readonly unknown[] = [
+  'chunk',
+  'faq',
+  'web',
+] satisfies RetrievedSourceKind[];
+
 const toSourceKind = (value: unknown): null | RetrievedSourceKind =>
-  value === 'chunk' || value === 'faq' ? value : null;
+  SOURCE_KINDS.includes(value) ? (value as RetrievedSourceKind) : null;
 
 const toSourceLinks = (value: unknown): readonly RetrievedSourceLink[] => {
   if (!Array.isArray(value)) {

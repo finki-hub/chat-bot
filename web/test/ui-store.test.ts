@@ -39,6 +39,7 @@ describe('versioned persisted model selection', () => {
       activeConversationId: null,
       model: DEFAULT_MODEL,
       reasoning: false,
+      webSearch: false,
     });
   });
 
@@ -73,6 +74,7 @@ describe('versioned persisted model selection', () => {
           activeConversationId: 'saved-conversation',
           model: currentModel,
           reasoning: true,
+          webSearch: false,
         },
         version: 1,
       });
@@ -144,6 +146,14 @@ describe('versioned persisted model selection', () => {
       model: DEFAULT_MODEL,
       reasoning: false,
     });
+  });
+
+  it('starts with web search off and remembers turning it on', () => {
+    expect(useUiStore.getState().webSearch).toBe(false);
+
+    useUiStore.getState().setWebSearch(true);
+
+    expect(storeValue().state['webSearch']).toBe(true);
   });
 
   it('keeps model selections verbatim outside the one-time migration', () => {

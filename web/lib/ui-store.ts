@@ -14,7 +14,7 @@ const STORAGE_VERSION = 1;
 
 type PersistedUiState = Pick<
   UiState,
-  'activeConversationId' | 'model' | 'reasoning'
+  'activeConversationId' | 'model' | 'reasoning' | 'webSearch'
 >;
 
 const LEGACY_MODEL_MIGRATIONS = new Map([
@@ -48,6 +48,7 @@ const persistedUiState = (value: unknown): Partial<PersistedUiState> => {
   const activeConversationId = value['activeConversationId'];
   const model = value['model'];
   const reasoning = value['reasoning'];
+  const webSearch = value['webSearch'];
   const state: Partial<PersistedUiState> = {};
   if (
     activeConversationId === null ||
@@ -57,6 +58,7 @@ const persistedUiState = (value: unknown): Partial<PersistedUiState> => {
   }
   if (typeof model === 'string') state.model = model;
   if (typeof reasoning === 'boolean') state.reasoning = reasoning;
+  if (typeof webSearch === 'boolean') state.webSearch = webSearch;
   return state;
 };
 
@@ -81,8 +83,10 @@ export type UiState = {
   setModel: (model: string) => void;
   setReasoning: (reasoning: boolean) => void;
   setSidebarOpen: (open: boolean) => void;
+  setWebSearch: (webSearch: boolean) => void;
   sidebarOpen: boolean;
   toggleSidebar: () => void;
+  webSearch: boolean;
 };
 
 // Read localStorage through a `typeof` guard so SSR (no `localStorage` global)
@@ -136,10 +140,15 @@ export const useUiStore = create<UiState>()(
       setSidebarOpen: (open) => {
         set({ sidebarOpen: open });
       },
+      setWebSearch: (webSearch) => {
+        set({ webSearch });
+      },
       sidebarOpen: false,
       toggleSidebar: () => {
         set((s) => ({ sidebarOpen: !s.sidebarOpen }));
       },
+      // Off by default: each web search is a paid request.
+      webSearch: false,
     }),
     {
       merge: (persisted, current) => {
@@ -157,6 +166,7 @@ export const useUiStore = create<UiState>()(
         activeConversationId: state.activeConversationId,
         model: state.model,
         reasoning: state.reasoning,
+        webSearch: state.webSearch,
       }),
       // Hydrate manually after mount (see Providers) to avoid SSR/client
       // markup mismatches from persisted values.

@@ -147,6 +147,13 @@ class Settings(BaseSettings):
     SPONSORED_MAX_OUTPUT_TOKENS: int = Field(default=1024, gt=0)
     SPONSORED_REQUEST_LEASE_SECONDS: int = Field(default=600, gt=0)
 
+    # Web search over FINKI and UKIM sites; off unless the key is set.
+    EXA_API_KEY: SecretStr | None = None
+    # `*.` entries allow every subdomain; plain ones only the site itself and `www.`.
+    # Only the main UKIM site: the other faculties' rules would mislead FINKI students.
+    WEB_SEARCH_DOMAINS: list[str] = ["finki.ukim.mk", "*.finki.ukim.mk", "ukim.edu.mk"]
+    WEB_SEARCH_EXCLUDED_DOMAINS: list[str] = ["oldsite.finki.ukim.mk"]
+
     POSTHOG_KEY: str = ""
     POSTHOG_HOST: str = "https://eu.i.posthog.com"
     APP_REVISION: str = ""
@@ -233,6 +240,12 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value
+
+    @field_validator("EXA_API_KEY", mode="before")
+    @classmethod
+    def parse_optional_exa_key(cls, v: object) -> object:
+        """Compose passes a blank value when the key is unset; that means off."""
+        return None if isinstance(v, str) and not v.strip() else v
 
     @field_validator("SPONSORED_MODEL_BASE_URL", mode="before")
     @classmethod

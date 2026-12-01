@@ -1,5 +1,6 @@
 import {
   FileText,
+  Globe,
   type LucideIcon,
   Megaphone,
   MessageCircleQuestion,
@@ -25,6 +26,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   search_docs: FileText,
   search_documents: FileText,
   search_knowledge_base: Search,
+  search_web: Globe,
 };
 
 const TOOL_LABELS: Record<string, string> = {
@@ -32,6 +34,7 @@ const TOOL_LABELS: Record<string, string> = {
   search_docs: t('searchTool.search_docs'),
   search_documents: t('searchTool.search_documents'),
   search_knowledge_base: t('searchTool.search_knowledge_base'),
+  search_web: t('searchTool.search_web'),
 };
 /* eslint-enable camelcase -- keys are backend tool names, not camelCase identifiers */
 
@@ -93,6 +96,7 @@ const SHORT_TOOL_LABELS: Record<string, TKey> = {
   search_docs: 'searchToolShort.search_docs',
   search_documents: 'searchToolShort.search_documents',
   search_knowledge_base: 'searchToolShort.search_knowledge_base',
+  search_web: 'searchToolShort.search_web',
 };
 /* eslint-enable camelcase -- keys are backend tool names, not camelCase identifiers */
 

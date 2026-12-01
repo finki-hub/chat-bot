@@ -198,6 +198,22 @@ The compose files also support optional variables that are not listed in `.env.s
 
 The standalone web app reads `API_BASE_URL`, `CHAT_API_KEY`, `RESUMABLE_STREAM_REDIS_URL`, `AUTH_URL`, `AUTH_SECRET`, and any configured OAuth provider credentials from `web/.env.local`. Optional web-facing variables include `SITE_URL`, `NEXT_PUBLIC_POSTHOG_KEY`, and `NEXT_PUBLIC_POSTHOG_HOST`.
 
+### Web search
+
+The web app's composer has a "Веб" chip, off by default. When a user turns it on and
+`EXA_API_KEY` is set, the agent gets a `search_web` tool that searches FINKI and UKIM
+web pages through [Exa](https://exa.ai/). The agent uses it only when the knowledge
+base and announcements don't answer a question, at most twice per answer, and the
+pages appear as numbered sources. Discord has no chip, so it never searches the web.
+Leave the key blank to turn the feature off. Only the API service needs the key.
+
+The allowed sites are `WEB_SEARCH_DOMAINS` in `api/app/utils/settings.py`: an `*.`
+entry allows every subdomain, and a plain entry only that site and its `www.` form.
+They cover all of FINKI and only the main UKIM site, since other faculties' rules would
+mislead FINKI students. `WEB_SEARCH_EXCLUDED_DOMAINS` removes a site and its
+subdomains; by default, the outdated `oldsite.finki.ukim.mk`. The compose files don't
+pass these two through, so changing them means changing the defaults.
+
 ### Sponsored model rollout
 
 The sponsored model is an API-only, server-side fallback for users who do not

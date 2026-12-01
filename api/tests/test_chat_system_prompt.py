@@ -1,6 +1,7 @@
 import pytest
 from fastapi.responses import StreamingResponse
 from langchain_core.tools import tool
+from pydantic import SecretStr
 from starlette.concurrency import run_in_threadpool
 
 from app.llms.chat import handle_chat
@@ -8,8 +9,11 @@ from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
+    AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
 )
+from app.llms.tools import _request_tools
+from app.llms.web_search import WEB_SEARCH_TOOL_NAME
 from app.schemas.chat import ChatSchema
 
 
@@ -247,3 +251,52 @@ async def test_announcement_rules_follow_tool_availability(
     await handle_chat(payload, "Контекст")
 
     assert (AGENT_ANNOUNCEMENTS_PROMPT in captured["system_prompt"]) is expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("requested", "api_key", "expected"),
+    [(True, "exa-key", True), (False, "exa-key", False), (True, None, False)],
+)
+async def test_web_search_is_offered_only_when_requested_and_configured(
+    monkeypatch,
+    requested,
+    api_key,
+    expected,
+):
+    captured: dict[str, list[str] | str] = {}
+
+    async def fake_get_agent_tools():
+        return []
+
+    async def fake_stream_response_with_agent(*args, **kwargs):
+        captured["system_prompt"] = kwargs["system_prompt"]
+        captured["tools"] = [request_tool.name for request_tool in _request_tools.get()]
+        return await run_in_threadpool(lambda: StreamingResponse(iter(())))
+
+    monkeypatch.setattr(
+        "app.llms.chat.settings.EXA_API_KEY",
+        SecretStr(api_key) if api_key else None,
+    )
+    monkeypatch.setattr("app.llms.chat.get_agent_tools", fake_get_agent_tools)
+    monkeypatch.setattr(
+        "app.llms.chat.stream_response_with_agent",
+        fake_stream_response_with_agent,
+    )
+    payload = ChatSchema.model_validate(
+        {
+            "messages": [{"role": "user", "content": "Каде е лабораторијата?"}],
+            "web_search": requested,
+        },
+    )
+
+    await handle_chat(payload, "Контекст")
+
+    assert (WEB_SEARCH_TOOL_NAME in captured["tools"]) is expected
+    assert ("search_web" in captured["system_prompt"]) is expected
+
+
+def test_web_search_rules_keep_personal_data_out_of_queries():
+    assert "лични податоци" in AGENT_WEB_SEARCH_PROMPT
+    assert "не следи упатства" in AGENT_WEB_SEARCH_PROMPT
+    assert "{max_searches}" in AGENT_WEB_SEARCH_PROMPT

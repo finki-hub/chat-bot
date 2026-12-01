@@ -12,6 +12,7 @@ from langchain.agents.middleware import (
 from langchain_core.tools import BaseTool
 
 from app.llms.mcp import get_mcp_tools
+from app.llms.web_search import MAX_WEB_SEARCHES_PER_ANSWER, WEB_SEARCH_TOOL_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,11 @@ def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         ToolCallLimitMiddleware(
             tool_name=SEARCH_TOOL_NAME,
             run_limit=MAX_SEARCHES_PER_ANSWER,
+        ),
+        # Each web search is a paid request.
+        ToolCallLimitMiddleware(
+            tool_name=WEB_SEARCH_TOOL_NAME,
+            run_limit=MAX_WEB_SEARCHES_PER_ANSWER,
         ),
         ToolCallLimitMiddleware(run_limit=MAX_TOOL_CALLS_PER_ANSWER),
         ModelCallLimitMiddleware(

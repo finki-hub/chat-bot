@@ -19,6 +19,7 @@ from langchain_core.messages import AIMessageChunk, BaseMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from app.llms.retrieval_result import RetrievalSourcePayload
+from app.llms.web_search import WEB_SEARCH_TOOL_NAME
 from app.schemas.sponsored_access import SafeErrorDetails, SponsoredErrorCode
 from app.utils.async_iterators import closing_stream
 from app.utils.posthog_client import capture
@@ -220,6 +221,7 @@ _TOOL_LABELS: tuple[tuple[str, str], ...] = (
 )
 _FALLBACK_TOOL_LABEL = "Проверувам податоци"
 _ANNOUNCEMENTS_LABEL = "Ги проверувам огласите"
+_WEB_SEARCH_LABEL = "Пребарувам на веб"
 
 
 def _tool_label(name: str, tool_input: object) -> str:
@@ -229,6 +231,8 @@ def _tool_label(name: str, tool_input: object) -> str:
     # knowledge-base search in the step list.
     if "announcement" in name:
         return f"{_ANNOUNCEMENTS_LABEL}: {query}" if query else _ANNOUNCEMENTS_LABEL
+    if name == WEB_SEARCH_TOOL_NAME:
+        return f"{_WEB_SEARCH_LABEL}: {query}" if query else _WEB_SEARCH_LABEL
     if query:
         return f"Пребарувам: {query}"
     return next(

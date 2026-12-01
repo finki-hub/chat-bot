@@ -12,6 +12,7 @@ import {
   stopChatStream,
   StopChatStreamError,
 } from '@/lib/transport';
+import { useUiStore } from '@/lib/ui-store';
 
 vi.mock('posthog-js', () => ({
   posthog: {
@@ -83,6 +84,22 @@ describe('buildChatTransport', () => {
       trigger: SUBMIT,
     });
     expect(body).not.toHaveProperty('userId');
+  });
+
+  it('sends the saved web search setting at send time', () => {
+    const prepare = getPrepare({ model: GPT_MODEL });
+    const send = () =>
+      prepare({ id: 'c', messages: sampleMessages, trigger: SUBMIT }).body;
+
+    useUiStore.setState({ webSearch: false });
+
+    expect(send()).toMatchObject({ webSearch: false });
+
+    useUiStore.setState({ webSearch: true });
+
+    expect(send()).toMatchObject({ webSearch: true });
+
+    useUiStore.setState({ webSearch: false });
   });
 
   it('forwards all sampling params when present', () => {

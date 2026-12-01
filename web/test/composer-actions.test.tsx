@@ -1,7 +1,7 @@
 /* eslint-disable camelcase -- wire-contract fixture fields */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ModelDescriptor } from '@/lib/api-types';
 
@@ -9,6 +9,7 @@ import {
   ComposerActions,
   type ComposerActionsProps,
 } from '@/components/chat/composer-actions';
+import { useUiStore } from '@/lib/ui-store';
 
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
@@ -162,5 +163,42 @@ describe('ComposerActions mandatory reasoning', () => {
     await user.click(reasoning);
 
     expect(props.onReasoningChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('ComposerActions web search', () => {
+  beforeEach(() => {
+    useUiStore.setState({ webSearch: false });
+  });
+
+  it('starts off and toggles the saved setting', async () => {
+    render(<ComposerActions {...createProps('both')} />);
+    const user = userEvent.setup();
+    const webSearch = screen.getByTestId('composer-web-search');
+
+    expect(webSearch).toHaveAttribute('aria-pressed', 'false');
+    expect(webSearch).toHaveAccessibleName(
+      'Пребарување на страниците на ФИНКИ и УКИМ',
+    );
+
+    await user.click(webSearch);
+
+    expect(useUiStore.getState().webSearch).toBe(true);
+    expect(webSearch).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(webSearch);
+
+    expect(useUiStore.getState().webSearch).toBe(false);
+  });
+
+  it('is disabled with the rest of the composer', () => {
+    render(
+      <ComposerActions
+        {...createProps('both')}
+        disabled
+      />,
+    );
+
+    expect(screen.getByTestId('composer-web-search')).toBeDisabled();
   });
 });

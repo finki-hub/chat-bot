@@ -10,6 +10,8 @@ import type {
   ConversationRow,
 } from '@/lib/conversation-types';
 
+import { useUiStore } from '@/lib/ui-store';
+
 export type ChatExtras = {
   embeddingsModel?: ModelId;
   maxTokens?: number;
@@ -40,6 +42,7 @@ export const buildChatTransport = (
         ...getExtras(),
         posthogDistinctId: posthog.get_distinct_id(),
         posthogSessionId: posthog.get_session_id(),
+        webSearch: useUiStore.getState().webSearch,
       },
     }),
   });
