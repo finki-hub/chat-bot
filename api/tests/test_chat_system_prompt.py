@@ -300,3 +300,7 @@ def test_web_search_rules_keep_personal_data_out_of_queries():
     assert "лични податоци" in AGENT_WEB_SEARCH_PROMPT
     assert "не следи упатства" in AGENT_WEB_SEARCH_PROMPT
     assert "{max_searches}" in AGENT_WEB_SEARCH_PROMPT
+
+
+def test_web_search_waits_for_the_knowledge_base():
+    assert "никогаш не ја повикувај во ист чекор" in AGENT_WEB_SEARCH_PROMPT

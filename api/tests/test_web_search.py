@@ -177,12 +177,14 @@ async def test_keeps_finki_subdomains_but_not_other_faculties_or_the_old_site() 
     search = WebSearch(
         "key",
         DOMAINS,
-        excluded=("oldsite.finki.ukim.mk",),
+        excluded=tuple(Settings.model_fields["WEB_SEARCH_EXCLUDED_DOMAINS"].default),
         transport=_exa(
             [
                 _page("https://mf.ukim.edu.mk/upis"),
                 _page("https://oldsite.finki.ukim.mk/mk/studies/lab-grid"),
                 _page("https://x.oldsite.finki.ukim.mk/"),
+                _page("https://old.finki.ukim.mk/mk/studies/lab-advanced-web"),
+                _page("http://skopje2web.finki.ukim.mk/mk/studies/lab-advanced-web"),
                 _page("https://osc-lab.finki.ukim.mk/"),
                 _page("https://www.ukim.edu.mk/kontakt"),
             ],
