@@ -56,7 +56,8 @@ export type TimetableWidget = {
 
 export type Weekday = (typeof WEEKDAYS)[number];
 
-const MAX_WIDGETS = 12;
+// Room for an answer that searched the announcements many times.
+const MAX_WIDGETS = 40;
 const MAX_ITEMS = 5;
 const MAX_ENTRIES = 40;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
@@ -230,9 +231,29 @@ export type BoardAnnouncement = AnnouncementItem & { board: AnnouncementBoard };
 
 const MAX_SHOWN = 4;
 
+const WORD_CHAR = /[\p{Letter}\p{Number}]/u;
+
+// The first place the answer contains the needle as a whole token, so `?p=2177`
+// is not found inside `?p=21779`.
+const tokenIndex = (answer: string, needle: string): number => {
+  for (
+    let index = answer.indexOf(needle);
+    index !== -1;
+    index = answer.indexOf(needle, index + 1)
+  ) {
+    const next = answer.charAt(index + needle.length);
+
+    if (next === '' || !WORD_CHAR.test(next)) {
+      return index;
+    }
+  }
+
+  return -1;
+};
+
 const mentionIndex = (answer: string, item: AnnouncementItem): number => {
   const at = [item.url, `?p=${String(item.id)}`, item.title]
-    .map((needle) => answer.indexOf(needle))
+    .map((needle) => tokenIndex(answer, needle))
     .filter((index) => index !== -1);
 
   return at.length > 0 ? Math.min(...at) : -1;
@@ -275,9 +296,24 @@ export const selectAnnouncements = (
     .map(({ item }) => item);
 };
 
+// The agent sometimes repeats the same lookup; each timetable is shown once.
 export const timetableWidgets = (
   widgets: readonly ChatWidget[],
-): TimetableWidget[] =>
-  widgets.filter(
-    (widget): widget is TimetableWidget => widget.type === 'timetable',
-  );
+): TimetableWidget[] => {
+  const seen = new Set<string>();
+
+  return widgets.filter((widget): widget is TimetableWidget => {
+    if (widget.type !== 'timetable') {
+      return false;
+    }
+
+    const key = JSON.stringify(widget);
+
+    if (seen.has(key)) {
+      return false;
+    }
+
+    seen.add(key);
+    return true;
+  });
+};

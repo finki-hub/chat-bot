@@ -78,7 +78,7 @@ def _excerpt(text: str | None) -> str | None:
     if not text:
         return None
     # The FINKI site leaves zero-width spaces around its inline links.
-    visible = text.replace("\u200b", "").replace("﻿", "")
+    visible = text.replace("\u200b", "").replace("\ufeff", "")
     collapsed = " ".join(visible.split()).strip("…. ")
     if len(collapsed) <= _MAX_EXCERPT_CHARS:
         return collapsed or None

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type AnnouncementsWidget,
+  type ChatWidget,
   parseWidget,
   parseWidgets,
   selectAnnouncements,
+  timetableWidgets,
 } from '@/lib/widgets';
 
 const item = (id: number, url = `https://finki.ukim.mk/?p=${id}`) => ({
@@ -136,9 +138,52 @@ describe('selectAnnouncements', () => {
     ).toStrictEqual([[5, 'настани']]);
   });
 
+  it('does not mistake a longer announcement number for a shorter one', () => {
+    expect(
+      selectAnnouncements(
+        [search(2_177, 21_779)],
+        'Види https://finki.ukim.mk/?p=21779',
+      ).map((a) => a.id),
+    ).toStrictEqual([21_779]);
+  });
+
+  it('finds announcements from any of many searches', () => {
+    const searches = Array.from({ length: 20 }, (_, index) =>
+      search(index + 1),
+    );
+
+    expect(
+      selectAnnouncements(
+        parseWidgets(searches),
+        'https://finki.ukim.mk/?p=20',
+      ).map((a) => a.id),
+    ).toStrictEqual([20]);
+  });
+
   it('shows nothing when the answer mentions no announcement', () => {
     expect(
       selectAnnouncements([search(1, 2, 3)], 'Рокот е до петок.'),
     ).toStrictEqual([]);
+  });
+});
+
+describe('timetableWidgets', () => {
+  it('shows a repeated timetable once', () => {
+    const timetable: ChatWidget = {
+      entries: [
+        {
+          course: 'ОС',
+          day: 'Среда',
+          ends: '11:45',
+          staff: [],
+          starts: '10:00',
+        },
+      ],
+      type: 'timetable',
+    };
+
+    expect(
+      timetableWidgets([timetable, search(1), { ...timetable }]),
+    ).toHaveLength(1);
   });
 });
