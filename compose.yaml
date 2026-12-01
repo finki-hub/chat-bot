@@ -66,6 +66,9 @@ services:
       - "8880:8880"
     pull_policy: never
     restart: unless-stopped
+    # Lets answers still streaming finish before a deploy stops the container;
+    # Watchtower honors it too.
+    stop_grace_period: 130s
 
   embedding-worker:
     build:
@@ -191,3 +194,4 @@ services:
       - "3000:3000"
     pull_policy: never
     restart: unless-stopped
+    stop_grace_period: 130s
