@@ -771,6 +771,7 @@ const mergeSlots = (
 const collectPeople = (
   widgets: readonly ChatWidget[],
   today: string,
+  now: string | undefined,
 ): Map<string, Person> => {
   const people = new Map<string, Person>();
 
@@ -787,7 +788,12 @@ const collectPeople = (
       continue;
     }
 
-    const slots = widget.slots.filter((slot) => slot.date >= today);
+    // A slot that already ended today is gone; dates and HH:MM times sort as strings.
+    const slots = widget.slots.filter((slot) =>
+      now === undefined
+        ? slot.date >= today
+        : `${slot.date}T${slot.ends}` > now,
+    );
 
     if (slots.length === 0) {
       continue;
@@ -826,15 +832,17 @@ const sharedSurnamesOf = (people: Iterable<Person>): Set<string> => {
 
 export type PeopleContext = {
   answer: string;
+  // YYYY-MM-DDTHH:MM; when known, slots that ended earlier today are left out.
+  now?: string;
   question?: string;
   today: string;
 };
 
 export const selectPeople = (
   widgets: readonly ChatWidget[],
-  { answer, question = '', today }: PeopleContext,
+  { answer, now, question = '', today }: PeopleContext,
 ): Person[] => {
-  const people = collectPeople(widgets, today);
+  const people = collectPeople(widgets, today, now);
   const shared = sharedSurnamesOf(people.values());
   const found = new Map<string, { index: number; item: Person }>();
 

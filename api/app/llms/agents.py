@@ -162,6 +162,8 @@ class StreamObservation:
     context_chars: int = 0
     search_hit: bool = False
     searches: list[SearchAttempt] = field(default_factory=list)
+    # A lookup returned a room, person, timetable or semester card.
+    tool_answered: bool = False
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
 
 
@@ -685,6 +687,13 @@ async def create_agent_token_generator[ResponseT](
                             else None
                         )
                         if widget is not None:
+                            # Announcement searches run on most answers, so only
+                            # the lookups that answer a question on their own count.
+                            if (
+                                observation is not None
+                                and widget["type"] != "announcements"
+                            ):
+                                observation.tool_answered = True
                             yield widget_event(event["run_id"], widget)
                     continue
 

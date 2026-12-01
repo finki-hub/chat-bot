@@ -43,10 +43,30 @@ def test_announcement_search_becomes_cards() -> None:
                 "title": "Распоред за парцијални испити",
                 "url": "https://finki.ukim.mk/?p=21779",
                 "published": "2026-11-03",
-                "excerpt": "втората колоквиумска недела (линк) ќе се одржи",
+                "excerpt": "втората колоквиумска недела ќе се одржи",
             },
         ],
     }
+
+
+@pytest.mark.parametrize(
+    ("excerpt", "expected"),
+    [
+        ("Одлуката е достапна на следниот ЛИНК", "Одлуката е достапна"),
+        ("Распоредот е тука (link).", "Распоредот е тука"),
+        ("Линкот за пријава е во прилог", "Линкот за пријава е во прилог"),
+    ],
+)
+def test_announcement_excerpts_drop_link_words(excerpt: str, expected: str) -> None:
+    widget = build_widget(
+        "search_announcements",
+        {},
+        _mcp({"announcements": [_announcement(excerpt=excerpt)]}),
+    )
+
+    assert widget is not None
+    [item] = cast("list[dict[str, str]]", widget["items"])
+    assert item["excerpt"] == expected
 
 
 def test_opened_announcement_text_is_shortened() -> None:
@@ -86,7 +106,7 @@ def test_announcements_drop_foreign_links_bad_dates_and_unknown_boards() -> None
             "id": 3,
             "title": "Распоред за парцијални испити",
             "url": "https://finki.ukim.mk/?p=21779",
-            "excerpt": "втората колоквиумска недела (линк) ќе се одржи",
+            "excerpt": "втората колоквиумска недела ќе се одржи",
         },
     ]
 

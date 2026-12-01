@@ -29,7 +29,7 @@ import {
 } from '@/lib/calendar';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
-import { useToday } from '@/lib/use-today';
+import { useNow } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
   type AnnouncementBoard,
@@ -390,10 +390,13 @@ export const ChatWidgets = ({
   const checked = parseWidgets(widgets);
   const announcements = selectAnnouncements(checked, answer);
   const timetables = timetableWidgets(checked);
-  const today = useToday();
+  const now = useNow();
+  const today = now === null ? null : now.slice(0, 10);
   // Cards that depend on the date wait for the browser's.
   const people =
-    today === null ? [] : selectPeople(checked, { answer, question, today });
+    now === null || today === null
+      ? []
+      : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
   const semesters = today === null ? [] : selectSemesters(checked, answer);
 

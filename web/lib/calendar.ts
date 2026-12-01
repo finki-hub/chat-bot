@@ -253,12 +253,16 @@ export const semesterCalendar = (
 };
 const DAY_MS = 86_400_000;
 
-// Today's date where the student is, as YYYY-MM-DD.
-export const localToday = (now: Date = new Date()): string => {
+// The date and minute where the student is, as YYYY-MM-DDTHH:MM.
+export const localNow = (now: Date = new Date()): string => {
   const offset = now.getTimezoneOffset() * 60_000;
 
-  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+  return new Date(now.getTime() - offset).toISOString().slice(0, 16);
 };
+
+// Today's date where the student is, as YYYY-MM-DD.
+export const localToday = (now: Date = new Date()): string =>
+  localNow(now).slice(0, 10);
 
 export const dayNumber = (isoDate: string): number =>
   Math.round(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);

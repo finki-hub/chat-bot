@@ -122,11 +122,12 @@ const PERSON_WIDGETS = [
     name: 'Бобан Јоксимоски',
     slots: [
       {
+        // Ends at midnight so the slot still counts as today whenever the test runs.
         date: isoDaysAgo(0),
         day: 'Вторник',
-        ends: '16:00',
+        ends: '23:59',
         place: 'Ф14, Online',
-        starts: '14:00',
+        starts: '22:00',
       },
       {
         date: isoDaysAgo(-2),

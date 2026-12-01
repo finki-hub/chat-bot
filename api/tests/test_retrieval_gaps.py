@@ -46,18 +46,22 @@ def test_gap_reason(searches: list[SearchAttempt], reason: str | None) -> None:
     assert retrieval_gap_reason(searches) == reason
 
 
-def _tool_end(run_id: str, artifact: dict[str, object]) -> list[dict]:
+def _tool_end(
+    run_id: str,
+    artifact: dict[str, object],
+    name: str = "search_knowledge_base",
+) -> list[dict]:
     return [
         {
             "event": "on_tool_start",
             "run_id": run_id,
-            "name": "search_knowledge_base",
+            "name": name,
             "data": {"input": {"query": artifact.get("query")}},
         },
         {
             "event": "on_tool_end",
             "run_id": run_id,
-            "name": "search_knowledge_base",
+            "name": name,
             "data": {
                 "output": ToolMessage(
                     content="context",
@@ -104,6 +108,34 @@ async def test_agent_records_each_successful_search() -> None:
         SearchAttempt(query="упис", hit=False, weak=False),
         SearchAttempt(query="паркинг", hit=True, weak=True, top_score=0.02),
     ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("card", "answered"),
+    [
+        (None, False),
+        ({"type": "announcements", "board": "огласи", "items": []}, False),
+        ({"type": "rooms", "rooms": []}, True),
+    ],
+)
+async def test_agent_notes_a_lookup_that_answered(
+    monkeypatch,
+    card: dict[str, object] | None,
+    answered: bool,  # noqa: FBT001
+) -> None:
+    # Announcement searches run on most answers, so their cards do not count.
+    monkeypatch.setattr(agents, "build_widget", lambda *_: card)
+    observation = StreamObservation(distinct_id="d", response_id="r")
+
+    async for _ in agents.create_agent_token_generator(
+        cast("TestAgentGraph", _Graph(_tool_end("a", {}, "get_room_data"))),
+        [],
+        observation,
+    ):
+        pass
+
+    assert observation.tool_answered is answered
 
 
 @pytest.mark.anyio
@@ -196,11 +228,13 @@ def _run_stream(
     *,
     interface: str = "discord",
     body: AsyncIterator[str] | None = None,
+    tool_answered: bool = False,
 ) -> tuple[UUID, list[RetrievalGap]]:
     monkeypatch.setattr(chat_api, "capture", lambda *args, **kwargs: None)
     writes = _RecordingWrites()
     observation = StreamObservation(distinct_id="d", response_id="r")
     observation.searches.extend(searches)
+    observation.tool_answered = tool_answered
     response_id = uuid4()
     payload = ChatSchema.model_validate(
         {
@@ -250,6 +284,12 @@ def test_stream_records_no_gap_when_answered_or_not_searched(
     searches: list[SearchAttempt],
 ) -> None:
     _, scheduled = _run_stream(monkeypatch, searches, interface="web")
+
+    assert scheduled == []
+
+
+def test_stream_records_no_gap_when_another_tool_answered(monkeypatch) -> None:
+    _, scheduled = _run_stream(monkeypatch, [MISS, WEAK], tool_answered=True)
 
     assert scheduled == []
 

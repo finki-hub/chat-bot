@@ -1,17 +1,18 @@
 import { useSyncExternalStore } from 'react';
 
-import { localToday } from '@/lib/calendar';
+import { localNow } from '@/lib/calendar';
 
 const unsubscribe = (): void => undefined;
 
-// Nothing announces a new day; the date is read again on each render.
+// Nothing announces a new minute; the time is read again on each render.
 const subscribe = (): (() => void) => unsubscribe;
 
-const todayInBrowser = (): string => localToday();
+const nowInBrowser = (): string => localNow();
 
-const noDateOnServer = (): null => null;
+const noTimeOnServer = (): null => null;
 
-// Today's date in the browser, or null while the server renders: the server's
-// clock and time zone can put it on another day than the student.
-export const useToday = (): null | string =>
-  useSyncExternalStore(subscribe, todayInBrowser, noDateOnServer);
+// The browser's date and minute as YYYY-MM-DDTHH:MM, or null while the server
+// renders: the server's clock and time zone can put it on another day than the
+// student.
+export const useNow = (): null | string =>
+  useSyncExternalStore(subscribe, nowInBrowser, noTimeOnServer);
