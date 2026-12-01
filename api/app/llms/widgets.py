@@ -259,6 +259,20 @@ def _link(url: str | None) -> str | None:
     return url if url and _finki_url(url) else None
 
 
+def _photo(url: str | None) -> str | None:
+    """Only the uploads folder the web app's image optimizer may fetch from."""
+    if not url:
+        return None
+    parts = urlsplit(url)
+    return (
+        url
+        if parts.scheme == "https"
+        and parts.hostname == "finki.ukim.mk"
+        and parts.path.startswith("/wp-content/uploads/")
+        else None
+    )
+
+
 def _present(**fields: object) -> dict[str, object]:
     return {key: value for key, value in fields.items() if value is not None}
 
@@ -276,11 +290,21 @@ def _staff(text: str) -> Widget | None:
             email=email if _EMAIL.match(email) else None,
             office=_clean(staff.cabinet, 40),
             institute=_clean(member.institute, 120),
-            photo=_link(staff.photo),
+            photo=_photo(staff.photo),
             profile=_link(staff.profile),
             consultations=_link(staff.consultations),
         ),
     }
+
+
+def _place(value: str | None) -> str | None:
+    """The listed places once each: "Online (линк), Online" becomes "Online"."""
+    places: dict[str, str] = {}
+    for part in (value or "").split(","):
+        place = _clean(part.replace("(линк)", ""), 80)
+        if place:
+            places.setdefault(place.casefold(), place)
+    return _clean(", ".join(places.values()), 80)
 
 
 def _slot(item: _Consultation) -> dict[str, object] | None:
@@ -301,7 +325,7 @@ def _slot(item: _Consultation) -> dict[str, object] | None:
         "day": day,
         "starts": item.starts,
         "ends": item.ends,
-        **_present(place=_clean(item.place, 80)),
+        **_present(place=_place(item.place)),
     }
 
 

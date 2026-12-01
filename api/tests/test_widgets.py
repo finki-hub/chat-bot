@@ -257,6 +257,39 @@ def test_consultations_of_several_people_give_no_card() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("photo", "kept"),
+    [
+        ("https://finki.ukim.mk/wp-content/uploads/2026/06/a.jpg", True),
+        ("https://finki.ukim.mk/kadar/a.jpg", False),
+        ("https://www.finki.ukim.mk/wp-content/uploads/a.jpg", False),
+        ("http://finki.ukim.mk/wp-content/uploads/a.jpg", False),
+    ],
+)
+def test_staff_photo_comes_only_from_the_uploads_folder(photo: str, kept: bool) -> None:
+    widget = build_widget(
+        "get_staff",
+        {},
+        _mcp({"name": "Бобан Јоксимоски", "staff": {"photo": photo}}),
+    )
+
+    assert widget is not None
+    assert ("photo" in widget) is kept
+
+
+def test_consultation_places_are_listed_once() -> None:
+    slot = _slot(
+        Classroom="Online (линк), Online",
+        title="Бобан Јоксимоски-Online (линк), Online",
+    )
+
+    widget = build_widget("get_professor_consultations", {}, _mcp([slot]))
+
+    assert widget is not None
+    [only] = cast("list[dict[str, str]]", widget["slots"])
+    assert only["place"] == "Online"
+
+
 def test_staff_details_give_consultations_only_for_one_match() -> None:
     person = {
         "name": "Бобан Јоксимоски",

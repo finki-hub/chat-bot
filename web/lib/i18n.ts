@@ -397,6 +397,7 @@ export const messages = {
     'Преземи ги наведените термини за консултации како настани',
   'widgets.directions': 'Како да стигнеш',
   'widgets.floor': 'Кат',
+  'widgets.groundFloor': 'Приземје',
   'widgets.groups': 'Групи',
   'widgets.kind.av': 'Аудиториски',
   'widgets.kind.lv': 'Лабораториски',

@@ -290,6 +290,24 @@ const toTimetable = (
     : null;
 };
 
+// Only the uploads folder next.config.ts lets the image optimizer fetch from;
+// any other address would make the image fail to render.
+const photoUrl = (value: unknown): string | undefined => {
+  const url = finkiUrl(value);
+
+  if (url === undefined) {
+    return undefined;
+  }
+
+  const { hostname, pathname, protocol } = new URL(url);
+
+  return protocol === 'https:' &&
+    hostname === 'finki.ukim.mk' &&
+    pathname.startsWith('/wp-content/uploads/')
+    ? url
+    : undefined;
+};
+
 const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
   const name = text(value['name'], 120);
 
@@ -303,7 +321,7 @@ const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
     email: email !== undefined && EMAIL_RE.test(email) ? email : undefined,
     institute: text(value['institute'], 120),
     office: text(value['office'], 40),
-    photo: finkiUrl(value['photo']),
+    photo: photoUrl(value['photo']),
     position: text(value['position'], 80),
     profile: finkiUrl(value['profile']),
     title: text(value['title'], 40),
@@ -632,14 +650,60 @@ const nameKey = (name: string): string =>
 const surnameOf = (name: string): string =>
   (name.split(WHITESPACE).at(-1) ?? '').toLocaleLowerCase('mk');
 
-// The answer names a person in full, or by a surname no other looked-up person
-// shares, as in "проф. Јоксимоски".
-const personIndex = (
-  answer: string,
+// Macedonian Cyrillic in the plain Latin spelling English answers and Latin-typed
+// questions use, as in "Joksimoski"; letters with diacritics fold to the same form.
+const LATIN: Readonly<Record<string, string>> = {
+  ć: 'kj',
+  č: 'ch',
+  đ: 'gj',
+  ǵ: 'gj',
+  ḱ: 'kj',
+  š: 'sh',
+  ž: 'zh',
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  ѓ: 'gj',
+  д: 'd',
+  е: 'e',
+  ж: 'zh',
+  з: 'z',
+  ѕ: 'dz',
+  и: 'i',
+  ј: 'j',
+  к: 'k',
+  ќ: 'kj',
+  л: 'l',
+  љ: 'lj',
+  м: 'm',
+  н: 'n',
+  њ: 'nj',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'c',
+  ч: 'ch',
+  џ: 'dzh',
+  ш: 'sh',
+};
+
+const toLatin = (value: string): string =>
+  Array.from(value.toLocaleLowerCase('mk'), (char) => LATIN[char] ?? char).join(
+    '',
+  );
+
+const nameIndex = (
+  passage: string,
   name: string,
   sharedSurnames: ReadonlySet<string>,
 ): number => {
-  const full = wordIndex(answer, name);
+  const full = wordIndex(passage, name);
 
   if (full !== -1) {
     return full;
@@ -649,7 +713,25 @@ const personIndex = (
 
   return surname.length < 3 || sharedSurnames.has(surname)
     ? -1
-    : wordIndex(answer, surname);
+    : wordIndex(passage, surname);
+};
+
+// The text names a person in full, or by a surname no other looked-up person
+// shares, as in "проф. Јоксимоски" or "Professor Joksimoski".
+const personIndex = (
+  passage: string,
+  name: string,
+  sharedSurnames: ReadonlySet<string>,
+): number => {
+  const cyrillic = nameIndex(passage, name, sharedSurnames);
+
+  if (cyrillic !== -1) {
+    return cyrillic;
+  }
+
+  const latinShared = new Set(sharedSurnames.values().map(toLatin));
+
+  return nameIndex(toLatin(passage), toLatin(name), latinShared);
 };
 
 const mergeSlots = (
