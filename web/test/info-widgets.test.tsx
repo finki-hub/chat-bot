@@ -108,6 +108,13 @@ describe('parseWidget for people, rooms and semesters', () => {
     });
   });
 
+  it('keeps photos only from the uploads folder the optimizer allows', () => {
+    expect(
+      parseWidget({ ...staff, photo: 'https://finki.ukim.mk/kadar/boban.jpg' }),
+    ).not.toHaveProperty('photo');
+    expect(parseWidget(staff)).toHaveProperty('photo', staff.photo);
+  });
+
   it('keeps only well-formed consultation slots', () => {
     expect(
       parseWidget({

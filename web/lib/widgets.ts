@@ -290,6 +290,24 @@ const toTimetable = (
     : null;
 };
 
+// Only the uploads folder next.config.ts lets the image optimizer fetch from;
+// any other address would make the image fail to render.
+const photoUrl = (value: unknown): string | undefined => {
+  const url = finkiUrl(value);
+
+  if (url === undefined) {
+    return undefined;
+  }
+
+  const { hostname, pathname, protocol } = new URL(url);
+
+  return protocol === 'https:' &&
+    hostname === 'finki.ukim.mk' &&
+    pathname.startsWith('/wp-content/uploads/')
+    ? url
+    : undefined;
+};
+
 const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
   const name = text(value['name'], 120);
 
@@ -303,7 +321,7 @@ const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
     email: email !== undefined && EMAIL_RE.test(email) ? email : undefined,
     institute: text(value['institute'], 120),
     office: text(value['office'], 40),
-    photo: finkiUrl(value['photo']),
+    photo: photoUrl(value['photo']),
     position: text(value['position'], 80),
     profile: finkiUrl(value['profile']),
     title: text(value['title'], 40),
