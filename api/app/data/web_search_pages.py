@@ -38,7 +38,16 @@ async def record_web_search_pages(
     db: Database,
     pages: Sequence[WebSearchPage],
 ) -> None:
-    if not pages:
+    # One upsert cannot touch the same row twice, so repeated URLs are merged first.
+    merged: dict[str, WebSearchPage] = {}
+    for page in pages:
+        seen = merged.get(page.url)
+        merged[page.url] = (
+            page
+            if seen is None
+            else WebSearchPage(page.url, page.title, seen.cited or page.cited)
+        )
+    if not merged:
         return
     await db.execute(
         """
@@ -51,7 +60,7 @@ async def record_web_search_pages(
             cited_count = page.cited_count + EXCLUDED.cited_count,
             last_seen = NOW()
         """,
-        [page.url for page in pages],
-        [page.title for page in pages],
-        [page.cited for page in pages],
+        [page.url for page in merged.values()],
+        [page.title for page in merged.values()],
+        [page.cited for page in merged.values()],
     )

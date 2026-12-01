@@ -27,9 +27,13 @@ def test_pages_count_each_answer_that_found_and_cited_them() -> None:
                 database,
                 [WebSearchPage(url=URL, title="Стар наслов", cited=True)],
             )
+            # The same URL twice in one call counts once.
             await record_web_search_pages(
                 database,
-                [WebSearchPage(url=URL, title="Лаборатории", cited=False)],
+                [
+                    WebSearchPage(url=URL, title="Лаборатории", cited=False),
+                    WebSearchPage(url=URL, title="Лаборатории", cited=False),
+                ],
             )
 
             row = await database.fetchrow(
