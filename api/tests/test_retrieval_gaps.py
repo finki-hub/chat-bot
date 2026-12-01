@@ -112,27 +112,24 @@ async def test_agent_records_each_successful_search() -> None:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("tools", "answered"),
+    ("card", "answered"),
     [
-        ([("search_knowledge_base", {"hit": False, "query": "сала"})], False),
-        ([("search_web", {"sources": []})], False),
-        ([("get_room_data", {"failed": True})], False),
-        ([("get_room_data", {})], True),
+        (None, False),
+        ({"type": "announcements", "board": "огласи", "items": []}, False),
+        ({"type": "rooms", "rooms": []}, True),
     ],
 )
-async def test_agent_notes_a_lookup_that_returned_data(
-    tools: list[tuple[str, dict[str, object]]],
+async def test_agent_notes_a_lookup_that_answered(
+    monkeypatch,
+    card: dict[str, object] | None,
     answered: bool,  # noqa: FBT001
 ) -> None:
+    # Announcement searches run on most answers, so their cards do not count.
+    monkeypatch.setattr(agents, "build_widget", lambda *_: card)
     observation = StreamObservation(distinct_id="d", response_id="r")
-    events = [
-        event
-        for index, (name, artifact) in enumerate(tools)
-        for event in _tool_end(str(index), artifact, name)
-    ]
 
     async for _ in agents.create_agent_token_generator(
-        cast("TestAgentGraph", _Graph(events)),
+        cast("TestAgentGraph", _Graph(_tool_end("a", {}, "get_room_data"))),
         [],
         observation,
     ):

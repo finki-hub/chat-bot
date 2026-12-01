@@ -394,7 +394,7 @@ export const ChatWidgets = ({
   const today = now === null ? null : now.slice(0, 10);
   // Cards that depend on the date wait for the browser's.
   const people =
-    today === null || now === null
+    now === null || today === null
       ? []
       : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
