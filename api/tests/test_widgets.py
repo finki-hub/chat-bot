@@ -500,3 +500,114 @@ async def test_failed_tool_sends_no_widget() -> None:
     frames = await _run(_tool("a", "search_announcements", failed))
 
     assert "widget" not in [name for name, _ in frames]
+
+
+def _course(**fields: object) -> dict[str, object]:
+    return {
+        "name": "Веб  програмирање",
+        "name_en": "Web programming",
+        "abbreviation": "ВебП",
+        "cycle": "first",
+        "curricula": [
+            {
+                "accreditation": "2018",
+                "code": "F18L3W024",
+                "semester": 5,
+                "credits": 6,
+                "available": True,
+                "prerequisites": "Алгоритми и податочни структури",
+                "programs": {"КН": "изборен"},
+            },
+            {
+                "accreditation": "2023",
+                "code": "F23L3W024",
+                "semester": 5,
+                "credits": 6,
+                "available": True,
+                "prerequisites": "Алгоритми и податочни структури",
+                "programs": {
+                    "КН": "задолжителен (сем. 5)",
+                    "СИИС": "изборен (сем. 5)",
+                    "ССП": "задолжителен",
+                },
+            },
+        ],
+        "teaching": [
+            {"staff": "Костадин Мишев", "role": "professor", "periods": 2},
+            {"staff": "Бојана Маројевиќ", "role": "assistant", "periods": 2},
+            {"staff": "Костадин Мишев", "role": "professor", "periods": 1},
+        ],
+        **fields,
+    }
+
+
+def test_course_card_uses_the_newest_accreditation() -> None:
+    widget = build_widget("get_course", {"name": "ВебП"}, _mcp(_course()))
+
+    assert widget == {
+        "type": "course",
+        "name": "Веб програмирање",
+        "nameEn": "Web programming",
+        "abbreviation": "ВебП",
+        "accreditation": "2023",
+        "code": "F23L3W024",
+        "semester": 5,
+        "credits": 6,
+        "prerequisites": "Алгоритми и податочни структури",
+        "professors": ["Костадин Мишев"],
+        "assistants": ["Бојана Маројевиќ"],
+        "mandatory": ["КН", "ССП"],
+        "elective": ["СИИС"],
+    }
+
+
+def test_course_without_curricula_or_teaching_has_no_card() -> None:
+    widget = build_widget(
+        "get_course",
+        {"name": "ВебП"},
+        _mcp(_course(curricula=[], teaching=[])),
+    )
+
+    assert widget is None
+
+
+def test_ambiguous_course_name_has_no_card() -> None:
+    payload = {
+        "name": "веб",
+        "error": "Повеќе предмети одговараат на „веб“",
+        "suggestions": ["Веб програмирање", "Веб базирани системи"],
+    }
+
+    assert build_widget("get_course", {"name": "веб"}, _mcp(payload)) is None
+
+
+def test_course_topics_card_lists_weeks_in_order() -> None:
+    topics = [
+        {"weekNumber": 2, "lectureTopic": "Сервлети", "exerciseTopic": ""},
+        {"weekNumber": 1, "lectureTopic": "Вовед", "exerciseTopic": "Spring"},
+        {"weekNumber": 3, "lectureTopic": "", "exerciseTopic": ""},
+    ]
+
+    widget = build_widget(
+        "get_course_weekly_topics",
+        {"code": "F23L3W024"},
+        _mcp(topics),
+    )
+
+    assert widget == {
+        "type": "courseTopics",
+        "code": "F23L3W024",
+        "weeks": [
+            {"week": 1, "lecture": "Вовед", "exercise": "Spring"},
+            {"week": 2, "lecture": "Сервлети"},
+        ],
+    }
+
+
+def test_course_topics_need_a_valid_code() -> None:
+    topics = [{"weekNumber": 1, "lectureTopic": "Вовед", "exerciseTopic": ""}]
+
+    assert (
+        build_widget("get_course_weekly_topics", {"code": "bad code"}, _mcp(topics))
+        is None
+    )

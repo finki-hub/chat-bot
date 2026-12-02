@@ -116,6 +116,8 @@ async def test_agent_records_each_successful_search() -> None:
     [
         (None, False),
         ({"type": "announcements", "board": "огласи", "items": []}, False),
+        ({"type": "course", "name": "Веб програмирање"}, False),
+        ({"type": "courseTopics", "code": "F23L3W024", "weeks": []}, False),
         ({"type": "rooms", "rooms": []}, True),
     ],
 )
@@ -124,7 +126,7 @@ async def test_agent_notes_a_lookup_that_answered(
     card: dict[str, object] | None,
     answered: bool,  # noqa: FBT001
 ) -> None:
-    # Announcement searches run on most answers, so their cards do not count.
+    # Announcement and course lookups also run for questions they do not answer.
     monkeypatch.setattr(agents, "build_widget", lambda *_: card)
     observation = StreamObservation(distinct_id="d", response_id="r")
 
