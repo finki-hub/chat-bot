@@ -161,7 +161,7 @@ class _Curriculum(BaseModel):
     credits: float | None = None
     available: bool = True
     prerequisites: str | None = None
-    programs: dict[str, str] = Field(default_factory=dict)
+    programs: dict[str, str | None] = Field(default_factory=dict)
 
 
 class _Teacher(BaseModel):
@@ -466,13 +466,13 @@ def _semesters(text: str) -> Widget | None:
     return {"type": "semester", "semesters": semesters} if semesters else None
 
 
-def _programs(programs: dict[str, str]) -> dict[str, object]:
+def _programs(programs: dict[str, str | None]) -> dict[str, object]:
     """Program codes by status; the status reads "задолжителен (сем. 5)"."""
     mandatory: list[str] = []
     elective: list[str] = []
     for program, status in list(programs.items())[:_MAX_PROGRAMS]:
         code = _clean(program, 10)
-        if code is None:
+        if code is None or status is None:
             continue
         if status.startswith("задолжителен"):
             mandatory.append(code)
@@ -509,12 +509,8 @@ def _course(text: str) -> Widget | None:
     current = curricula[0] if curricula else None
     code = current.code if current else None
     semester = current.semester if current else None
-    return {
-        "type": "course",
-        "name": " ".join(course.name.split()),
+    details = {
         **_present(
-            nameEn=_clean(course.name_en, 160),
-            abbreviation=_clean(course.abbreviation, 20),
             accreditation=_clean(current.accreditation, 10) if current else None,
             code=code if code and _COURSE_CODE.match(code) else None,
             semester=semester if semester and 1 <= semester <= 10 else None,
@@ -524,6 +520,18 @@ def _course(text: str) -> Widget | None:
             assistants=_teachers(course.teaching, "assistant"),
         ),
         **(_programs(current.programs) if current else {}),
+    }
+    # Without curricula or teaching the card would repeat only the name.
+    if not details:
+        return None
+    return {
+        "type": "course",
+        "name": " ".join(course.name.split()),
+        **_present(
+            nameEn=_clean(course.name_en, 160),
+            abbreviation=_clean(course.abbreviation, 20),
+        ),
+        **details,
     }
 
 

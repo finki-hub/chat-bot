@@ -561,19 +561,14 @@ def test_course_card_uses_the_newest_accreditation() -> None:
     }
 
 
-def test_course_card_without_curricula_keeps_the_name() -> None:
+def test_course_without_curricula_or_teaching_has_no_card() -> None:
     widget = build_widget(
         "get_course",
         {"name": "ВебП"},
         _mcp(_course(curricula=[], teaching=[])),
     )
 
-    assert widget == {
-        "type": "course",
-        "name": "Веб програмирање",
-        "nameEn": "Web programming",
-        "abbreviation": "ВебП",
-    }
+    assert widget is None
 
 
 def test_ambiguous_course_name_has_no_card() -> None:

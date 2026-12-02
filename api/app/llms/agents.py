@@ -35,6 +35,7 @@ _STATUS_LABEL = "🔍 Пребарувам…"
 _NO_ANSWER_MSG = "Не успеав да составам одговор. Обидете се повторно."
 _INTERRUPTED_MSG = "Одговорот не може да се доврши поради грешка."
 _ERROR_MSG = "Се случи грешка при обработката на барањето. Обидете се повторно."
+_BROAD_LOOKUP_WIDGETS = frozenset({"announcements", "course", "courseTopics"})
 
 
 def _sse(event: str, payload: dict[str, object]) -> str:
@@ -162,7 +163,7 @@ class StreamObservation:
     context_chars: int = 0
     search_hit: bool = False
     searches: list[SearchAttempt] = field(default_factory=list)
-    # A lookup returned a room, person, timetable, semester or course card.
+    # A lookup returned a room, person, timetable or semester card.
     tool_answered: bool = False
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
 
@@ -687,11 +688,11 @@ async def create_agent_token_generator[ResponseT](
                             else None
                         )
                         if widget is not None:
-                            # Announcement searches run on most answers, so only
-                            # the lookups that answer a question on their own count.
+                            # Announcement and course lookups also run for questions
+                            # they do not answer, so only the other cards count.
                             if (
                                 observation is not None
-                                and widget["type"] != "announcements"
+                                and widget["type"] not in _BROAD_LOOKUP_WIDGETS
                             ):
                                 observation.tool_answered = True
                             yield widget_event(event["run_id"], widget)
