@@ -65,6 +65,21 @@ describe('course widgets', () => {
     expect(selected?.topics).toHaveLength(2);
   });
 
+  it('matches an abbreviation only as written', () => {
+    const ml: ChatWidget = {
+      abbreviation: 'МУ',
+      name: 'Машинско учење',
+      type: 'course',
+    };
+
+    expect(
+      selectCourses([ml], { answer: 'Кажи му на професорот.' }),
+    ).toHaveLength(0);
+    expect(
+      selectCourses([ml], { answer: 'Кажи му: МУ носи 6 кредити.' }),
+    ).toHaveLength(1);
+  });
+
   it('falls back to the question when the answer does not name the course', () => {
     expect(
       selectCourses([course], {

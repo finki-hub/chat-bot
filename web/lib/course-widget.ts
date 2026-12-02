@@ -3,7 +3,7 @@
 
 import type { ChatWidget } from '@/lib/widgets';
 
-import { wordIndex } from '@/lib/word-match';
+import { WORD_CHAR, wordIndex } from '@/lib/word-match';
 
 export type Course = CourseWidget & { topics?: readonly CourseWeek[] };
 
@@ -157,11 +157,34 @@ export const toCourseTopics = (
   return weeks.length > 0 ? { code, type: 'courseTopics', weeks } : null;
 };
 
+// Abbreviations match only as written, since "МУ" is also the word "му".
+const exactIndex = (passage: string, needle: string | undefined): number => {
+  if (needle === undefined) {
+    return -1;
+  }
+
+  for (
+    let index = passage.indexOf(needle);
+    index !== -1;
+    index = passage.indexOf(needle, index + 1)
+  ) {
+    const before = passage.charAt(index - 1);
+    const after = passage.charAt(index + needle.length);
+
+    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) {
+      return index;
+    }
+  }
+
+  return -1;
+};
+
 const courseIndex = (passage: string, course: CourseWidget): number => {
-  const found = [course.name, course.abbreviation, course.code]
-    .filter((needle) => needle !== undefined)
-    .map((needle) => wordIndex(passage, needle))
-    .filter((index) => index !== -1);
+  const found = [
+    wordIndex(passage, course.name),
+    exactIndex(passage, course.abbreviation),
+    exactIndex(passage, course.code),
+  ].filter((index) => index !== -1);
 
   return found.length > 0 ? Math.min(...found) : -1;
 };
