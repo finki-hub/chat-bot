@@ -47,7 +47,8 @@ def test_invalid_or_spoofed_revision_is_omitted(analytics, revision):
         },
     )
     assert analytics._state.client.capture.call_args.kwargs["properties"] == {
-        "service": "chat-bot-gpu-api"
+        "service": "chat-bot-gpu-api",
+        "$process_person_profile": False,
     }
 
 
@@ -87,6 +88,7 @@ def test_inference_trace_is_preserved_and_failures_are_nonblocking(analytics):
     call = client.capture_ai.call_args.kwargs
     assert call["event"] == "$ai_embedding"
     assert call["properties"]["$ai_trace_id"] == "opaque-response"
+    assert call["properties"]["$process_person_profile"] is False
     client.capture.side_effect = RuntimeError("offline")
     analytics.capture_exception(RuntimeError("private"))
     analytics.shutdown_analytics()
@@ -110,3 +112,13 @@ def test_request_tracking_uses_templates_and_bounds_unknown_routes(analytics):
     assert client.capture.call_args.kwargs["properties"]["route"] == "unmatched"
     assert "private@example.test" not in repr(client.capture.call_args_list)
     assert "sk-secret" not in repr(client.capture.call_args_list)
+
+
+def test_inference_without_trace_emits_nothing(analytics):
+    request = Request(
+        {"type": "http", "method": "POST", "path": "/embed", "headers": []}
+    )
+    analytics.capture_chat_inference(request, stage="embed", ms=20, props={})
+    client = analytics._state.client
+    client.capture.assert_not_called()
+    client.capture_ai.assert_not_called()

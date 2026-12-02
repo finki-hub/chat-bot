@@ -84,6 +84,8 @@ def capture(
                 },
                 "service": _SERVICE,
                 **_state.revisions,
+                # Server events are never person-processed; distinct ids only stitch.
+                "$process_person_profile": False,
             },
         )
     except Exception:
@@ -144,19 +146,14 @@ def capture_chat_inference(
     With a chat trace id (``X-Response-Id``) the stage is emitted as a native
     ``$ai_embedding`` / ``$ai_span`` sharing that ``$ai_trace_id`` so it nests under the
     chat's trace in PostHog; only size/latency metadata is sent, never content
-    (residency). Calls without a trace id (e.g. document fills) fall back to a plain
-    metadata event.
+    (residency). Calls without a trace id (e.g. document fills) emit nothing; the
+    request is still counted by ``request_completed``.
     """
-    device = "cuda" if torch.cuda.is_available() else "cpu"
     trace_id = safe_response_id(request.headers.get("X-Response-Id"))
-
     if trace_id is None:
-        capture(
-            "gpu-api",
-            "chat_inference",
-            {"stage": stage, "ms": ms, "device": device, **props},
-        )
         return
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
 
     distinct_id = safe_distinct_id(request.headers.get("X-Distinct-Id")) or trace_id
     latency_s = round(ms / 1000.0, 4)

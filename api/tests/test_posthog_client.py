@@ -27,6 +27,16 @@ def test_ai_events_use_ai_lane(client):
     assert client.capture.call_args.kwargs["event"] == "chat_feedback"
 
 
+@pytest.mark.parametrize(
+    "event", ["$ai_generation", "chat_request", "request_completed"]
+)
+def test_every_event_is_personless_even_if_caller_sets_the_flag(client, event):
+    posthog_client.capture("d", event, {"$process_person_profile": True})
+    send = client.capture_ai if event.startswith("$ai_") else client.capture
+    assert send.call_args.kwargs["properties"]["$process_person_profile"] is False
+    assert send.call_args.kwargs["distinct_id"] == "d"
+
+
 def test_exception_payload_is_metadata_only(client):
     sentinel = "sk-secret person@example.test private prompt answer https://host/path?key=secret"
     request = Request(
@@ -109,7 +119,10 @@ def test_invalid_revisions_and_caller_spoofs_are_omitted(client, revision):
             "corpus_revision": "d" * 40,
         },
     )
-    assert client.capture.call_args.kwargs["properties"] == {"service": "chat-bot-api"}
+    assert client.capture.call_args.kwargs["properties"] == {
+        "service": "chat-bot-api",
+        "$process_person_profile": False,
+    }
 
 
 def test_trusted_revisions_override_caller_and_do_not_claim_faq_snapshot(client):
@@ -129,6 +142,7 @@ def test_trusted_revisions_override_caller_and_do_not_claim_faq_snapshot(client)
         "service": "chat-bot-api",
         "app_revision": "a" * 40,
         "document_corpus_revision": "b" * 40,
+        "$process_person_profile": False,
     }
 
 

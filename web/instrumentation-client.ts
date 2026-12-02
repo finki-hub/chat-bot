@@ -84,6 +84,7 @@ if (
     capture_pageleave: false,
     capture_pageview: false,
     disable_session_recording: true,
+    persistence: 'localStorage',
     person_profiles: 'identified_only',
   });
   /* eslint-enable camelcase -- end of PostHog snake_case options. */

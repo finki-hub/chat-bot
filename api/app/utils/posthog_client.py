@@ -99,6 +99,8 @@ def capture(
                 },
                 "service": _SERVICE,
                 **_state.revisions,
+                # Server events are never person-processed; distinct ids only stitch.
+                "$process_person_profile": False,
             },
         )
     except Exception:

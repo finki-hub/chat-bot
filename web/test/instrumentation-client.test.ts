@@ -53,6 +53,7 @@ describe('client instrumentation', () => {
       capture_pageleave: false,
       capture_pageview: false,
       disable_session_recording: true,
+      persistence: 'localStorage',
     });
 
     const beforeSend = config?.before_send;
