@@ -86,6 +86,9 @@ export type UiStreamPart =
       type: 'message-metadata';
     };
 
+// The answer's id goes to the browser in the start chunk, not in the metadata.
+export type UiStreamStart = UiStreamMeta & { messageId?: string };
+
 export type UiStreamWriter = {
   write: (part: UiStreamPart) => void;
 };
@@ -268,15 +271,14 @@ const drain = async (
 export const translateToUiStream = async (
   events: AsyncIterable<ParsedEvent>,
   writer: UiStreamWriter,
-  meta: UiStreamMeta,
+  meta: UiStreamStart,
   idGen: () => string = () => crypto.randomUUID(),
 ): Promise<void> => {
   /* eslint-enable @typescript-eslint/max-params -- re-enable once past the declaration */
+  const { messageId = meta.replacementMessageId, ...metadata } = meta;
   writer.write({
-    ...(meta.replacementMessageId !== undefined && {
-      messageId: meta.replacementMessageId,
-    }),
-    messageMetadata: meta,
+    ...(messageId !== undefined && { messageId }),
+    messageMetadata: metadata,
     type: 'start',
   });
 

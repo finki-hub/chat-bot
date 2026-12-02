@@ -198,6 +198,8 @@ type UpdateConversationInput = {
 type UpsertAssistantMessageInput = {
   readonly content: string;
   readonly conversationId: string;
+  // The id the browser already shows the answer under, so it can regenerate it.
+  readonly messageId: string;
   readonly metadata: ChatStateMetadata;
   readonly parts: readonly ChatStateJsonValue[];
   readonly responseId: string;
@@ -443,6 +445,7 @@ export const createChatStateClient = (): ChatStateClient => ({
   upsertAssistantMessage: async ({
     content,
     conversationId,
+    messageId,
     metadata,
     parts,
     responseId,
@@ -455,7 +458,7 @@ export const createChatStateClient = (): ChatStateClient => ({
         body: JSON.stringify({
           active_stream_id: streamId,
           content,
-          id: crypto.randomUUID(),
+          id: messageId,
           metadata,
           parts,
           user_id: userId,
