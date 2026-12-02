@@ -6,6 +6,7 @@ import {
   applyFeedback,
   reconcileHydratedMessages,
   replaceFinishedMessage,
+  restoreRegeneratedOriginal,
 } from '@/lib/conversation-message-state';
 
 const assistantMessage = (
@@ -41,6 +42,38 @@ describe('replaceFinishedMessage', () => {
       { text: 'new complete', type: 'text' },
     ]);
     expect(next.at(1)?.metadata?.responseId).toBe('resp-1');
+  });
+});
+
+describe('restoreRegeneratedOriginal', () => {
+  const question: MyUIMessage = {
+    id: 'u1',
+    parts: [{ text: 'Прашање', type: 'text' }],
+    role: 'user',
+  };
+  const original = assistantMessage('a1', 'resp-1', 'old answer');
+
+  it('replaces a blank stopped answer with the original', () => {
+    const blank: MyUIMessage = { id: 'a1', parts: [], role: 'assistant' };
+
+    expect(
+      restoreRegeneratedOriginal(original)([question, blank]),
+    ).toStrictEqual([question, original]);
+  });
+
+  it('puts the original back when the stop came before any answer', () => {
+    expect(restoreRegeneratedOriginal(original)([question])).toStrictEqual([
+      question,
+      original,
+    ]);
+  });
+
+  it('keeps the messages when the original is already shown', () => {
+    const messages = [question, original];
+
+    expect(restoreRegeneratedOriginal(original)(messages)).toStrictEqual(
+      messages,
+    );
   });
 });
 

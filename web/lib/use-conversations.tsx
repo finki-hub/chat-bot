@@ -44,6 +44,7 @@ export const useConversations = (
     messages,
     modelRef,
     regenerate,
+    regeneratedOriginalRef,
     regeneratingMessageId,
     regeneratingMessageIdRef,
     retryHydration,
@@ -120,6 +121,8 @@ export const useConversations = (
         return;
       }
       regeneratingMessageIdRef.current = options.messageId;
+      regeneratedOriginalRef.current =
+        messages.find((message) => message.id === options.messageId) ?? null;
       setRegeneratingMessageId(options.messageId);
       void regenerate(options);
       setActiveError(undefined);
@@ -127,7 +130,9 @@ export const useConversations = (
     },
     [
       disabled,
+      messages,
       regenerate,
+      regeneratedOriginalRef,
       regeneratingMessageIdRef,
       setActiveError,
       setActiveStatus,

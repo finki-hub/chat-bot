@@ -1,6 +1,8 @@
 import type { FeedbackSelection, MyUIMessage } from '@/lib/api-types';
 import type { ActiveConversationStream } from '@/lib/conversation-types';
 
+import { hasText } from '@/lib/message-parts';
+
 type FinishedReplacement = {
   readonly pruneAfterReplacement: boolean;
   readonly replacement: MyUIMessage;
@@ -81,6 +83,22 @@ export const replaceFinishedMessage =
 
       return message.id === streamMessageId ? [] : [message];
     });
+  };
+
+// The stored answer is kept until a regeneration finishes, so stopping one
+// before any text puts the old answer back instead of leaving the question bare.
+export const restoreRegeneratedOriginal =
+  (original: MyUIMessage) =>
+  (messages: MyUIMessage[]): MyUIMessage[] => {
+    const last = messages.at(-1);
+    const kept =
+      last?.role === 'assistant' && !hasText(last)
+        ? messages.slice(0, -1)
+        : messages;
+
+    return kept.some((message) => message.id === original.id)
+      ? kept
+      : [...kept, original];
   };
 
 export const previewRegeneration = (

@@ -136,6 +136,64 @@ const ThreadEmptyState = ({
     </div>
   );
 
+const isBlank = (message: MyUIMessage): boolean =>
+  !hasText(message) && !hasReasoning(message) && !hasToolCalls(message);
+
+// A stopped or failed request can leave the last question without an answer,
+// also after a reload, since an answer with no text is not stored.
+const isUnanswered = (lastMessage: MyUIMessage | undefined): boolean =>
+  lastMessage?.role === 'user' ||
+  (lastMessage?.role === 'assistant' &&
+    lastMessage.metadata?.error === undefined &&
+    !hasText(lastMessage));
+
+const lastAnswerState = ({
+  activeError,
+  activeStatus,
+  hydrating,
+  lastMessage,
+  streaming,
+}: {
+  activeError: ErrorNotice | undefined;
+  activeStatus: StatusPart | undefined;
+  hydrating: boolean;
+  lastMessage: MyUIMessage | undefined;
+  streaming: boolean;
+}) => {
+  // The SDK can report ready while a status still shows work in progress.
+  const unanswered =
+    !streaming &&
+    !hydrating &&
+    !activeError &&
+    activeStatus === undefined &&
+    isUnanswered(lastMessage);
+
+  return {
+    // The last answer has nothing to show yet, or was stopped before it had any.
+    hideBlankLastAnswer:
+      (streaming && activeStatus === undefined) || unanswered,
+    unanswered,
+  };
+};
+
+const UnansweredNotice = ({ onRetry }: { onRetry?: () => void }) => (
+  <output
+    className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm"
+    data-testid="unanswered-notice"
+  >
+    <p className="text-muted-foreground">{t('thread.unanswered')}</p>
+    {onRetry ? (
+      <button
+        className="self-start rounded-md border border-border px-3 py-1 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={onRetry}
+        type="button"
+      >
+        {t('error.retry')}
+      </button>
+    ) : null}
+  </output>
+);
+
 export const Thread = ({
   activeError,
   activeStatus,
@@ -167,10 +225,14 @@ export const Thread = ({
   const awaitingReply =
     streaming &&
     (lastMessage?.role !== 'assistant' ||
-      (activeStatus === undefined &&
-        !hasText(lastMessage) &&
-        !hasReasoning(lastMessage) &&
-        !hasToolCalls(lastMessage)));
+      (activeStatus === undefined && isBlank(lastMessage)));
+  const { hideBlankLastAnswer, unanswered } = lastAnswerState({
+    activeError,
+    activeStatus,
+    hydrating,
+    lastMessage,
+    streaming,
+  });
 
   useEffect(() => {
     if (jumpToMessageId === undefined) {
@@ -262,13 +324,10 @@ export const Thread = ({
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
             {messages.map((m, index) => {
               if (
-                activeStatus === undefined &&
-                streaming &&
+                hideBlankLastAnswer &&
                 m.role === 'assistant' &&
                 m.id === lastAssistantId &&
-                !hasText(m) &&
-                !hasReasoning(m) &&
-                !hasToolCalls(m)
+                isBlank(m)
               ) {
                 return null;
               }
@@ -343,6 +402,7 @@ export const Thread = ({
                 </MessageContent>
               </Message>
             ) : null}
+            {unanswered ? <UnansweredNotice onRetry={onRetry} /> : null}
           </div>
         )}
         {activeError && lastAssistantId === undefined && messages.length > 0 ? (
