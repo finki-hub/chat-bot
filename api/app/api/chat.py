@@ -210,6 +210,10 @@ def _used_web_search(tool_names: set[str]) -> bool:
     )
 
 
+# A user stopping the stream (client_disconnect) is not a generation error.
+_AI_ERROR_OUTCOMES = frozenset({"provider_error", "empty_answer"})
+
+
 def _redacted(text: str) -> str:
     return f"[redacted, {len(text)} chars]"
 
@@ -293,7 +297,7 @@ def _capture_chat_response(
         }
     )
 
-    if outcome == "provider_error":
+    if outcome in _AI_ERROR_OUTCOMES:
         # Category only; never the provider message.
         props["$ai_is_error"] = True
         props["$ai_error"] = outcome
