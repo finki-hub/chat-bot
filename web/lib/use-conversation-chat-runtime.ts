@@ -95,7 +95,11 @@ export const useConversationChatRuntime = ({
   const activeErrorRef = useRef<ErrorNotice | undefined>(undefined);
   const regeneratingMessageIdRef = useRef<null | string>(null);
   // The answer being regenerated, put back if the user stops before new text.
-  const regeneratedOriginalRef = useRef<MyUIMessage | null>(null);
+  // A stop can settle after a switch, so it is restored only in its own conversation.
+  const regeneratedOriginalRef = useRef<null | {
+    readonly conversationId: null | string;
+    readonly message: MyUIMessage;
+  }>(null);
   const [regeneratingMessageId, setRegeneratingMessageId] = useState<
     null | string
   >(null);
@@ -184,8 +188,12 @@ export const useConversationChatRuntime = ({
         activeErrorRef.current = undefined;
         const original = regeneratedOriginalRef.current;
         regeneratedOriginalRef.current = null;
-        if (isAbort && original !== null && !hasText(message)) {
-          setMessages(restoreRegeneratedOriginal(original));
+        if (
+          isAbort &&
+          original?.conversationId === convoIdRef.current &&
+          !hasText(message)
+        ) {
+          setMessages(restoreRegeneratedOriginal(original.message));
         }
         if (isAbort || isError) {
           regeneratingMessageIdRef.current = null;

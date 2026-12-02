@@ -121,14 +121,20 @@ export const useConversations = (
         return;
       }
       regeneratingMessageIdRef.current = options.messageId;
+      const original = messages.find(
+        (message) => message.id === options.messageId,
+      );
       regeneratedOriginalRef.current =
-        messages.find((message) => message.id === options.messageId) ?? null;
+        original === undefined
+          ? null
+          : { conversationId: convoIdRef.current, message: original };
       setRegeneratingMessageId(options.messageId);
       void regenerate(options);
       setActiveError(undefined);
       setActiveStatus(undefined);
     },
     [
+      convoIdRef,
       disabled,
       messages,
       regenerate,
