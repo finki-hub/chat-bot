@@ -2,6 +2,14 @@
 // before sending, and they are checked again here because stored conversations
 // and shared links replay whatever metadata was saved.
 
+import {
+  type CourseTopicsWidget,
+  type CourseWidget,
+  toCourse,
+  toCourseTopics,
+} from '@/lib/course-widget';
+import { WORD_CHAR, wordIndex } from '@/lib/word-match';
+
 export const ANNOUNCEMENT_BOARDS = [
   'огласи',
   'настани',
@@ -37,6 +45,8 @@ export const WEEKDAYS = [
 export type ChatWidget =
   | AnnouncementsWidget
   | ConsultationsWidget
+  | CourseTopicsWidget
+  | CourseWidget
   | RoomsWidget
   | SemesterWidget
   | StaffWidget
@@ -491,6 +501,10 @@ export const parseWidget = (value: unknown): ChatWidget | null => {
       return toAnnouncements(value);
     case 'consultations':
       return toConsultations(value);
+    case 'course':
+      return toCourse(value);
+    case 'courseTopics':
+      return toCourseTopics(value);
     case 'rooms':
       return toRooms(value);
     case 'semester':
@@ -527,8 +541,6 @@ const byMention = <T>(
 export type BoardAnnouncement = AnnouncementItem & { board: AnnouncementBoard };
 
 const MAX_SHOWN = 4;
-
-const WORD_CHAR = /[\p{Letter}\p{Number}]/u;
 
 // The first place the answer contains the needle as a whole token, so `?p=2177`
 // is not found inside `?p=21779`.
@@ -608,31 +620,6 @@ export const timetableWidgets = (
     seen.add(key);
     return true;
   });
-};
-
-// The first place the answer contains the needle as a whole word, ignoring case,
-// so room "203" is not found inside "1203".
-const wordIndex = (answer: string, needle: string): number => {
-  const haystack = answer.toLocaleLowerCase('mk');
-  const word = needle.toLocaleLowerCase('mk');
-
-  for (
-    let index = haystack.indexOf(word);
-    index !== -1;
-    index = haystack.indexOf(word, index + 1)
-  ) {
-    const before = haystack.charAt(index - 1);
-    const after = haystack.charAt(index + word.length);
-
-    if (
-      (index === 0 || !WORD_CHAR.test(before)) &&
-      (after === '' || !WORD_CHAR.test(after))
-    ) {
-      return index;
-    }
-  }
-
-  return -1;
 };
 
 export type Person = {

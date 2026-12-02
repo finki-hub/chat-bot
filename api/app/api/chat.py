@@ -629,7 +629,7 @@ def _schedule_retrieval_gap(
     observation: StreamObservation,
     outcome: str,
 ) -> None:
-    # Rooms, staff, timetables and semester dates come from their own lookups, so a
+    # Rooms, staff, timetables, semester dates and courses come from their own lookups, so a
     # weak knowledge base search on those questions is not a missing topic.
     reason = retrieval_gap_reason(observation.searches)
     if reason is None or observation.tool_answered:

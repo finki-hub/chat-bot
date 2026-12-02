@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { CourseCard } from '@/components/chat/course-card';
 import {
   PersonCard,
   RoomCards,
@@ -27,6 +28,7 @@ import {
   kindLabel,
   timetableCalendar,
 } from '@/lib/calendar';
+import { selectCourses } from '@/lib/course-widget';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
 import { useNow } from '@/lib/use-today';
@@ -399,8 +401,10 @@ export const ChatWidgets = ({
       : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
   const semesters = today === null ? [] : selectSemesters(checked, answer);
+  const courses = selectCourses(checked, { answer, question });
 
   if (
+    courses.length === 0 &&
     announcements.length === 0 &&
     timetables.length === 0 &&
     people.length === 0 &&
@@ -415,6 +419,12 @@ export const ChatWidgets = ({
       className="mt-1 flex flex-col gap-3"
       data-testid="chat-widgets"
     >
+      {courses.map((course) => (
+        <CourseCard
+          course={course}
+          key={course.name}
+        />
+      ))}
       {people.map((person) => (
         <PersonCard
           key={person.name}

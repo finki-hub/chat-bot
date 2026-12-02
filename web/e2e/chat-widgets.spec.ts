@@ -176,6 +176,45 @@ const PERSON_WIDGETS = [
   },
 ] satisfies ChatWidget[];
 
+const COURSE_ANSWER =
+  '„Веб програмирање“ носи 6 ЕКТС-кредити и е во 5. семестар.';
+
+const COURSE_WIDGETS = [
+  {
+    abbreviation: 'ВебП',
+    accreditation: '2023',
+    assistants: ['Бојана Маројевиќ', 'Дарко Сасански', 'Елена Атанасоска'],
+    code: 'F23L3W024',
+    credits: 6,
+    elective: ['СИИС', 'ИМБ', 'КИ', 'ИЕ', 'SEIS'],
+    mandatory: ['КН', 'ПИТ', 'ССП'],
+    name: 'Веб програмирање',
+    nameEn: 'Web programming',
+    prerequisites:
+      'Алгоритми и податочни структури или Примена на алгоритми и податочни структури',
+    professors: ['Костадин Мишев', 'Ристе Стојанов', 'Сашо Граматиков'],
+    semester: 5,
+    type: 'course',
+  },
+  {
+    code: 'F23L3W024',
+    type: 'courseTopics',
+    weeks: [
+      { lecture: 'Вовед и запознавање со Spring рамката', week: 1 },
+      {
+        exercise: 'Имплементација на ЈЕЕ сервлети и филтри',
+        lecture: 'ЈЕЕ Сервлети и Филтри',
+        week: 2,
+      },
+      {
+        exercise: 'Имплементација на Spring MVC контролери',
+        lecture: 'Spring MVC',
+        week: 3,
+      },
+    ],
+  },
+] satisfies ChatWidget[];
+
 const chunks = (
   answer = ANSWER,
   widgets: ChatWidget[] = WIDGETS,
@@ -371,6 +410,41 @@ test.describe('chat widgets', () => {
       const download = await downloadEvent;
 
       expect(download.suggestedFilename()).toBe('konsultacii-finki.ics');
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('shows the course the answer talks about with its weekly topics', async ({
+    page,
+  }) => {
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(COURSE_ANSWER, COURSE_WIDGETS),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url, 'Веб програмирање');
+      const course = page.getByTestId('widget-course');
+
+      await expect(course).toContainText('F23L3W024');
+      await expect(course).toContainText('5 (зимски)');
+      await expect(course).toContainText('6 ЕКТС');
+      await expect(course).toContainText('Костадин Мишев');
+      await course.getByRole('button', { name: 'Теми по недели (3)' }).click();
+      await expect(course).toContainText('Spring MVC');
+      await shootWidgets(page, 'course-desktop');
+
+      await page.setViewportSize({ height: 900, width: 390 });
+      await page.getByRole('button', { name: 'Промени тема' }).click();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shootWidgets(page, 'course-mobile-dark');
     } finally {
       await server.close();
     }

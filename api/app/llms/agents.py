@@ -162,7 +162,7 @@ class StreamObservation:
     context_chars: int = 0
     search_hit: bool = False
     searches: list[SearchAttempt] = field(default_factory=list)
-    # A lookup returned a room, person, timetable or semester card.
+    # A lookup returned a room, person, timetable, semester or course card.
     tool_answered: bool = False
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
 

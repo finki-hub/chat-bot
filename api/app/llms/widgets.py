@@ -32,6 +32,11 @@ _DATE_SHAPE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DMY = re.compile(r"^(\d{2})-(\d{2})-(\d{4})$")
 _EMAIL = re.compile(r"^[a-z0-9._-]+@finki\.ukim\.mk$")
 _SEMESTER_KINDS: Final = frozenset({"WINTER", "SUMMER"})
+# Course codes look like "F23L3W024".
+_COURSE_CODE = re.compile(r"^[A-Z0-9]{4,16}$")
+_MAX_PROGRAMS: Final = 16
+_MAX_TEACHERS: Final = 8
+_MAX_WEEKS: Final = 16
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # The timetable label ends with its period, e.g. "(10/10/2026 - 15/1/2027)".
 _PERIOD = re.compile(
@@ -149,7 +154,39 @@ class _Calendar(BaseModel):
     )
 
 
+class _Curriculum(BaseModel):
+    accreditation: str = ""
+    code: str | None = None
+    semester: int | None = None
+    credits: float | None = None
+    available: bool = True
+    prerequisites: str | None = None
+    programs: dict[str, str] = Field(default_factory=dict)
+
+
+class _Teacher(BaseModel):
+    staff: str
+    role: str | None = None
+
+
+class _Course(BaseModel):
+    name: str = Field(min_length=1)
+    name_en: str | None = None
+    abbreviation: str | None = None
+    # An ambiguous name returns suggestions and an error instead of a course.
+    error: str | None = None
+    curricula: list[_Curriculum] = Field(default_factory=list)
+    teaching: list[_Teacher] = Field(default_factory=list)
+
+
+class _WeeklyTopic(BaseModel):
+    week: int = Field(alias="weekNumber", ge=1, le=20)
+    lecture: str | None = Field(default=None, alias="lectureTopic")
+    exercise: str | None = Field(default=None, alias="exerciseTopic")
+
+
 _CONSULTATION_LIST: Final = TypeAdapter(list[_Consultation])
+_WEEKLY_TOPICS: Final = TypeAdapter(list[_WeeklyTopic])
 _STAFF_DETAILS_LIST: Final = TypeAdapter(list[_StaffDetails])
 
 
@@ -429,6 +466,87 @@ def _semesters(text: str) -> Widget | None:
     return {"type": "semester", "semesters": semesters} if semesters else None
 
 
+def _programs(programs: dict[str, str]) -> dict[str, object]:
+    """Program codes by status; the status reads "задолжителен (сем. 5)"."""
+    mandatory: list[str] = []
+    elective: list[str] = []
+    for program, status in list(programs.items())[:_MAX_PROGRAMS]:
+        code = _clean(program, 10)
+        if code is None:
+            continue
+        if status.startswith("задолжителен"):
+            mandatory.append(code)
+        elif status.startswith("изборен"):
+            elective.append(code)
+    return _present(mandatory=mandatory or None, elective=elective or None)
+
+
+def _teachers(teaching: list[_Teacher], role: str) -> list[str] | None:
+    names = {
+        name: None
+        for teacher in teaching
+        if teacher.role == role and (name := _clean(teacher.staff, 120))
+    }
+    return list(names)[:_MAX_TEACHERS] or None
+
+
+def _credits(value: float | None) -> int | float | None:
+    if value is None or not 0 < value <= 60:
+        return None
+    return int(value) if value.is_integer() else value
+
+
+def _course(text: str) -> Widget | None:
+    course = _Course.model_validate_json(text)
+    if course.error is not None:
+        return None
+    # The newest accreditation the course is still offered in.
+    curricula = sorted(
+        course.curricula,
+        key=lambda item: (item.available, item.accreditation),
+        reverse=True,
+    )
+    current = curricula[0] if curricula else None
+    code = current.code if current else None
+    semester = current.semester if current else None
+    return {
+        "type": "course",
+        "name": " ".join(course.name.split()),
+        **_present(
+            nameEn=_clean(course.name_en, 160),
+            abbreviation=_clean(course.abbreviation, 20),
+            accreditation=_clean(current.accreditation, 10) if current else None,
+            code=code if code and _COURSE_CODE.match(code) else None,
+            semester=semester if semester and 1 <= semester <= 10 else None,
+            credits=_credits(current.credits) if current else None,
+            prerequisites=_clean(current.prerequisites, 300) if current else None,
+            professors=_teachers(course.teaching, "professor"),
+            assistants=_teachers(course.teaching, "assistant"),
+        ),
+        **(_programs(current.programs) if current else {}),
+    }
+
+
+def _course_topics(text: str, tool_input: object) -> Widget | None:
+    code = tool_input.get("code") if isinstance(tool_input, dict) else None
+    if not isinstance(code, str) or not _COURSE_CODE.match(code):
+        return None
+    weeks = {
+        topic.week: _present(
+            week=topic.week,
+            lecture=_clean(topic.lecture, 200),
+            exercise=_clean(topic.exercise, 200),
+        )
+        for topic in _WEEKLY_TOPICS.validate_json(text)
+    }
+    shown = [
+        week
+        for _, week in sorted(weeks.items())
+        if "lecture" in week or "exercise" in week
+    ][:_MAX_WEEKS]
+    return {"type": "courseTopics", "code": code, "weeks": shown} if shown else None
+
+
 def build_widget(name: str, tool_input: object, output: object) -> Widget | None:
     """The card for a successful tool result, or None for tools without one."""
     if name not in _WIDGET_TOOLS:
@@ -449,6 +567,10 @@ def build_widget(name: str, tool_input: object, output: object) -> Widget | None
                 return _rooms(text)
             case "get_academic_calendar":
                 return _semesters(text)
+            case "get_course":
+                return _course(text)
+            case "get_course_weekly_topics":
+                return _course_topics(text, tool_input)
             case _:
                 return _announcements(
                     text,
@@ -470,5 +592,7 @@ _WIDGET_TOOLS: Final = frozenset(
         "search_staff_details_by_name",
         "get_room_data",
         "get_academic_calendar",
+        "get_course",
+        "get_course_weekly_topics",
     },
 )
