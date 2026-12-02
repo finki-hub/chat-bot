@@ -10,8 +10,10 @@ import { fireAndForget } from '@/lib/async';
 import {
   finalizeMessage,
   replaceFinishedMessage,
+  restoreRegeneratedOriginal,
 } from '@/lib/conversation-message-state';
 import { t } from '@/lib/i18n';
+import { hasText } from '@/lib/message-parts';
 import { isSponsoredModel } from '@/lib/model-catalog';
 import { buildChatTransport } from '@/lib/transport';
 import { useConversationHydration } from '@/lib/use-conversation-hydration';
@@ -92,6 +94,12 @@ export const useConversationChatRuntime = ({
   const firstTokenAtRef = useRef<null | number>(null);
   const activeErrorRef = useRef<ErrorNotice | undefined>(undefined);
   const regeneratingMessageIdRef = useRef<null | string>(null);
+  // The answer being regenerated, put back if the user stops before new text.
+  // A stop can settle after a switch, so it is restored only in its own conversation.
+  const regeneratedOriginalRef = useRef<null | {
+    readonly conversationId: null | string;
+    readonly message: MyUIMessage;
+  }>(null);
   const [regeneratingMessageId, setRegeneratingMessageId] = useState<
     null | string
   >(null);
@@ -178,6 +186,15 @@ export const useConversationChatRuntime = ({
           null;
         const error = activeErrorRef.current;
         activeErrorRef.current = undefined;
+        const original = regeneratedOriginalRef.current;
+        regeneratedOriginalRef.current = null;
+        if (
+          isAbort &&
+          original?.conversationId === convoIdRef.current &&
+          !hasText(message)
+        ) {
+          setMessages(restoreRegeneratedOriginal(original.message));
+        }
         if (isAbort || isError) {
           regeneratingMessageIdRef.current = null;
           setRegeneratingMessageId(null);
@@ -265,6 +282,7 @@ export const useConversationChatRuntime = ({
     messages,
     modelRef,
     regenerate: regenerateCurrentMessage,
+    regeneratedOriginalRef,
     regeneratingMessageId,
     regeneratingMessageIdRef,
     retryHydration,
