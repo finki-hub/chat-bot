@@ -49,6 +49,7 @@ const SSE_CONTENT_TYPE = 'text/event-stream';
 const USER_ID_FIELD = 'user_id';
 
 type AssistantPersistence = {
+  readonly assistantMessageId: string;
   readonly chatState: ChatStateClient;
   readonly conversationId: string;
   readonly meta: UiStreamMeta;
@@ -186,6 +187,7 @@ const isStalePersistenceError = (error: unknown): boolean =>
   error instanceof ChatStateRequestError && error.status === 404;
 
 const persistAssistantMessage = async ({
+  assistantMessageId,
   chatState,
   conversationId,
   meta,
@@ -205,6 +207,7 @@ const persistAssistantMessage = async ({
       await chatState.upsertAssistantMessage({
         content,
         conversationId,
+        messageId: assistantMessageId,
         metadata,
         parts,
         responseId: streamId,
@@ -415,14 +418,22 @@ export const POST = async (req: Request): Promise<Response> => {
       }),
       responseId: streamId,
     };
+    // Chosen here so the browser and the stored answer share one id; otherwise
+    // regenerating an answer before reloading the page cannot find it.
+    const assistantMessageId =
+      regenerationReplacement?.messageId ?? crypto.randomUUID();
 
     const stream = createUIMessageStream<MyUIMessage>({
       execute: async ({ writer }) => {
-        await translateToUiStream(parseProtocolV2(upstreamBody), writer, meta);
+        await translateToUiStream(parseProtocolV2(upstreamBody), writer, {
+          ...meta,
+          messageId: assistantMessageId,
+        });
       },
       onEnd: async ({ responseMessage }) => {
         try {
           await persistAssistantMessage({
+            assistantMessageId,
             chatState,
             conversationId,
             meta,

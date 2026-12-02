@@ -16,6 +16,8 @@ import {
 } from './api-chat-route-support';
 
 const SSE_CONTENT_TYPE = 'text/event-stream';
+const UUID_RE = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
+const ANY_UUID: unknown = expect.stringMatching(UUID_RE);
 
 const okStreamResponse = (...frames: string[]): Response =>
   new Response(sseBody(...frames), {
@@ -357,7 +359,17 @@ describe('POST /api/chat', () => {
     );
 
     const res = await (await importPost())(chatRequest({ text: 'Hi' }));
-    await res.text();
+    // The browser gets the answer's id in the start chunk; the stored answer must
+    // use the same one, or regenerating it before a reload fails.
+    const body = await res.text();
+    const start = body
+      .split('\n')
+      .filter((line) => line.startsWith('data: {'))
+      .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>)
+      .find((chunk) => chunk['type'] === 'start');
+    const answerId = start?.['messageId'];
+
+    expect(answerId).toMatch(UUID_RE);
 
     await vi.waitFor(() => {
       expect(
@@ -365,6 +377,7 @@ describe('POST /api/chat', () => {
       ).toHaveBeenCalledExactlyOnceWith({
         content: 'Здраво!',
         conversationId: CONVERSATION_ID,
+        messageId: answerId,
         metadata: {
           diagnostics: {
             candidateCount: null,
@@ -633,6 +646,7 @@ describe('POST /api/chat', () => {
       ).toHaveBeenCalledExactlyOnceWith({
         content: 'legacy',
         conversationId: CONVERSATION_ID,
+        messageId: ANY_UUID,
         metadata: {
           inferenceModel: MODEL,
           responseId: RESPONSE_ID,

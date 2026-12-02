@@ -209,6 +209,7 @@ describe('createChatStateClient', () => {
     await createChatStateClient().upsertAssistantMessage({
       content: 'Answer',
       conversationId: 'conv-parts',
+      messageId: 'answer-id',
       metadata: { responseId: 'response-parts' },
       parts: [
         { state: 'done', text: 'Reasoning', type: 'reasoning' },
@@ -224,6 +225,7 @@ describe('createChatStateClient', () => {
     const body = JSON.parse(init.body as string) as Record<string, unknown>;
 
     expect(body['active_stream_id']).toBe('stream-parts');
+    expect(body['id']).toBe('answer-id');
     expect(body).toMatchObject({
       parts: [
         { state: 'done', text: 'Reasoning', type: 'reasoning' },
