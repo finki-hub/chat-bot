@@ -82,9 +82,15 @@ def test_chat_stream_emits_cost_diagnostics_when_pricing_is_known(monkeypatch):
     assert meta["cost"]["output_usd"] == pytest.approx(0.01)
     assert meta["cost"]["total_usd"] == pytest.approx(0.012)
     assert props["$ai_total_cost_usd"] == pytest.approx(0.012)
-    assert props["$ai_input"] == {"count": 1, "roles": ["user"]}
+    assert props["$ai_input"] == [{"role": "user", "content": "[redacted, 8 chars]"}]
     assert props["$session_id"] == "session-1"
-    assert props["$ai_output_choices"] == [{"role": "assistant", "content_length": 6}]
+    assert props["$ai_is_error"] is False
+    assert "$ai_error" not in props
+    assert "Прашање" not in repr(props)
+    assert "answer" not in repr(props["$ai_output_choices"])
+    assert props["$ai_output_choices"] == [
+        {"role": "assistant", "content": "[redacted, 6 chars]"}
+    ]
 
 
 def test_chat_stream_records_bare_data_token_frames(monkeypatch):
@@ -95,7 +101,9 @@ def test_chat_stream_records_bare_data_token_frames(monkeypatch):
     )
 
     assert chunks[0] == "data: self-hosted answer\n\n"
-    assert props["$ai_output_choices"] == [{"role": "assistant", "content_length": 18}]
+    assert props["$ai_output_choices"] == [
+        {"role": "assistant", "content": "[redacted, 18 chars]"}
+    ]
 
 
 def test_chat_stream_records_fragmented_bare_data_token_frames(monkeypatch):
@@ -110,7 +118,9 @@ def test_chat_stream_records_fragmented_bare_data_token_frames(monkeypatch):
         " answer\n\ndata: coalesced",
         " answer\n\nevent: status\ndata: {}\n\n",
     ]
-    assert props["$ai_output_choices"] == [{"role": "assistant", "content_length": 28}]
+    assert props["$ai_output_choices"] == [
+        {"role": "assistant", "content": "[redacted, 28 chars]"}
+    ]
 
 
 def test_chat_request_log_fields_do_not_include_message_content():

@@ -210,6 +210,10 @@ def _used_web_search(tool_names: set[str]) -> bool:
     )
 
 
+def _redacted(text: str) -> str:
+    return f"[redacted, {len(text)} chars]"
+
+
 def _capture_chat_response(
     *,
     distinct_id: str,
@@ -233,12 +237,13 @@ def _capture_chat_response(
         "$ai_trace_id": str(response_id),
         "$ai_model": model_id(model),
         "$ai_provider": observation.provider or None,
-        "$ai_input": {
-            "count": len(payload.messages),
-            "roles": [turn.role for turn in payload.messages],
-        },
+        # PostHog's LLM analytics shape, with the text itself never sent.
+        "$ai_input": [
+            {"role": turn.role, "content": _redacted(turn.content)}
+            for turn in payload.messages
+        ],
         "$ai_output_choices": [
-            {"role": "assistant", "content_length": len(answer_text)},
+            {"role": "assistant", "content": _redacted(answer_text)},
         ],
         "provider": observation.provider or None,
         "is_self_hosted": is_self_hosted(model),
@@ -287,6 +292,13 @@ def _capture_chat_response(
             if 0.0 <= score <= 1.0
         }
     )
+
+    if outcome == "provider_error":
+        # Category only; never the provider message.
+        props["$ai_is_error"] = True
+        props["$ai_error"] = outcome
+    else:
+        props["$ai_is_error"] = False
 
     if observation.finish_reason:
         props["finish_reason"] = observation.finish_reason
