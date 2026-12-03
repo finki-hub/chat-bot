@@ -159,7 +159,7 @@ def test_request_tracking_uses_templates_and_bounds_unknown_routes(analytics):
 
     @app.get("/items/{item_id}")
     def item(item_id: str):
-        return {}
+        return JSONResponse({}, status_code=400)
 
     http = TestClient(app)
     client = analytics._state.client
@@ -198,11 +198,12 @@ def _traced_app(analytics, status_code):
         ({"X-Response-Id": "opaque-response"}, 200, False),
         ({"X-Response-Id": "opaque-response"}, 503, True),
         ({"X-Response-Id": "opaque-response"}, 422, True),
-        ({"X-Response-Id": "not a safe id"}, 200, True),
-        ({}, 200, True),
+        ({"X-Response-Id": "not a safe id"}, 200, False),
+        ({}, 200, False),
+        ({}, 500, True),
     ],
 )
-def test_request_completed_skips_successful_traced_calls(
+def test_request_completed_only_reports_failed_calls(
     analytics, headers, status_code, emitted
 ):
     http = _traced_app(analytics, status_code)

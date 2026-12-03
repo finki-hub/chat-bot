@@ -219,8 +219,7 @@ def capture_chat_inference(
     With a chat trace id (``X-Response-Id``) the stage is emitted as a native
     ``$ai_embedding`` / ``$ai_span`` sharing that ``$ai_trace_id`` so it nests under the
     chat's trace in PostHog; only size/latency metadata is sent, never content
-    (residency). Calls without a trace id (e.g. document fills) emit nothing here and
-    are counted by ``request_completed`` instead.
+    (residency). Calls without a trace id (e.g. document fills) emit nothing here.
     """
     trace_id = safe_response_id(request.headers.get("X-Response-Id"))
     if trace_id is None:
@@ -286,7 +285,7 @@ def _request_outcome(status_code: int) -> str:
 
 
 class _RequestTrackingMiddleware:
-    """Emit one ``request_completed`` PostHog event per HTTP request (metadata only).
+    """Emit a ``request_completed`` PostHog event per failed HTTP request (metadata only).
 
     A pure ASGI middleware, not BaseHTTPMiddleware, so it never buffers a streaming body:
     it only reads the status off ``http.response.start`` and times the whole request. The
@@ -318,9 +317,10 @@ class _RequestTrackingMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            trace_id = safe_response_id(Headers(scope=scope).get("x-response-id"))
-            # A successful chat-traced call is already timed by its $ai_* event.
-            if trace_id is None or status_code >= 400:
+            # Successful calls are noise (inference stages are timed by their $ai_*
+            # events); only failures are reported.
+            if status_code >= 400:
+                trace_id = safe_response_id(Headers(scope=scope).get("x-response-id"))
                 route = scope.get("route")
                 template = getattr(route, "path", None) or "unmatched"
                 capture(
