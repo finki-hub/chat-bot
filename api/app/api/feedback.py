@@ -125,6 +125,8 @@ async def submit_feedback(
         "chat_feedback",
         {
             "response_id": str(feedback.response_id),
+            # Attaches the feedback to the answer's trace in LLM analytics.
+            "$ai_trace_id": str(feedback.response_id),
             "$process_person_profile": False,
             "client": feedback.client,
             "feedback_type": feedback.feedback_type,

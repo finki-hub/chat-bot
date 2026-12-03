@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import create_autospec
+from unittest.mock import MagicMock, create_autospec
 from uuid import uuid4
 
 import pytest
@@ -49,24 +49,75 @@ def test_exception_payload_is_metadata_only(client):
         }
     )
 
+    # Code compiled under the app root stands in for an app frame.
+    app_code: dict[str, Any] = {"sentinel": sentinel}
+    exec(  # noqa: S102
+        compile(
+            "def handler():\n    raise RuntimeError(sentinel)\n",
+            str(posthog_client._APP_ROOT / "app/api/fake.py"),
+            "exec",
+        ),
+        app_code,
+    )
+
     def fail():
         raise ValueError(sentinel)
 
     try:
         fail()
     except ValueError as cause:
-        exception = RuntimeError(sentinel)
-        exception.__cause__ = cause
-        posthog_client.capture_request_exception(request, exception)
+        try:
+            app_code["handler"]()
+        except RuntimeError as exception:
+            exception.__cause__ = cause
+            posthog_client.capture_request_exception(request, exception)
     client.capture_exception.assert_not_called()
     call = client.capture.call_args.kwargs
     assert call["event"] == "$exception"
-    assert call["properties"]["$exception_list"] == [
-        {"type": "RuntimeError", "value": "Redacted"}
+    (exception_entry,) = call["properties"]["$exception_list"]
+    assert exception_entry["type"] == "RuntimeError"
+    assert exception_entry["value"] == "Redacted"
+    stacktrace = exception_entry["stacktrace"]
+    assert stacktrace["type"] == "raw"
+    assert stacktrace["frames"] == [
+        {
+            "platform": "python",
+            "filename": "test_posthog_client.py",
+            "function": "test_exception_payload_is_metadata_only",
+            "lineno": stacktrace["frames"][0]["lineno"],
+            "in_app": False,
+        },
+        {
+            "platform": "python",
+            "filename": "app/api/fake.py",
+            "function": "handler",
+            "lineno": 2,
+            "in_app": True,
+        },
     ]
+    assert call["properties"]["$exception_fingerprint"] == (
+        "RuntimeError:/chat/{id}:handler"
+    )
     assert call["properties"]["path"] == "/chat/{id}"
     assert sentinel not in repr(call)
-    assert "stacktrace" not in repr(call)
+    assert str(posthog_client._APP_ROOT) not in repr(call)
+
+
+class ProviderTimeoutError(Exception):
+    pass
+
+
+def test_exception_type_is_qualified_and_untraced_errors_still_group(client):
+    posthog_client.capture_exception(ProviderTimeoutError("private"))
+    properties = client.capture.call_args.kwargs["properties"]
+    exception_type = f"{__name__}.ProviderTimeoutError"
+    assert properties["$exception_list"] == [
+        {"type": exception_type, "value": "Redacted"}
+    ]
+    assert properties["$exception_fingerprint"] == (
+        f"{exception_type}:unmatched:unknown"
+    )
+    assert "private" not in repr(properties)
 
 
 def test_unmatched_exception_route_never_uses_raw_path(client):
@@ -150,8 +201,19 @@ def test_capture_failures_do_not_interrupt_requests_and_shutdown_flushes(client)
     client.capture.side_effect = RuntimeError("offline")
     posthog_client.capture_exception(RuntimeError("private"))
     posthog_client.shutdown_posthog()
-    client.flush.assert_called_once()
+    client.flush.assert_called_once_with(timeout_seconds=2)
     client.shutdown.assert_called_once()
+
+
+def test_client_uploads_are_bounded(monkeypatch):
+    sdk = MagicMock()
+    monkeypatch.setattr(posthog_client, "Posthog", sdk)
+    monkeypatch.setattr(posthog_client._state, "client", None)
+    posthog_client.init_posthog(Settings(POSTHOG_KEY="test-key"))
+    kwargs = sdk.call_args.kwargs
+    assert kwargs["timeout"] == 3
+    assert kwargs["capture_ai_timeout"] == 3
+    assert kwargs["max_retries"] == 1
 
 
 def test_pre_stream_event_is_request_scoped_and_inherits_only_trusted_revisions(client):
@@ -183,6 +245,28 @@ def test_pre_stream_event_is_request_scoped_and_inherits_only_trusted_revisions(
             "document_corpus_revision": "b" * 40,
         },
     }
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("anon-browser-id", "anon-browser-id"),
+        ("person@example.test", None),
+        (None, None),
+    ],
+)
+def test_pre_stream_event_uses_safe_request_distinct_id(client, raw, expected):
+    response_id = uuid4()
+    posthog_client.capture_chat_pre_stream_outcome(
+        response_id,
+        phase="credentials",
+        outcome="denied",
+        reason="credential_required",
+        distinct_id=raw,
+    )
+    assert client.capture.call_args.kwargs["distinct_id"] == (
+        expected or str(response_id)
+    )
 
 
 @pytest.mark.parametrize("field", ["response_id", "phase", "outcome", "reason"])

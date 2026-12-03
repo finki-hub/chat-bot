@@ -134,6 +134,16 @@ async def test_preparation_exception_is_joined_once_without_private_content(
 
 
 @pytest.mark.anyio
+async def test_preparation_outcome_uses_safe_request_distinct_id(prepared):
+    prepared.request.headers["X-Distinct-Id"] = "anon-browser-id"
+    prepared.mocks["agent_setup"].side_effect = RuntimeError(SENTINEL)
+    await _consume(prepared)
+    (event,) = _events(prepared, "chat_pre_stream_outcome")
+    assert event["distinct_id"] == "anon-browser-id"
+    assert event["properties"]["response_id"] == str(prepared.response_id)
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("phase", ["credentials", "admission", "agent_setup"])
 async def test_cancellation_is_reraised_with_phase_and_releases_only_admitted_lease(
     prepared, phase

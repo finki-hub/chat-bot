@@ -166,6 +166,8 @@ class StreamObservation:
     # A lookup returned a room, person, timetable or semester card.
     tool_answered: bool = False
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
+    # The provider's HTTP status when the generation failed with one.
+    error_status_code: int | None = None
 
 
 def _error_status_code(exc: BaseException) -> int | None:
@@ -740,6 +742,8 @@ async def create_agent_token_generator[ResponseT](
     # ruff: ignore[BLE001] -- the async stream boundary must emit a safe error for every provider failure
     except Exception as exc:
         status_code = _error_status_code(exc)
+        if observation is not None:
+            observation.error_status_code = status_code
         logger.log(
             logging.ERROR,
             "Agent streaming failed error_type=%s status_code=%s",

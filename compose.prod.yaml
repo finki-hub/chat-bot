@@ -161,7 +161,7 @@ services:
     networks:
       - finki_stack
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     restart: unless-stopped
     volumes:
       - ./hf_cache:/huggingface_cache
