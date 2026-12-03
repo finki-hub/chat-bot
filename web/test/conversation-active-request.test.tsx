@@ -136,7 +136,7 @@ describe('current request stop linkage with the installed AI SDK', () => {
     const { request, result } = setup();
     // Allow the initial no-active-stream reconnect to settle.
     await act(async () => {});
-    await act(async () => result.current.stop());
+    await act(async () => result.current.stop('user'));
 
     expect(capture.mock.calls[0]?.[1]).not.toHaveProperty('response_id');
     expect(
@@ -187,7 +187,7 @@ describe('current request stop linkage with the installed AI SDK', () => {
           kind === 'submit'
             ? result.current.runtime.sendMessageRef.current(user)
             : result.current.runtime.regenerate({ messageId: previous.id });
-        await result.current.stop();
+        await result.current.stop('user');
         await pending;
       });
 
@@ -218,12 +218,13 @@ describe('current request stop linkage with the installed AI SDK', () => {
       await waitFor(() => {
         expect(request).toHaveBeenCalledWith('/api/chat', expect.anything());
       });
-      await act(async () => result.current.stop());
+      await act(async () => result.current.stop('user'));
       await act(async () => pending);
 
       /* eslint-disable camelcase -- PostHog event fields. */
       expect(capture).toHaveBeenCalledWith('chat_stopped', {
         inference_model: MODEL,
+        trigger: 'user',
       });
       /* eslint-enable camelcase -- PostHog event fields. */
       expect(request).toHaveBeenCalledWith('/api/chat/conversation/stop', {
@@ -255,13 +256,14 @@ describe('current request stop linkage with the installed AI SDK', () => {
         CURRENT_RESPONSE_ID,
       );
     });
-    await act(async () => result.current.stop());
+    await act(async () => result.current.stop('user'));
     await act(async () => pending);
 
     /* eslint-disable camelcase -- PostHog event fields. */
     expect(capture).toHaveBeenCalledWith('chat_stopped', {
       inference_model: MODEL,
       response_id: CURRENT_RESPONSE_ID,
+      trigger: 'user',
     });
     /* eslint-enable camelcase -- PostHog event fields. */
     expect(request).toHaveBeenCalledWith(
@@ -292,7 +294,7 @@ describe('current request stop linkage with the installed AI SDK', () => {
       close();
       await pending;
     });
-    await act(async () => result.current.stop());
+    await act(async () => result.current.stop('user'));
 
     expect(capture.mock.calls[0]?.[1]).not.toHaveProperty('response_id');
     expect(

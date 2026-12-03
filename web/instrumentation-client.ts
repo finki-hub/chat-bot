@@ -1,11 +1,14 @@
 import { posthog } from 'posthog-js';
+// Bundles the web vitals observers, so they work without PostHog loading
+// external scripts.
+import 'posthog-js/dist/web-vitals';
 
 import { getAnonUserId } from '@/lib/user';
 
 const SHARED_CONVERSATION_PATH_PREFIX = '/share/';
 
-// Explicit interaction metadata only, including SDK transport/session identifiers.
-const EVENT_PROPERTIES = new Set([
+// SDK transport/session identifiers and properties registered on every event.
+const COMMON_PROPERTIES = [
   '$browser',
   '$browser_version',
   '$device_id',
@@ -24,13 +27,35 @@ const EVENT_PROPERTIES = new Set([
   '$viewport_height',
   '$viewport_width',
   '$window_id',
+  'app_revision',
   'distinct_id',
-  'inference_model',
-  'message_index',
-  'response_id',
   'service',
   'token',
-]);
+];
+
+// The only events sent, each with the explicit metadata its capture call sets.
+// Everything else the SDK adds (full URLs, referrers, campaign values,
+// persisted initial-person properties, web vitals attribution) is dropped.
+/* eslint-disable camelcase -- PostHog event names are snake_case. */
+const EVENT_PROPERTIES = new Map(
+  Object.entries({
+    $web_vitals: ['CLS', 'FCP', 'INP', 'LCP'].map(
+      (metric) => `$web_vitals_${metric}_value`,
+    ),
+    answer_copied: ['inference_model', 'response_id'],
+    chat_regenerated: ['inference_model', 'message_index', 'response_id'],
+    chat_stopped: ['inference_model', 'response_id', 'trigger'],
+    citation_clicked: ['citation_ref', 'source_count'],
+    conversation_exported: ['message_count'],
+    follow_up_clicked: ['position', 'response_id', 'suggestion_count'],
+    question_edited: ['message_count', 'message_index'],
+    sources_opened: ['response_id', 'source_count'],
+  }).map(([event, properties]) => [
+    event,
+    new Set([...COMMON_PROPERTIES, ...properties]),
+  ]),
+);
+/* eslint-enable camelcase -- end of PostHog event names. */
 
 const isSharedConversationUrl = (value: string): boolean =>
   new URL(value, location.origin).pathname.startsWith(
@@ -38,6 +63,7 @@ const isSharedConversationUrl = (value: string): boolean =>
   );
 
 const key = process.env['NEXT_PUBLIC_POSTHOG_KEY'];
+const appRevision = process.env['APP_REVISION'];
 
 if (
   key !== undefined &&
@@ -52,11 +78,18 @@ if (
   }
 
   /* eslint-disable camelcase -- PostHog SDK option names are snake_case. */
+  // Every feature is set explicitly, so project settings cannot turn on
+  // anything beyond the events below and web vitals.
   posthog.init(key, {
+    advanced_disable_flags: true,
     api_host:
       process.env['NEXT_PUBLIC_POSTHOG_HOST'] ?? 'https://eu.i.posthog.com',
     autocapture: false,
     before_send: (event) => {
+      const allowed = EVENT_PROPERTIES.get(event.event);
+      if (allowed === undefined) {
+        return null;
+      }
       const currentUrl: unknown = event.properties['$current_url'];
       const pathname: unknown = event.properties['$pathname'];
       if (
@@ -66,27 +99,47 @@ if (
         (typeof pathname === 'string' &&
           pathname.startsWith(SHARED_CONVERSATION_PATH_PREFIX))
       ) {
-        posthog.stopSessionRecording();
         return null;
       }
-      // Custom events also inherit full URLs, referrers, campaign values and
-      // persisted initial-person properties from the SDK. Do not forward them.
-      event.properties = Object.fromEntries(
-        Object.entries(event.properties).filter(([name]) =>
-          EVENT_PROPERTIES.has(name),
+      event.properties = {
+        ...Object.fromEntries(
+          Object.entries(event.properties).filter(([name]) =>
+            allowed.has(name),
+          ),
         ),
-      );
+        // Stops PostHog from resolving the IP to a city, postal code and
+        // coordinates.
+        $geoip_disable: true,
+      };
       return event;
     },
     bootstrap:
       distinctId === undefined ? undefined : { distinctID: distinctId },
+    capture_dead_clicks: false,
     capture_exceptions: false,
+    capture_heatmaps: false,
     capture_pageleave: false,
     capture_pageview: false,
+    // Web vitals feed the Core Web Vitals dashboard; network timing is replay only.
+    capture_performance: {
+      network_timing: false,
+      web_vitals: true,
+      web_vitals_attribution: false,
+    },
+    disable_conversations: true,
+    disable_external_dependency_loading: true,
+    disable_product_tours: true,
     disable_session_recording: true,
+    disable_surveys: true,
+    logs: { captureConsoleLogs: false },
     persistence: 'localStorage',
-    person_profiles: 'identified_only',
+    person_profiles: 'never',
+    rageclick: false,
+  });
+  posthog.register({
+    service: 'chat-bot-web',
+    ...(appRevision !== undefined &&
+      appRevision.length > 0 && { app_revision: appRevision }),
   });
   /* eslint-enable camelcase -- end of PostHog snake_case options. */
-  posthog.register({ service: 'chat-bot-web' });
 }

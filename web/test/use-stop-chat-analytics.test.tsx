@@ -59,12 +59,13 @@ describe('stop analytics linkage', () => {
           stop,
         }),
       );
-      await act(async () => result.current());
+      await act(async () => result.current('user'));
 
       /* eslint-disable camelcase -- PostHog event property names. */
       expect(mocks.capture).toHaveBeenCalledWith('chat_stopped', {
         inference_model: 'catalog-model',
         ...(responseId === 'opaque-response' && { response_id: responseId }),
+        trigger: 'user',
       });
       /* eslint-enable camelcase -- PostHog event property names. */
       expect(stop).toHaveBeenCalledOnce();

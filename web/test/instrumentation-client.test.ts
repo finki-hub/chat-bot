@@ -8,11 +8,14 @@ type InitPostHog = (key: string, config: Partial<PostHogConfig>) => void;
 const posthog = vi.hoisted(() => ({
   init: vi.fn<InitPostHog>(),
   register: vi.fn<(properties: Readonly<Record<string, string>>) => void>(),
-  stopSessionRecording: vi.fn<() => void>(),
 }));
 
 vi.mock('posthog-js', () => ({ posthog }));
 vi.mock('@/lib/user', () => ({ getAnonUserId: () => 'anonymous-user' }));
+
+const ANONYMOUS_ID = 'anonymous-user';
+const MODEL = 'catalog-model';
+const RESPONSE_ID = 'opaque-response';
 
 const importInstrumentation = async (): Promise<void> => {
   await import('@/instrumentation-client');
@@ -24,7 +27,6 @@ describe('client instrumentation', () => {
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_KEY', 'test-key');
     posthog.init.mockClear();
     posthog.register.mockClear();
-    posthog.stopSessionRecording.mockClear();
     history.replaceState({}, '', '/');
   });
 
@@ -48,12 +50,27 @@ describe('client instrumentation', () => {
 
     /* eslint-disable camelcase -- PostHog SDK field names. */
     expect(config).toMatchObject({
+      advanced_disable_flags: true,
       autocapture: false,
+      capture_dead_clicks: false,
       capture_exceptions: false,
+      capture_heatmaps: false,
       capture_pageleave: false,
       capture_pageview: false,
+      capture_performance: {
+        network_timing: false,
+        web_vitals: true,
+        web_vitals_attribution: false,
+      },
+      disable_conversations: true,
+      disable_external_dependency_loading: true,
+      disable_product_tours: true,
       disable_session_recording: true,
+      disable_surveys: true,
+      logs: { captureConsoleLogs: false },
       persistence: 'localStorage',
+      person_profiles: 'never',
+      rageclick: false,
     });
 
     const beforeSend = config?.before_send;
@@ -70,9 +87,9 @@ describe('client instrumentation', () => {
           $pathname: '/private',
           $referrer: sentinel,
           $set_once: { $initial_current_url: sentinel },
-          distinct_id: 'anonymous-user',
-          inference_model: 'catalog-model',
-          response_id: 'opaque-response',
+          distinct_id: ANONYMOUS_ID,
+          inference_model: MODEL,
+          response_id: RESPONSE_ID,
           utm_source: sentinel,
         },
         uuid: 'event-id',
@@ -80,9 +97,10 @@ describe('client instrumentation', () => {
 
       expect(result?.event).toBe(name);
       expect(result?.properties).toStrictEqual({
-        distinct_id: 'anonymous-user',
-        inference_model: 'catalog-model',
-        response_id: 'opaque-response',
+        $geoip_disable: true,
+        distinct_id: ANONYMOUS_ID,
+        inference_model: MODEL,
+        response_id: RESPONSE_ID,
       });
       expect(JSON.stringify(result)).not.toContain(sentinel);
     }
@@ -94,7 +112,100 @@ describe('client instrumentation', () => {
     ).toBeNull();
   });
 
-  it('drops shared-route events and stops session recording', async () => {
+  it('keeps the properties each captured event sends and drops the rest', async () => {
+    await importInstrumentation();
+    const beforeSend = posthog.init.mock.calls[0]?.[1].before_send;
+    if (typeof beforeSend !== 'function') {
+      throw new TypeError('Missing before_send');
+    }
+    /* eslint-disable camelcase -- PostHog event property names are snake_case. */
+    const common = {
+      $session_id: 'session',
+      app_revision: 'a'.repeat(40),
+      distinct_id: ANONYMOUS_ID,
+      service: 'chat-bot-web',
+    };
+    const events: Readonly<Record<string, Readonly<Record<string, unknown>>>> =
+      {
+        $web_vitals: {
+          $web_vitals_CLS_value: 0.1,
+          $web_vitals_FCP_value: 900,
+          $web_vitals_INP_value: 120,
+          $web_vitals_LCP_value: 1_500,
+        },
+        answer_copied: {
+          inference_model: MODEL,
+          response_id: RESPONSE_ID,
+        },
+        chat_regenerated: {
+          inference_model: MODEL,
+          message_index: 3,
+          response_id: RESPONSE_ID,
+        },
+        chat_stopped: {
+          inference_model: MODEL,
+          response_id: RESPONSE_ID,
+          trigger: 'user',
+        },
+        citation_clicked: { citation_ref: 2, source_count: 4 },
+        conversation_exported: { message_count: 6 },
+        follow_up_clicked: {
+          position: 1,
+          response_id: RESPONSE_ID,
+          suggestion_count: 3,
+        },
+        question_edited: { message_count: 6, message_index: 2 },
+        sources_opened: { response_id: RESPONSE_ID, source_count: 4 },
+      };
+
+    for (const [name, properties] of Object.entries(events)) {
+      const result = beforeSend({
+        event: name,
+        properties: {
+          ...common,
+          $current_url: 'https://host/private',
+          $ip: '192.0.2.1',
+          $web_vitals_LCP_event: { attribution: { target: 'div.private' } },
+          // Another event's property is dropped unless this event sends it.
+          message_count: 9,
+          unknown_key: 'dropped',
+          ...properties,
+        },
+        uuid: 'event-id',
+      });
+
+      expect(result?.properties).toStrictEqual({
+        ...common,
+        ...properties,
+        $geoip_disable: true,
+      });
+    }
+
+    for (const name of ['$pageview', '$autocapture', '$exception', 'other']) {
+      expect(
+        beforeSend({
+          event: name,
+          properties: { distinct_id: ANONYMOUS_ID },
+          uuid: 'event-id',
+        }),
+      ).toBeNull();
+    }
+    /* eslint-enable camelcase -- end of PostHog snake_case properties. */
+  });
+
+  it('registers the build revision when one is available', async () => {
+    vi.stubEnv('APP_REVISION', 'b'.repeat(40));
+
+    await importInstrumentation();
+
+    expect(posthog.register).toHaveBeenCalledWith({
+      // eslint-disable-next-line camelcase -- PostHog event property name.
+      app_revision: 'b'.repeat(40),
+      service: 'chat-bot-web',
+    });
+  });
+
+  it('drops shared-route events', async () => {
     await importInstrumentation();
     const config = posthog.init.mock.calls[0]?.[1];
     const beforeSend = config?.before_send;
@@ -103,7 +214,7 @@ describe('client instrumentation', () => {
     }
     /* eslint-disable camelcase -- PostHog event property names are snake_case. */
     const event: CaptureResult = {
-      event: '$pageview',
+      event: 'chat_stopped',
       properties: {
         $current_url: 'http://localhost:3000/share/secret-token',
       },
@@ -114,7 +225,6 @@ describe('client instrumentation', () => {
     const result = beforeSend(event);
 
     expect(result).toBeNull();
-    expect(posthog.stopSessionRecording).toHaveBeenCalledOnce();
   });
 
   it('filters enrichment through the installed SDK capture pipeline', async () => {
@@ -142,13 +252,14 @@ describe('client instrumentation', () => {
     sdk.register({ private_content: sentinel, service: 'chat-bot-web' });
     const event = sdk.capture(
       'chat_stopped',
-      { inference_model: 'catalog-model', response_id: 'opaque-response' },
+      { inference_model: MODEL, response_id: RESPONSE_ID },
       { send_instantly: true },
     );
 
     expect(event?.properties).toMatchObject({
-      inference_model: 'catalog-model',
-      response_id: 'opaque-response',
+      $geoip_disable: true,
+      inference_model: MODEL,
+      response_id: RESPONSE_ID,
       service: 'chat-bot-web',
     });
     expect(JSON.stringify(event)).not.toContain(sentinel);

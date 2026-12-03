@@ -205,7 +205,7 @@ export const useConversations = (
     onRetryConversationList: refreshConversations,
     onSelect: handleSelect,
     onStop: () => {
-      fireAndForget(handleStop());
+      fireAndForget(handleStop('user'));
     },
     renderActions,
     retry,

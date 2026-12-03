@@ -21,13 +21,6 @@ vi.mock('next-auth/react', () => ({
   useSession: vi.fn<() => SessionContextValue>(),
 }));
 
-vi.mock('posthog-js', () => ({ posthog: {} }));
-vi.mock('posthog-js/react', () => ({
-  PostHogProvider: ({ children }: { readonly children: ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-
 const useSessionMock = vi.mocked(useSession);
 
 const updateSession = vi.fn<() => Promise<null | Session>>();
