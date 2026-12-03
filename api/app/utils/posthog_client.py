@@ -335,6 +335,8 @@ _SKIP_PATHS: frozenset[str] = frozenset(
     {"/docs", "/redoc", "/openapi.json", "/favicon.ico"},
 )
 _SKIP_PREFIXES: tuple[str, ...] = ("/health",)
+# Route templates whose successful requests are not reported (failures always are).
+_QUIET_ROUTE_PREFIXES: tuple[str, ...] = ("/chat/state/",)
 
 
 def _request_outcome(status_code: int) -> str:
@@ -346,7 +348,9 @@ def _request_outcome(status_code: int) -> str:
 
 
 class _RequestTrackingMiddleware:
-    """Emit one ``request_completed`` PostHog event per HTTP request (metadata only).
+    """Emit a ``request_completed`` PostHog event per HTTP request (metadata only).
+
+    Successful (status < 400) requests to the quiet route prefixes are not reported.
 
     A pure ASGI middleware, not BaseHTTPMiddleware, so it never buffers the SSE chat body:
     it only reads the status off ``http.response.start`` and times the whole request. The
@@ -378,17 +382,21 @@ class _RequestTrackingMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            capture(
-                safe_distinct_id(Headers(scope=scope).get("x-distinct-id"), "api"),
-                "request_completed",
-                {
-                    "route": _request_path_template(scope),
-                    "method": scope.get("method", ""),
-                    "status_code": status_code,
-                    "duration_ms": round((time.perf_counter() - start) * 1000, 1),
-                    "outcome": _request_outcome(status_code),
-                },
-            )
+            template = _request_path_template(scope)
+            # Successful internal conversation-state calls are noise (the web app
+            # hits them on every page load); failures are always reported.
+            if status_code >= 400 or not template.startswith(_QUIET_ROUTE_PREFIXES):
+                capture(
+                    safe_distinct_id(Headers(scope=scope).get("x-distinct-id"), "api"),
+                    "request_completed",
+                    {
+                        "route": template,
+                        "method": scope.get("method", ""),
+                        "status_code": status_code,
+                        "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+                        "outcome": _request_outcome(status_code),
+                    },
+                )
 
 
 def register_request_middleware(app: FastAPI) -> None:

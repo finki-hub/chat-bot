@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from posthog import Posthog
 
@@ -148,6 +149,63 @@ def test_request_tracking_uses_templates_and_bounds_unknown_routes(client):
     assert client.capture.call_args.kwargs["properties"]["route"] == "unmatched"
     assert "private@example.test" not in repr(client.capture.call_args_list)
     assert "sk-secret" not in repr(client.capture.call_args_list)
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status_code", "emitted"),
+    [
+        ("POST", "/chat/state/users", 200, False),
+        ("GET", "/chat/state/users/abc", 200, False),
+        ("POST", "/chat/state/users", 422, True),
+        ("GET", "/chat/state/users/abc", 500, True),
+        ("POST", "/chat/other", 200, True),
+        ("GET", "/items/abc", 200, True),
+        ("GET", "/items/abc", 404, True),
+    ],
+)
+def test_successful_chat_state_requests_are_not_reported(
+    client, method, path, status_code, emitted
+):
+    app = FastAPI()
+    posthog_client.register_request_middleware(app)
+
+    @app.api_route("/chat/state/users", methods=["POST"])
+    @app.api_route("/chat/state/users/{user_id}", methods=["GET"])
+    @app.api_route("/chat/other", methods=["POST"])
+    @app.api_route("/items/{item_id}", methods=["GET"])
+    def handler():
+        return JSONResponse({}, status_code=status_code)
+
+    TestClient(app).request(method, path)
+    events = [
+        call.kwargs
+        for call in client.capture.call_args_list
+        if call.kwargs["event"] == "request_completed"
+    ]
+    if not emitted:
+        assert events == []
+        return
+    (event,) = events
+    assert event["properties"]["status_code"] == status_code
+
+
+def test_chat_state_exceptions_are_reported(client):
+    app = FastAPI()
+    posthog_client.register_request_middleware(app)
+
+    @app.post("/chat/state/users")
+    def boom():
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        TestClient(app).post("/chat/state/users")
+    (event,) = [
+        call.kwargs
+        for call in client.capture.call_args_list
+        if call.kwargs["event"] == "request_completed"
+    ]
+    assert event["properties"]["outcome"] == "server_error"
+    assert event["properties"]["route"] == "/chat/state/users"
 
 
 @pytest.mark.parametrize(
