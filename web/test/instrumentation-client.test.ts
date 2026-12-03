@@ -50,27 +50,36 @@ describe('client instrumentation', () => {
 
     /* eslint-disable camelcase -- PostHog SDK field names. */
     expect(config).toMatchObject({
+      advanced_disable_feature_flags: true,
       advanced_disable_flags: true,
+      api_host: 'https://eu.i.posthog.com',
       autocapture: false,
+      bootstrap: { distinctID: ANONYMOUS_ID },
       capture_dead_clicks: false,
       capture_exceptions: false,
       capture_heatmaps: false,
       capture_pageleave: false,
-      capture_pageview: false,
+      capture_pageview: 'history_change',
       capture_performance: {
         network_timing: false,
         web_vitals: true,
         web_vitals_attribution: false,
       },
+      disable_capture_url_hashes: true,
       disable_conversations: true,
       disable_external_dependency_loading: true,
       disable_product_tours: true,
+      disable_scroll_properties: true,
       disable_session_recording: true,
       disable_surveys: true,
+      disable_web_experiments: true,
       logs: { captureConsoleLogs: false },
-      persistence: 'localStorage',
+      persistence: 'memory',
       person_profiles: 'never',
       rageclick: false,
+      respect_dnt: true,
+      save_campaign_params: false,
+      save_referrer: false,
     });
 
     const beforeSend = config?.before_send;
@@ -163,7 +172,6 @@ describe('client instrumentation', () => {
         event: name,
         properties: {
           ...common,
-          $current_url: 'https://host/private',
           $ip: '192.0.2.1',
           $web_vitals_LCP_event: { attribution: { target: 'div.private' } },
           // Another event's property is dropped unless this event sends it.
@@ -181,7 +189,7 @@ describe('client instrumentation', () => {
       });
     }
 
-    for (const name of ['$pageview', '$autocapture', '$exception', 'other']) {
+    for (const name of ['$autocapture', '$exception', 'other']) {
       expect(
         beforeSend({
           event: name,
@@ -191,6 +199,78 @@ describe('client instrumentation', () => {
       ).toBeNull();
     }
     /* eslint-enable camelcase -- end of PostHog snake_case properties. */
+  });
+
+  it('sends privacy-reduced pageviews and web vitals with the host', async () => {
+    await importInstrumentation();
+    const beforeSend = posthog.init.mock.calls[0]?.[1].before_send;
+    if (typeof beforeSend !== 'function') {
+      throw new TypeError('Missing before_send');
+    }
+    /* eslint-disable camelcase -- PostHog event property names are snake_case. */
+    for (const name of ['$pageview', '$web_vitals']) {
+      const result = beforeSend({
+        event: name,
+        properties: {
+          $current_url:
+            'https://chat.example/committee/0f8fad5b-d9cb-469f-a165-70867728950e/1234?email=person@example.test#frag',
+          $host: 'chat.example',
+          $pathname: '/committee/0f8fad5b-d9cb-469f-a165-70867728950e/1234',
+          $referrer: 'https://other.example/?q=secret',
+          $title: 'private title',
+          distinct_id: ANONYMOUS_ID,
+        },
+        uuid: 'event-id',
+      });
+
+      expect(result?.properties).toStrictEqual({
+        $current_url: 'https://chat.example/committee/:id/:id',
+        $geoip_disable: true,
+        $host: 'chat.example',
+        $pathname: '/committee/:id/:id',
+        distinct_id: ANONYMOUS_ID,
+      });
+    }
+
+    expect(
+      beforeSend({
+        event: '$pageview',
+        properties: { $current_url: 'https://chat.example/share/token' },
+        uuid: 'event-id',
+      }),
+    ).toBeNull();
+    expect(
+      beforeSend({
+        event: '$pageview',
+        properties: { $current_url: 'https://chat.example/?c=conversation-id' },
+        uuid: 'event-id',
+      })?.properties,
+    ).toStrictEqual({
+      $current_url: 'https://chat.example/',
+      $geoip_disable: true,
+    });
+    /* eslint-enable camelcase -- end of PostHog snake_case properties. */
+  });
+
+  it.each(['', ' '.repeat(3)])(
+    'falls back to the default host when it is %j',
+    async (value) => {
+      vi.stubEnv('NEXT_PUBLIC_POSTHOG_HOST', value);
+
+      await importInstrumentation();
+
+      expect(posthog.init.mock.calls[0]?.[1].api_host).toBe(
+        'https://eu.i.posthog.com',
+      );
+    },
+  );
+
+  it('uses a configured host trimmed', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_HOST', ' https://ph.example ');
+
+    await importInstrumentation();
+
+    expect(posthog.init.mock.calls[0]?.[1].api_host).toBe('https://ph.example');
   });
 
   it('registers the build revision when one is available', async () => {
@@ -245,7 +325,6 @@ describe('client instrumentation', () => {
       ...config,
       advanced_disable_flags: true,
       disable_external_dependency_loading: true,
-      persistence: 'memory',
     });
     const sentinel = 'private@example.test';
     history.replaceState({}, '', `/private?email=${sentinel}`);
@@ -264,6 +343,9 @@ describe('client instrumentation', () => {
     });
     expect(JSON.stringify(event)).not.toContain(sentinel);
     expect(event?.properties).not.toHaveProperty('$current_url');
+    // The bootstrapped anonymous id survives memory persistence.
+    expect(sdk.get_distinct_id()).toBe(ANONYMOUS_ID);
+    expect(event?.properties).toMatchObject({ distinct_id: ANONYMOUS_ID });
     expect(event?.properties).not.toHaveProperty('$set_once');
     expect(sdk.config.autocapture).toBe(false);
     expect(sdk.config.disable_session_recording).toBe(true);

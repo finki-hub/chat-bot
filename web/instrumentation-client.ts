@@ -6,6 +6,12 @@ import 'posthog-js/dist/web-vitals';
 import { getAnonUserId } from '@/lib/user';
 
 const SHARED_CONVERSATION_PATH_PREFIX = '/share/';
+const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
+const ID_PLACEHOLDER = ':id';
+// Plain route words only; conversation ids, UUIDs, share tokens, numbers and
+// anything encoded or otherwise unusual are replaced by a placeholder.
+const ROUTE_WORD_PATTERN = /^[a-z]+(?:-[a-z]+)*$/iu;
+const MAX_ROUTE_WORD_LENGTH = 20;
 
 // SDK transport/session identifiers and properties registered on every event.
 const COMMON_PROPERTIES = [
@@ -39,9 +45,15 @@ const COMMON_PROPERTIES = [
 /* eslint-disable camelcase -- PostHog event names are snake_case. */
 const EVENT_PROPERTIES = new Map(
   Object.entries({
-    $web_vitals: ['CLS', 'FCP', 'INP', 'LCP'].map(
-      (metric) => `$web_vitals_${metric}_value`,
-    ),
+    $pageview: ['$current_url', '$host', '$pathname'],
+    $web_vitals: [
+      '$current_url',
+      '$host',
+      '$pathname',
+      ...['CLS', 'FCP', 'INP', 'LCP'].map(
+        (metric) => `$web_vitals_${metric}_value`,
+      ),
+    ],
     answer_copied: ['inference_model', 'response_id'],
     chat_regenerated: ['inference_model', 'message_index', 'response_id'],
     chat_stopped: ['inference_model', 'response_id', 'trigger'],
@@ -62,8 +74,36 @@ const isSharedConversationUrl = (value: string): boolean =>
     SHARED_CONVERSATION_PATH_PREFIX,
   );
 
+const maskPathname = (pathname: string): string =>
+  pathname
+    .split('/')
+    .map((segment) =>
+      segment.length === 0 ||
+      (segment.length <= MAX_ROUTE_WORD_LENGTH &&
+        ROUTE_WORD_PATTERN.test(segment))
+        ? segment
+        : ID_PLACEHOLDER,
+    )
+    .join('/');
+
+// Origin and masked pathname only: no query, hash or identifiers.
+const reduceUrl = (value: string): string | undefined => {
+  try {
+    const url = new URL(value, location.origin);
+
+    return `${url.origin}${maskPathname(url.pathname)}`;
+  } catch {
+    return undefined;
+  }
+};
+
 const key = process.env['NEXT_PUBLIC_POSTHOG_KEY'];
 const appRevision = process.env['APP_REVISION'];
+const configuredHost = process.env['NEXT_PUBLIC_POSTHOG_HOST']?.trim();
+const apiHost =
+  configuredHost === undefined || configuredHost.length === 0
+    ? DEFAULT_POSTHOG_HOST
+    : configuredHost;
 
 if (
   key !== undefined &&
@@ -81,9 +121,9 @@ if (
   // Every feature is set explicitly, so project settings cannot turn on
   // anything beyond the events below and web vitals.
   posthog.init(key, {
+    advanced_disable_feature_flags: true,
     advanced_disable_flags: true,
-    api_host:
-      process.env['NEXT_PUBLIC_POSTHOG_HOST'] ?? 'https://eu.i.posthog.com',
+    api_host: apiHost,
     autocapture: false,
     before_send: (event) => {
       const allowed = EVENT_PROPERTIES.get(event.event);
@@ -101,12 +141,19 @@ if (
       ) {
         return null;
       }
+      const kept: Record<string, unknown> = Object.fromEntries(
+        Object.entries(event.properties).filter(([name]) => allowed.has(name)),
+      );
+      const keptUrl = kept['$current_url'];
+      const keptPathname = kept['$pathname'];
       event.properties = {
-        ...Object.fromEntries(
-          Object.entries(event.properties).filter(([name]) =>
-            allowed.has(name),
-          ),
-        ),
+        ...kept,
+        ...(typeof keptUrl === 'string' && {
+          $current_url: reduceUrl(keptUrl),
+        }),
+        ...(typeof keptPathname === 'string' && {
+          $pathname: maskPathname(keptPathname),
+        }),
         // Stops PostHog from resolving the IP to a city, postal code and
         // coordinates.
         $geoip_disable: true,
@@ -119,22 +166,32 @@ if (
     capture_exceptions: false,
     capture_heatmaps: false,
     capture_pageleave: false,
-    capture_pageview: false,
+    // Counts visits (including ones that never ask a question); the history
+    // listener covers client-side navigations of the app router.
+    capture_pageview: 'history_change',
     // Web vitals feed the Core Web Vitals dashboard; network timing is replay only.
     capture_performance: {
       network_timing: false,
       web_vitals: true,
       web_vitals_attribution: false,
     },
+    disable_capture_url_hashes: true,
     disable_conversations: true,
     disable_external_dependency_loading: true,
     disable_product_tours: true,
+    disable_scroll_properties: true,
     disable_session_recording: true,
     disable_surveys: true,
+    disable_web_experiments: true,
     logs: { captureConsoleLogs: false },
-    persistence: 'localStorage',
+    // The distinct id is bootstrapped from the app's own anonymous id on every
+    // load, so nothing needs PostHog's own storage.
+    persistence: 'memory',
     person_profiles: 'never',
     rageclick: false,
+    respect_dnt: true,
+    save_campaign_params: false,
+    save_referrer: false,
   });
   posthog.register({
     service: 'chat-bot-web',
