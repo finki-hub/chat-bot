@@ -7,7 +7,7 @@ import {
 import { flushSync } from 'react-dom';
 
 import type { ErrorNotice, MyUIMessage } from '@/lib/api-types';
-import type { StopOrder } from '@/lib/use-stop-chat';
+import type { StopOrder, StopTrigger } from '@/lib/use-stop-chat';
 
 import { fireAndForget } from '@/lib/async';
 import { t } from '@/lib/i18n';
@@ -24,7 +24,10 @@ import {
 
 type UseConversationManagementOptions = {
   readonly convoIdRef: RefObject<null | string>;
-  readonly handleStop: (order?: StopOrder) => Promise<void>;
+  readonly handleStop: (
+    trigger: StopTrigger,
+    order?: StopOrder,
+  ) => Promise<void>;
   readonly model: string;
   readonly preserveEmptyHydrationIdRef: RefObject<null | string>;
   readonly refreshConversations: () => Promise<void>;
@@ -71,7 +74,7 @@ export const useConversationManagement = ({
     if (status !== 'ready') {
       fireAndForget(
         (async () => {
-          await handleStop('local-first');
+          await handleStop('new_chat', 'local-first');
           resetActiveConversation();
         })(),
       );
@@ -149,7 +152,7 @@ export const useConversationManagement = ({
       if (status !== 'ready' && id !== convoIdRef.current) {
         fireAndForget(
           (async () => {
-            await handleStop('local-first');
+            await handleStop('select', 'local-first');
             convoIdRef.current = id;
             setActiveId(id);
           })(),
@@ -166,7 +169,7 @@ export const useConversationManagement = ({
     async (id: string) => {
       const deletingActiveConversation = convoIdRef.current === id;
       if (deletingActiveConversation && status !== 'ready') {
-        await handleStop();
+        await handleStop('delete');
       }
 
       try {
@@ -215,7 +218,7 @@ export const useConversationManagement = ({
   const handleClearAll = useCallback(async (): Promise<boolean> => {
     try {
       if (status !== 'ready') {
-        await handleStop();
+        await handleStop('clear_all');
       }
       await clearChatConversations();
       resetActiveConversation();

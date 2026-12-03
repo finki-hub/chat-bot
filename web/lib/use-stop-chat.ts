@@ -10,6 +10,11 @@ import { stopChatStream } from '@/lib/transport';
 
 export type StopOrder = 'local-first' | 'server-first';
 
+// What caused the stop: the user's stop button, or an automatic stop before
+// switching away from, deleting or clearing a streaming conversation.
+export type StopTrigger =
+  'clear_all' | 'delete' | 'new_chat' | 'select' | 'user';
+
 type UseStopChatOptions = {
   readonly activeRequest: ActiveChatRequest;
   readonly convoIdRef: RefObject<null | string>;
@@ -24,7 +29,10 @@ export const useStopChat = ({
   stop,
 }: UseStopChatOptions) =>
   useCallback(
-    (order: StopOrder = 'server-first'): Promise<void> => {
+    (
+      trigger: StopTrigger,
+      order: StopOrder = 'server-first',
+    ): Promise<void> => {
       const cid = convoIdRef.current;
       const current = activeRequest.takeSnapshot();
       const snapshot =
@@ -34,6 +42,7 @@ export const useStopChat = ({
       posthog.capture('chat_stopped', {
         inference_model: model,
         ...(responseId !== undefined && { response_id: responseId }),
+        trigger,
       });
       /* eslint-enable camelcase -- end of PostHog snake_case properties. */
       const stopServer = async (): Promise<void> => {

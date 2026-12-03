@@ -6,8 +6,6 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { SessionProvider, useSession } from 'next-auth/react';
-import { posthog } from 'posthog-js';
-import { PostHogProvider } from 'posthog-js/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -74,12 +72,10 @@ export const Providers = ({ children }: ProvidersProps) => {
 
   return (
     <SessionProvider>
-      <PostHogProvider client={posthog}>
-        <QueryClientProvider client={queryClient}>
-          <SessionScopedModelCache />
-          <TooltipProvider>{hydrated ? children : null}</TooltipProvider>
-        </QueryClientProvider>
-      </PostHogProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionScopedModelCache />
+        <TooltipProvider>{hydrated ? children : null}</TooltipProvider>
+      </QueryClientProvider>
     </SessionProvider>
   );
 };

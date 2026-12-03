@@ -39,11 +39,6 @@ describe('Providers', () => {
         status: 'unauthenticated',
       })),
     }));
-    vi.doMock('posthog-js/react', () => ({
-      PostHogProvider: ({ children }: { readonly children: ReactNode }) => (
-        <>{children}</>
-      ),
-    }));
 
     vi.doMock('@/lib/ui-store', () => ({
       useUiStore: {
