@@ -142,15 +142,18 @@ if (
         return null;
       }
       const kept: Record<string, unknown> = Object.fromEntries(
-        Object.entries(event.properties).filter(([name]) => allowed.has(name)),
+        Object.entries(event.properties).filter(
+          ([name]) => allowed.has(name) && name !== '$current_url',
+        ),
       );
-      const keptUrl = kept['$current_url'];
+      const reducedUrl =
+        allowed.has('$current_url') && typeof currentUrl === 'string'
+          ? reduceUrl(currentUrl)
+          : undefined;
       const keptPathname = kept['$pathname'];
       event.properties = {
         ...kept,
-        ...(typeof keptUrl === 'string' && {
-          $current_url: reduceUrl(keptUrl),
-        }),
+        ...(reducedUrl !== undefined && { $current_url: reducedUrl }),
         ...(typeof keptPathname === 'string' && {
           $pathname: maskPathname(keptPathname),
         }),
