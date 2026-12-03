@@ -62,11 +62,8 @@ describe('client instrumentation', () => {
 
     /* eslint-disable camelcase -- PostHog SDK field names. */
     expect(config).toMatchObject({
-      advanced_disable_feature_flags: true,
       advanced_disable_flags: true,
-      api_host: 'https://eu.i.posthog.com',
       autocapture: false,
-      bootstrap: { distinctID: ANONYMOUS_ID },
       capture_dead_clicks: false,
       capture_exceptions: false,
       capture_heatmaps: false,
@@ -77,21 +74,15 @@ describe('client instrumentation', () => {
         web_vitals: true,
         web_vitals_attribution: false,
       },
-      disable_capture_url_hashes: true,
       disable_conversations: true,
       disable_external_dependency_loading: true,
       disable_product_tours: true,
-      disable_scroll_properties: true,
       disable_session_recording: true,
       disable_surveys: true,
-      disable_web_experiments: true,
       logs: { captureConsoleLogs: false },
       persistence: 'memory',
       person_profiles: 'never',
       rageclick: false,
-      respect_dnt: true,
-      save_campaign_params: false,
-      save_referrer: false,
     });
 
     const beforeSend = config?.before_send;
@@ -211,6 +202,22 @@ describe('client instrumentation', () => {
       ).toBeNull();
     }
     /* eslint-enable camelcase -- end of PostHog snake_case properties. */
+  });
+
+  it.each([
+    ['advanced_disable_feature_flags', true],
+    ['api_host', 'https://eu.i.posthog.com'],
+    ['bootstrap', { distinctID: ANONYMOUS_ID }],
+    ['disable_capture_url_hashes', true],
+    ['disable_scroll_properties', true],
+    ['disable_web_experiments', true],
+    ['respect_dnt', true],
+    ['save_campaign_params', false],
+    ['save_referrer', false],
+  ])('sets the %s option', async (option, value) => {
+    await importInstrumentation();
+
+    expect(posthog.init.mock.calls[0]?.[1]).toHaveProperty([option], value);
   });
 
   it('sends privacy-reduced pageviews and web vitals with the host', async () => {
