@@ -400,7 +400,8 @@ export const ChatWidgets = ({
       ? []
       : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
-  const semesters = today === null ? [] : selectSemesters(checked, answer);
+  const semesters =
+    today === null ? [] : selectSemesters(checked, answer, question);
   const courses = selectCourses(checked, { answer, question });
 
   if (
