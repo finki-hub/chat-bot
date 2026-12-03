@@ -1,3 +1,4 @@
+import functools
 import logging
 import re
 import sysconfig
@@ -221,15 +222,17 @@ def _exception_type(exc: BaseException) -> str:
     return f"{module}.{kind.__qualname__}"
 
 
-def _library_roots() -> list[Path]:
+@functools.cache
+def _library_roots() -> tuple[Path, ...]:
     roots = {
         Path(value).resolve()
         for key in ("purelib", "platlib", "stdlib", "platstdlib")
         if (value := sysconfig.get_paths().get(key))
     }
-    return sorted(roots, key=lambda root: len(root.parts), reverse=True)
+    return tuple(sorted(roots, key=lambda root: len(root.parts), reverse=True))
 
 
+@functools.lru_cache(maxsize=1024)
 def _frame_location(raw_path: str) -> tuple[str, bool]:
     """A frame's path relative to the app root or library root, and whether it is app code.
 
