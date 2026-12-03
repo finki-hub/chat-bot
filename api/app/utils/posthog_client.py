@@ -348,7 +348,9 @@ def _request_outcome(status_code: int) -> str:
 
 
 class _RequestTrackingMiddleware:
-    """Emit one ``request_completed`` PostHog event per HTTP request (metadata only).
+    """Emit a ``request_completed`` PostHog event per HTTP request (metadata only).
+
+    Successful (status < 400) requests to the quiet route prefixes are not reported.
 
     A pure ASGI middleware, not BaseHTTPMiddleware, so it never buffers the SSE chat body:
     it only reads the status off ``http.response.start`` and times the whole request. The
