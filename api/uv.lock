@@ -111,7 +111,7 @@ requires-dist = [
     { name = "langchain-openrouter", specifier = ">=0.3.0" },
     { name = "langchain-text-splitters", specifier = ">=1.2.0" },
     { name = "langgraph", specifier = ">=1.2.24" },
-    { name = "posthog", specifier = ">=8.4.0" },
+    { name = "posthog", specifier = ">=8.4.1" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "tzdata", specifier = ">=2026.6" },
     { name = "uvicorn-worker", specifier = ">=0.4.0" },
@@ -1526,16 +1526,16 @@ wheels = [
 
 [[package]]
 name = "posthog"
-version = "8.4.0"
+version = "8.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "distro" },
     { name = "requests" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/96/db/fead2ee6a3b6038a81bce4d1390ce0e06705ce56859ddab272969eea5cf0/posthog-8.4.0.tar.gz", hash = "sha256:9e92f721796e28aa0f5048e35acb4934b3f27ae1f343960675668fcd84992938", size = 1060156, upload-time = "2026-11-27T07:35:30.393Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/f1/da2560cff060630fb0881641edaa2919623dc4a8c994000cedca48655b8b/posthog-8.4.1.tar.gz", hash = "sha256:d26ee4d826f7d1780ae5f2dad2cd2c02945f4e4350312b33e9d232b306f1e3a2", size = 1065571, upload-time = "2026-11-30T06:10:42.085Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/6c/21d9039c273e962996d7a29abc9cb29006bcd19047165ef60628f1265fad/posthog-8.4.0-py3-none-any.whl", hash = "sha256:49ef27ecdb05fead3a5ab99ee05a3d69954704574c59df10417db19d5a51d904", size = 1213945, upload-time = "2026-11-27T07:35:28.479Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/c4/d665f4d83969abf7f25367bcb2676f66c5d435c958b0eaeb69a36fd5d8b0/posthog-8.4.1-py3-none-any.whl", hash = "sha256:64230dca29847bde4181757b27ad0ec5682809d61def68a2b129fed68e18b9fe", size = 1219676, upload-time = "2026-11-30T06:10:39.784Z" },
 ]
 
 [[package]]
