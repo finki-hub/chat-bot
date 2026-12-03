@@ -147,7 +147,7 @@ if (
         ),
       );
       const reducedUrl =
-        allowed.has('$current_url') && typeof currentUrl === 'string'
+        typeof currentUrl === 'string' && allowed.has('$current_url')
           ? reduceUrl(currentUrl)
           : undefined;
       const keptPathname = kept['$pathname'];
