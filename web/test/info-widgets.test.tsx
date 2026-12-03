@@ -311,6 +311,27 @@ describe('selection', () => {
     );
     expect(selectSemesters([widget], 'Денес е 1 декември.')).toHaveLength(0);
   });
+
+  it('shows the semester a question asks about by name', () => {
+    const summer: Semester = {
+      end: '2027-06-04',
+      kind: 'SUMMER',
+      start: '2027-02-15',
+      year: '2026-2027',
+    };
+    const widget: ChatWidget = {
+      semesters: [winter, summer],
+      type: 'semester',
+    };
+    const answer = 'Наставата завршува на 12 јануари.';
+    const kinds = (question: string) =>
+      selectSemesters([widget], answer, question).map(({ kind }) => kind);
+
+    expect(kinds('Кога завршува зимскиот семестар?')).toStrictEqual(['WINTER']);
+    expect(kinds('Koga pocnuva letniot semestar?')).toStrictEqual(['SUMMER']);
+    expect(kinds('Колку трае семестарот?')).toStrictEqual(['WINTER', 'SUMMER']);
+    expect(kinds('Кога е испитот по зимски предмети?')).toStrictEqual([]);
+  });
 });
 
 describe('calendar files', () => {
