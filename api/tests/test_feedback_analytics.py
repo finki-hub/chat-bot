@@ -57,4 +57,6 @@ def test_feedback_events_join_by_response_without_authenticated_identity(monkeyp
         assert OWNER_ID not in repr(event)
         assert "Server answer" not in repr(event)
         assert "Server question" not in repr(event)
+    (feedback_event,) = [e for e in feedback_events if e["event"] == "chat_feedback"]
+    assert feedback_event["properties"]["$ai_trace_id"] == str(response_id)
     sdk.shutdown()

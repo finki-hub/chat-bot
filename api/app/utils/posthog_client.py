@@ -1,6 +1,9 @@
 import logging
 import re
+import sysconfig
 import time
+import traceback
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
@@ -17,6 +20,14 @@ _SERVICE = "chat-bot-api"
 
 _DISTINCT_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _SESSION_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+# Bound SDK uploads so a slow PostHog cannot stall requests or shutdown.
+_UPLOAD_TIMEOUT_S = 3
+_UPLOAD_MAX_RETRIES = 1
+_SHUTDOWN_FLUSH_TIMEOUT_S = 2
+
+# The directory holding the ``app`` package; frame paths are reported relative to it.
+_APP_ROOT = Path(__file__).resolve().parents[2]
 
 
 def safe_distinct_id(raw: str | None, fallback: str) -> str:
@@ -68,6 +79,9 @@ def init_posthog(settings: Settings) -> None:
     _state.client = Posthog(
         host=settings.POSTHOG_HOST,
         project_api_key=settings.POSTHOG_KEY,
+        timeout=_UPLOAD_TIMEOUT_S,
+        capture_ai_timeout=_UPLOAD_TIMEOUT_S,
+        max_retries=_UPLOAD_MAX_RETRIES,
     )
 
 
@@ -125,8 +139,13 @@ def capture_chat_pre_stream_outcome(
     phase: ChatPreparationPhase,
     outcome: ChatPreparationOutcome,
     reason: ChatPreparationReason,
+    distinct_id: str | None = None,
 ) -> None:
-    """Request-scoped, content-free terminal preparation telemetry."""
+    """Request-scoped, content-free terminal preparation telemetry.
+
+    ``distinct_id`` is the raw ``X-Distinct-Id`` header; like ``chat_request`` it is
+    used only when it is a safe opaque token, else the response id stands in.
+    """
     if (
         not isinstance(response_id, UUID)
         or phase not in {"credentials", "admission", "context", "agent_setup"}
@@ -142,7 +161,7 @@ def capture_chat_pre_stream_outcome(
     ):
         return
     capture(
-        str(response_id),
+        safe_distinct_id(distinct_id, str(response_id)),
         "chat_pre_stream_outcome",
         {
             "response_id": str(response_id),
@@ -194,34 +213,90 @@ def capture_sponsored_event(
     capture(distinct_id, event, properties)
 
 
+def _exception_type(exc: BaseException) -> str:
+    kind = type(exc)
+    module = kind.__module__
+    if not module or module == "builtins":
+        return kind.__qualname__
+    return f"{module}.{kind.__qualname__}"
+
+
+def _library_roots() -> list[Path]:
+    roots = {
+        Path(value).resolve()
+        for key in ("purelib", "platlib", "stdlib", "platstdlib")
+        if (value := sysconfig.get_paths().get(key))
+    }
+    return sorted(roots, key=lambda root: len(root.parts), reverse=True)
+
+
+def _frame_location(raw_path: str) -> tuple[str, bool]:
+    """A frame's path relative to the app root or library root, and whether it is app code.
+
+    Absolute paths are never sent: they can carry host or user names.
+    """
+    try:
+        path = Path(raw_path).resolve()
+    except OSError, ValueError:
+        return Path(raw_path).name, False
+    if path.is_relative_to(_APP_ROOT):
+        relative = path.relative_to(_APP_ROOT).as_posix()
+        if relative.startswith("app/"):
+            return relative, True
+    for root in _library_roots():
+        if path.is_relative_to(root):
+            return path.relative_to(root).as_posix(), False
+    return path.name, False
+
+
+def _exception_frames(exc: BaseException) -> list[dict[str, object]]:
+    """Frames in PostHog's SDK shape: location only, no source lines or locals."""
+    frames: list[dict[str, object]] = []
+    for frame, lineno in traceback.walk_tb(exc.__traceback__):
+        filename, in_app = _frame_location(frame.f_code.co_filename)
+        frames.append(
+            {
+                "platform": "python",
+                "filename": filename,
+                "function": frame.f_code.co_qualname,
+                "lineno": lineno,
+                "in_app": in_app,
+            },
+        )
+    return frames
+
+
 def capture_exception(
     exc: BaseException,
     distinct_id: str = "server",
     properties: dict[str, object] | None = None,
 ) -> None:
-    # Never give the SDK the original exception, chain, message, or traceback.
-    exception_type = next(
-        (
-            kind.__name__
-            for kind in (
-                TimeoutError,
-                ConnectionError,
-                ValueError,
-                TypeError,
-                KeyError,
-                RuntimeError,
-                OSError,
-            )
-            if isinstance(exc, kind)
-        ),
-        "Exception",
+    """Report an exception by type and code location only.
+
+    The message, chained exceptions, source lines and locals are never sent, so the
+    value is a constant. The fingerprint groups by type, route template (the ``path``
+    property) and the deepest app frame, so different failures get their own issues.
+    """
+    exception_type = _exception_type(exc)
+    frames = _exception_frames(exc)
+    route = (properties or {}).get("path") or "unmatched"
+    in_app_function = next(
+        (frame["function"] for frame in reversed(frames) if frame["in_app"]),
+        "unknown",
     )
+    exception: dict[str, object] = {
+        "type": exception_type,
+        "value": "Redacted",
+    }
+    if frames:
+        exception["stacktrace"] = {"type": "raw", "frames": frames}
     capture(
         distinct_id,
         "$exception",
         {
             **(properties or {}),
-            "$exception_list": [{"type": exception_type, "value": "Redacted"}],
+            "$exception_list": [exception],
+            "$exception_fingerprint": f"{exception_type}:{route}:{in_app_function}",
             "$process_person_profile": False,
         },
     )
@@ -232,7 +307,7 @@ def shutdown_posthog() -> None:
     if client is None:
         return
 
-    client.flush()
+    client.flush(timeout_seconds=_SHUTDOWN_FLUSH_TIMEOUT_S)
     client.shutdown()
 
 

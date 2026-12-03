@@ -254,6 +254,7 @@ def _capture_chat_response(
         "$ai_latency": (
             timings.total_ms / 1000.0 if timings.total_ms is not None else None
         ),
+        "$ai_stream": True,
         "response_id": str(response_id),
         "retrieval_hit": retrieval_hit,
         "model_access_mode": model_access_mode,
@@ -301,6 +302,8 @@ def _capture_chat_response(
         # Category only; never the provider message.
         props["$ai_is_error"] = True
         props["$ai_error"] = outcome
+        if observation.error_status_code is not None:
+            props["$ai_http_status"] = observation.error_status_code
     else:
         props["$ai_is_error"] = False
 
@@ -689,6 +692,7 @@ router = APIRouter(
 @dataclass(slots=True)
 class _PreparationOutcome:
     response_id: UUID
+    distinct_id: str | None = None
     phase: ChatPreparationPhase = "credentials"
     handled: bool = False
 
@@ -704,6 +708,7 @@ class _PreparationOutcome:
                 phase=self.phase,
                 outcome=outcome,
                 reason=reason,
+                distinct_id=self.distinct_id,
             )
 
 
@@ -713,7 +718,10 @@ async def _chat_response_stream(
     db: Database,
     response_id: UUID,
 ) -> AsyncGenerator[bytes | str | memoryview]:
-    preparation = _PreparationOutcome(response_id)
+    preparation = _PreparationOutcome(
+        response_id,
+        distinct_id=request.headers.get("X-Distinct-Id"),
+    )
     try:
         async with closing_stream(
             _prepare_chat_response_stream(

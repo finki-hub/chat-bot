@@ -190,6 +190,11 @@ async def test_real_agent_failure_outcomes(monkeypatch, captured, caplog, case, 
     assert generation["answer_char_len"] == (
         14 if case in ("after_504", "success") else 0
     )
+    assert generation["$ai_stream"] is True
+    if failure:
+        assert generation["$ai_http_status"] == (401 if case == "before_401" else 504)
+    else:
+        assert "$ai_http_status" not in generation
     for private in (
         _PRIVATE_ERROR,
         "test-secret",
