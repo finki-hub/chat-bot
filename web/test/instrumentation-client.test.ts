@@ -21,6 +21,18 @@ const importInstrumentation = async (): Promise<void> => {
   await import('@/instrumentation-client');
 };
 
+type BeforeSend = (event: CaptureResult) => CaptureResult | null;
+
+const importBeforeSend = async (): Promise<BeforeSend> => {
+  await importInstrumentation();
+  const beforeSend = posthog.init.mock.calls[0]?.[1].before_send;
+  if (typeof beforeSend !== 'function') {
+    throw new TypeError('Missing before_send');
+  }
+
+  return beforeSend;
+};
+
 describe('client instrumentation', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -202,11 +214,7 @@ describe('client instrumentation', () => {
   });
 
   it('sends privacy-reduced pageviews and web vitals with the host', async () => {
-    await importInstrumentation();
-    const beforeSend = posthog.init.mock.calls[0]?.[1].before_send;
-    if (typeof beforeSend !== 'function') {
-      throw new TypeError('Missing before_send');
-    }
+    const beforeSend = await importBeforeSend();
     /* eslint-disable camelcase -- PostHog event property names are snake_case. */
     for (const name of ['$pageview', '$web_vitals']) {
       const result = beforeSend({
