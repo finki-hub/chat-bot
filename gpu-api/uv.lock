@@ -493,7 +493,7 @@ requires-dist = [
     { name = "fastapi", extras = ["all"], specifier = ">=0.165.0" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "langchain-huggingface", specifier = ">=1.3.0" },
-    { name = "posthog", specifier = ">=8.4.1" },
+    { name = "posthog", specifier = ">=8.6.0" },
     { name = "sentence-transformers", specifier = ">=6.3.0" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = ">=2.14.1" },
     { name = "torch", marker = "sys_platform == 'linux' or sys_platform == 'win32'", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu130" },
@@ -1323,16 +1323,16 @@ wheels = [
 
 [[package]]
 name = "posthog"
-version = "8.4.1"
+version = "8.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "distro" },
     { name = "requests" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b6/f1/da2560cff060630fb0881641edaa2919623dc4a8c994000cedca48655b8b/posthog-8.4.1.tar.gz", hash = "sha256:d26ee4d826f7d1780ae5f2dad2cd2c02945f4e4350312b33e9d232b306f1e3a2", size = 1065571, upload-time = "2026-11-30T06:10:42.085Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/c0/6c63a7bed48993e7e6bbd4207770408d2f911dacf3564f85c71baaa9642e/posthog-8.6.0.tar.gz", hash = "sha256:38562d4546b78fbbf5e22a75a60c52a2ed426bc4f4da9f5342973538cf78eaba", size = 540246, upload-time = "2026-11-30T20:42:06.881Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/c4/d665f4d83969abf7f25367bcb2676f66c5d435c958b0eaeb69a36fd5d8b0/posthog-8.4.1-py3-none-any.whl", hash = "sha256:64230dca29847bde4181757b27ad0ec5682809d61def68a2b129fed68e18b9fe", size = 1219676, upload-time = "2026-11-30T06:10:39.784Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/4f/8f19ec5d47d317955d223ac27594a901f1773d4e599e2c40fbd13f4a555d/posthog-8.6.0-py3-none-any.whl", hash = "sha256:5df77c0dcc3ced36aa9aab9b6c829e1f175d123ce1e1fc34825bd3a9441cb5eb", size = 620152, upload-time = "2026-11-30T20:42:04.687Z" },
 ]
 
 [[package]]
