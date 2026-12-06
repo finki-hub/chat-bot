@@ -5,15 +5,16 @@ export const SITE_DESCRIPTION =
   'Разговарај со ФИНКИ Хаб асистентот за прашања поврзани со студиите на ФИНКИ.';
 export const SITE_URL = process.env['SITE_URL'] ?? 'https://chat.finki-hub.com';
 
-const ogImage = (alt: string) => ({
+const ogImage = (alt: string, image: string) => ({
   alt,
   height: 630,
-  url: `${SITE_URL}/og-image.png`,
+  url: `${SITE_URL}${image}`,
   width: 1_200,
 });
 
 type SocialMetadata = {
   readonly description: string;
+  readonly image?: string;
   readonly path?: string;
   readonly title: string;
 };
@@ -22,12 +23,13 @@ type SocialMetadata = {
 // them, so every page that needs its own preview must repeat the full set.
 export const socialMetadata = ({
   description,
+  image = '/og-image.png',
   path,
   title,
 }: SocialMetadata): Pick<Metadata, 'openGraph' | 'twitter'> => ({
   openGraph: {
     description,
-    images: [ogImage(title)],
+    images: [ogImage(title, image)],
     locale: 'mk_MK',
     siteName: 'ФИНКИ Хаб',
     title,
@@ -37,7 +39,7 @@ export const socialMetadata = ({
   twitter: {
     card: 'summary_large_image',
     description,
-    images: [ogImage(title)],
+    images: [ogImage(title, image)],
     title,
   },
 });

@@ -18,9 +18,9 @@ describe('page social metadata', () => {
     expect(committeeMetadata.openGraph?.description).not.toBe(SITE_DESCRIPTION);
   });
 
-  it('keeps the preview image on the committee page', () => {
+  it('uses the planner preview image on the committee page', () => {
     const images = committeeMetadata.openGraph?.images;
 
-    expect(JSON.stringify(images)).toContain('/og-image.png');
+    expect(JSON.stringify(images)).toContain('/og-committee.png');
   });
 });

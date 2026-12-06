@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: t('committee.pageDescription'),
   ...socialMetadata({
     description: t('committee.pageDescription'),
+    image: '/og-committee.png',
     path: '/committee',
     title: `${t('committee.pageTitle')} · ${SITE_TITLE}`,
   }),
