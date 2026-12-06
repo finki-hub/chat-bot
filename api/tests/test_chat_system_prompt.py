@@ -11,6 +11,7 @@ from app.llms.chat import handle_chat
 from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
+    AGENT_COURSES_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_STAFF_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
@@ -52,6 +53,11 @@ def test_system_prompt_points_weak_answers_to_the_right_place():
 def test_discord_answers_point_to_a_channel_instead_of_an_invite():
     assert "не праќај линк за покана" in markdown_instructions("discord")
     assert "не праќај линк за покана" not in markdown_instructions("web")
+
+
+def test_course_channel_questions_ask_for_the_discord_part():
+    assert 'include ["discord"]' in AGENT_COURSES_PROMPT
+    assert "„Канали и улоги“" in AGENT_COURSES_PROMPT
 
 
 def test_discord_answers_keep_channel_links():
