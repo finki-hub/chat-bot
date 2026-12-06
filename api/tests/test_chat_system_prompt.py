@@ -53,10 +53,12 @@ def test_system_prompt_points_weak_answers_to_the_right_place():
 def test_discord_answers_point_to_a_channel_instead_of_an_invite():
     assert "не праќај линк за покана" in markdown_instructions("discord")
     assert "не праќај линк за покана" not in markdown_instructions("web")
+    assert "ни кога прашува дали серверот постои" in markdown_instructions("discord")
 
 
 def test_course_channel_questions_ask_for_the_discord_part():
     assert 'include ["discord"]' in AGENT_COURSES_PROMPT
+    assert "каде на Discord да се праша за предметот" in AGENT_COURSES_PROMPT
     assert "„Канали и улоги“" in AGENT_COURSES_PROMPT
 
 
