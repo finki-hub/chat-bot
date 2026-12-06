@@ -90,7 +90,7 @@ def _required_text(
 
 def _clean_title(title: str, position: int) -> str:
     # Some upstream titles carry HTML entities or a stray leading comma.
-    cleaned = html.unescape(title).replace(" ", " ").strip().lstrip(",;").strip()
+    cleaned = html.unescape(title).replace("\xa0", " ").strip().lstrip(",;").strip()
     if not cleaned:
         msg = f"Diploma record {position} has an invalid title"
         raise InvalidDiplomaDataError(msg)
