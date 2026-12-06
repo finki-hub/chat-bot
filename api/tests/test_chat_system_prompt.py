@@ -50,8 +50,12 @@ def test_system_prompt_points_weak_answers_to_the_right_place():
 
 
 def test_discord_answers_point_to_a_channel_instead_of_an_invite():
-    assert "не праќај линк" in markdown_instructions("discord")
-    assert "не праќај линк" not in markdown_instructions("web")
+    assert "не праќај линк за покана" in markdown_instructions("discord")
+    assert "не праќај линк за покана" not in markdown_instructions("web")
+
+
+def test_discord_answers_keep_channel_links():
+    assert "https://discord.com/channels/" in markdown_instructions("discord")
 
 
 def test_system_prompt_prefers_faq_over_general_regulation():
