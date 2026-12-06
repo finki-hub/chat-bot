@@ -34,6 +34,11 @@ _EMAIL = re.compile(r"^[a-z0-9._-]+@finki\.ukim\.mk$")
 _SEMESTER_KINDS: Final = frozenset({"WINTER", "SUMMER"})
 # Course codes look like "F23L3W024".
 _COURSE_CODE = re.compile(r"^[A-Z0-9]{4,16}$")
+# A channel on the FINKI Hub Discord server, as get_course links it.
+_DISCORD_CHANNEL = re.compile(
+    r"^https://discord\.com/channels/810997107376914444/[0-9]{17,20}$",
+)
+_MAX_DISCORD_ROLES: Final = 3
 _MAX_PROGRAMS: Final = 16
 _MAX_TEACHERS: Final = 8
 _MAX_WEEKS: Final = 16
@@ -169,6 +174,12 @@ class _Teacher(BaseModel):
     role: str | None = None
 
 
+class _DiscordChannel(BaseModel):
+    role: str
+    chat: str | None = None
+    materials: str | None = None
+
+
 class _Course(BaseModel):
     name: str = Field(min_length=1)
     name_en: str | None = None
@@ -177,6 +188,7 @@ class _Course(BaseModel):
     error: str | None = None
     curricula: list[_Curriculum] = Field(default_factory=list)
     teaching: list[_Teacher] = Field(default_factory=list)
+    discord: list[_DiscordChannel] = Field(default_factory=list)
 
 
 class _WeeklyTopic(BaseModel):
@@ -496,6 +508,26 @@ def _credits(value: float | None) -> int | float | None:
     return int(value) if value.is_integer() else value
 
 
+def _discord_channel(url: str | None) -> str | None:
+    return url if url and _DISCORD_CHANNEL.match(url) else None
+
+
+def _discord(channels: list[_DiscordChannel]) -> list[dict[str, object]] | None:
+    """The course's channels on the server and the role that opens them."""
+    found = [
+        {"role": role, **links}
+        for channel in channels[:_MAX_DISCORD_ROLES]
+        if (role := _clean(channel.role, 40))
+        and (
+            links := _present(
+                chat=_discord_channel(channel.chat),
+                materials=_discord_channel(channel.materials),
+            )
+        )
+    ]
+    return found or None
+
+
 def _course(text: str) -> Widget | None:
     course = _Course.model_validate_json(text)
     if course.error is not None:
@@ -518,6 +550,7 @@ def _course(text: str) -> Widget | None:
             prerequisites=_clean(current.prerequisites, 300) if current else None,
             professors=_teachers(course.teaching, "professor"),
             assistants=_teachers(course.teaching, "assistant"),
+            discord=_discord(course.discord),
         ),
         **(_programs(current.programs) if current else {}),
     }

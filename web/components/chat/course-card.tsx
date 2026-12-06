@@ -1,9 +1,9 @@
 'use client';
 
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import type { Course, CourseWeek } from '@/lib/course-widget';
+import type { Course, CourseChannels, CourseWeek } from '@/lib/course-widget';
 
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -61,6 +61,55 @@ const People = ({
       {names.join(', ')}
     </p>
   );
+
+const ChannelLink = ({ href, label }: { href: string; label: string }) => (
+  <a
+    className="inline-flex min-h-11 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-0"
+    href={href}
+    rel="noopener noreferrer"
+    target="_blank"
+  >
+    {label}
+    <ExternalLink
+      aria-hidden="true"
+      className="size-3"
+    />
+  </a>
+);
+
+// The course's channels; the role is named because only students with it see
+// them.
+const Discord = ({ channels }: { channels: readonly CourseChannels[] }) => (
+  <div className="space-y-1 border-t border-border/60 px-3 py-2.5">
+    {channels.map((channel) => (
+      <div
+        className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+        key={channel.role}
+      >
+        <span className="text-xs text-muted-foreground">
+          {t('widgets.course.discord')}:
+        </span>
+        {channel.chat === undefined ? null : (
+          <ChannelLink
+            href={channel.chat}
+            label={t('widgets.course.chat')}
+          />
+        )}
+        {channel.materials === undefined ? null : (
+          <ChannelLink
+            href={channel.materials}
+            label={t('widgets.course.materials')}
+          />
+        )}
+        <span className="text-xs text-muted-foreground">
+          {t('widgets.course.role')}{' '}
+          <span className="font-medium text-foreground">{channel.role}</span>{' '}
+          {t('widgets.course.roleWhere')}
+        </span>
+      </div>
+    ))}
+  </div>
+);
 
 const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
   const [expanded, setExpanded] = useState(false);
@@ -216,6 +265,9 @@ export const CourseCard = ({ course }: { course: Course }) => {
           />
         </div>
       ) : null}
+      {course.discord === undefined ? null : (
+        <Discord channels={course.discord} />
+      )}
       {course.topics === undefined ? null : <Topics weeks={course.topics} />}
     </section>
   );

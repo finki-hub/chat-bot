@@ -571,6 +571,67 @@ def test_course_without_curricula_or_teaching_has_no_card() -> None:
     assert widget is None
 
 
+_APS_CHAT = "https://discord.com/channels/810997107376914444/811007810309324861"
+_APS_MATERIALS = "https://discord.com/channels/810997107376914444/811362023043498004"
+
+
+def test_course_card_links_the_discord_channels() -> None:
+    discord = [
+        {"role": "ВебП", "chat": _APS_CHAT, "materials": _APS_MATERIALS},
+        {"role": "Без канали"},
+    ]
+    widget = build_widget(
+        "get_course",
+        {"name": "ВебП"},
+        _mcp(_course(discord=discord)),
+    )
+
+    assert widget is not None
+    assert widget["discord"] == [
+        {"role": "ВебП", "chat": _APS_CHAT, "materials": _APS_MATERIALS},
+    ]
+
+
+def test_course_card_with_only_discord_channels() -> None:
+    widget = build_widget(
+        "get_course",
+        {"name": "ВебП"},
+        _mcp(
+            _course(
+                curricula=[],
+                teaching=[],
+                discord=[{"role": "ВебП", "chat": _APS_CHAT}],
+            ),
+        ),
+    )
+
+    assert widget == {
+        "type": "course",
+        "name": "Веб програмирање",
+        "nameEn": "Web programming",
+        "abbreviation": "ВебП",
+        "discord": [{"role": "ВебП", "chat": _APS_CHAT}],
+    }
+
+
+def test_course_card_drops_links_outside_the_server() -> None:
+    discord = [
+        {"role": "ВебП", "chat": "https://discord.com/channels/1/2"},
+        {
+            "role": "ВебП",
+            "chat": "https://example.com/channels/810997107376914444/811007810309324861",
+        },
+    ]
+    widget = build_widget(
+        "get_course",
+        {"name": "ВебП"},
+        _mcp(_course(discord=discord)),
+    )
+
+    assert widget is not None
+    assert "discord" not in widget
+
+
 def test_ambiguous_course_name_has_no_card() -> None:
     payload = {
         "name": "веб",

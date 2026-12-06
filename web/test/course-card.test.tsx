@@ -6,6 +6,8 @@ import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { selectCourses } from '@/lib/course-widget';
 import { type ChatWidget, parseWidgets } from '@/lib/widgets';
 
+const WEB = 'Веб програмирање';
+
 const course: ChatWidget = {
   abbreviation: 'ВебП',
   accreditation: '2023',
@@ -14,7 +16,7 @@ const course: ChatWidget = {
   credits: 6,
   elective: ['СИИС', 'ИМБ'],
   mandatory: ['КН', 'ПИТ'],
-  name: 'Веб програмирање',
+  name: WEB,
   nameEn: 'Web programming',
   prerequisites: 'Алгоритми и податочни структури',
   professors: ['Костадин Мишев', 'Ристе Стојанов'],
@@ -48,7 +50,7 @@ describe('course widgets', () => {
       assistants: ['Бојана Маројевиќ'],
       elective: ['СИИС', 'ИМБ'],
       mandatory: ['КН', 'ПИТ'],
-      name: 'Веб програмирање',
+      name: WEB,
       nameEn: 'Web programming',
       prerequisites: 'Алгоритми и податочни структури',
       professors: ['Костадин Мишев', 'Ристе Стојанов'],
@@ -61,7 +63,7 @@ describe('course widgets', () => {
       answer: 'ВебП носи 6 кредити.',
     });
 
-    expect(selected?.name).toBe('Веб програмирање');
+    expect(selected?.name).toBe(WEB);
     expect(selected?.topics).toHaveLength(2);
   });
 
@@ -101,7 +103,7 @@ describe('course widgets', () => {
       />,
     );
 
-    const card = screen.getByRole('region', { name: 'Веб програмирање' });
+    const card = screen.getByRole('region', { name: WEB });
 
     expect(card).toHaveTextContent('F23L3W024');
     expect(card).toHaveTextContent('5 (зимски)');
@@ -116,5 +118,48 @@ describe('course widgets', () => {
 
     expect(card).toHaveTextContent('Перзистентност');
     expect(card).toHaveTextContent('Вежби: JPA мапирање');
+  });
+
+  it('links the course channels on Discord with the role that opens them', () => {
+    const chat =
+      'https://discord.com/channels/810997107376914444/888392850188935168';
+    render(
+      <ChatWidgets
+        answer="Прашај во каналот за Веб програмирање."
+        widgets={[
+          {
+            discord: [{ chat, role: 'ВебП' }],
+            name: WEB,
+            type: 'course',
+          },
+        ]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: WEB });
+
+    expect(within(card).getByRole('link', { name: '#чет' })).toHaveAttribute(
+      'href',
+      chat,
+    );
+    expect(card).toHaveTextContent('Улога ВебП во „Канали и улоги“');
+    expect(
+      within(card).queryByRole('link', { name: '#материјали' }),
+    ).toBeNull();
+  });
+
+  it('drops channel links outside the server', () => {
+    const [parsed] = parseWidgets([
+      {
+        discord: [
+          { chat: 'https://discord.com/channels/1/2', role: 'ВебП' },
+          { chat: 'https://example.com/channels/1/2', role: 'ВебП' },
+        ],
+        name: WEB,
+        type: 'course',
+      },
+    ]);
+
+    expect(parsed).toStrictEqual({ name: WEB, type: 'course' });
   });
 });
