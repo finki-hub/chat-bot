@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   referrer: 'no-referrer',
   robots: { follow: false, index: false },
-  title: t('shared.pageTitle'),
+  title: { absolute: t('shared.pageTitle') },
 };
 
 type SharedChatPageProps = {
