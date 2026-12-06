@@ -1,11 +1,19 @@
-// The course card: a course's code, semester, credits, programs and teachers,
-// with its weekly topics when the agent looked them up too.
+// The course card: a course's code, semester, credits, programs, teachers and
+// channels on the Discord server, with its weekly topics when the agent looked
+// them up too.
 
 import type { ChatWidget } from '@/lib/widgets';
 
 import { WORD_CHAR, wordIndex } from '@/lib/word-match';
 
 export type Course = CourseWidget & { topics?: readonly CourseWeek[] };
+
+// A course role's channels; only students with the role can see them.
+export type CourseChannels = {
+  chat?: string;
+  materials?: string;
+  role: string;
+};
 
 export type CourseTopicsWidget = {
   code: string;
@@ -25,6 +33,7 @@ export type CourseWidget = {
   assistants?: readonly string[];
   code?: string;
   credits?: number;
+  discord?: readonly CourseChannels[];
   elective?: readonly string[];
   mandatory?: readonly string[];
   name: string;
@@ -36,6 +45,9 @@ export type CourseWidget = {
 };
 
 const CODE_RE = /^[A-Z\d]{4,16}$/u;
+const DISCORD_CHANNEL_RE =
+  /^https:\/\/discord\.com\/channels\/810997107376914444\/\d{17,20}$/u;
+const MAX_ROLES = 3;
 const MAX_NAMES = 8;
 const MAX_PROGRAMS = 16;
 const MAX_WEEKS = 16;
@@ -83,6 +95,44 @@ const counting = (value: unknown, max: number): number | undefined =>
 const courseCode = (value: unknown): string | undefined =>
   typeof value === 'string' && CODE_RE.test(value) ? value : undefined;
 
+const discordChannel = (value: unknown): string | undefined =>
+  typeof value === 'string' && DISCORD_CHANNEL_RE.test(value)
+    ? value
+    : undefined;
+
+const toChannels = (value: unknown): CourseChannels | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const role = text(value['role'], 40);
+  const chat = discordChannel(value['chat']);
+  const materials = discordChannel(value['materials']);
+
+  if (role === undefined || (chat === undefined && materials === undefined)) {
+    return null;
+  }
+
+  return {
+    role,
+    ...(chat !== undefined && { chat }),
+    ...(materials !== undefined && { materials }),
+  };
+};
+
+const discordChannels = (value: unknown): CourseChannels[] | undefined => {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+
+  const channels = value
+    .slice(0, MAX_ROLES)
+    .map(toChannels)
+    .filter((entry) => entry !== null);
+
+  return channels.length > 0 ? channels : undefined;
+};
+
 export const toCourse = (
   value: Record<string, unknown>,
 ): CourseWidget | null => {
@@ -102,6 +152,7 @@ export const toCourse = (
       typeof credits === 'number' && credits > 0 && credits <= 60
         ? credits
         : undefined,
+    discord: discordChannels(value['discord']),
     elective: texts(value['elective'], 10, MAX_PROGRAMS),
     mandatory: texts(value['mandatory'], 10, MAX_PROGRAMS),
     nameEn: text(value['nameEn'], 160),
