@@ -42,6 +42,26 @@ def test_parse_keeps_defended_rows_and_the_existing_key() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (",Интелигентен систем", "Интелигентен систем"),
+        ("&quot;Интернет на нешта&quot; технологии", '"Интернет на нешта" технологии'),
+        ("&#160;Обработка на потоци", "Обработка на потоци"),
+        ("„Telehealth” систем", "„Telehealth” систем"),
+        (".NET core", ".NET core"),
+    ],
+)
+def test_parse_cleans_titles_but_keeps_the_key(raw: str, expected: str) -> None:
+    _, diplomas = parse_defended_diplomas([_record(title=raw)])
+
+    assert diplomas[0].title == expected
+    assert (
+        diplomas[0].external_id
+        == hashlib.sha256(f"file|123 - Student|{raw}|21.10.2026".encode()).hexdigest()
+    )
+
+
 def test_parse_collapses_duplicate_upstream_rows() -> None:
     _, diplomas = parse_defended_diplomas([_record(), _record()])
 

@@ -6,11 +6,11 @@ import { SITE_DESCRIPTION } from '@/lib/site-metadata';
 describe('page social metadata', () => {
   it('gives the committee planner its own link preview', () => {
     expect(committeeMetadata.openGraph).toMatchObject({
-      title: 'Планер за ментор и комисија · ФИНКИ Хаб / Чат',
+      title: 'Ментор и комисија · ФИНКИ Хаб / Чат',
       url: '/committee',
     });
     expect(committeeMetadata.twitter).toMatchObject({
-      title: 'Планер за ментор и комисија · ФИНКИ Хаб / Чат',
+      title: 'Ментор и комисија · ФИНКИ Хаб / Чат',
     });
     expect(committeeMetadata.openGraph?.description).toBe(
       committeeMetadata.description,

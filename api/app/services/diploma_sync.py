@@ -1,4 +1,5 @@
 import hashlib
+import html
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -87,6 +88,15 @@ def _required_text(
     return value
 
 
+def _clean_title(title: str, position: int) -> str:
+    # Some upstream titles carry HTML entities or a stray leading comma.
+    cleaned = html.unescape(title).replace(" ", " ").strip().lstrip(",;").strip()
+    if not cleaned:
+        msg = f"Diploma record {position} has an invalid title"
+        raise InvalidDiplomaDataError(msg)
+    return cleaned
+
+
 def _optional_text(
     record: dict[str, object],
     field: str,
@@ -115,7 +125,7 @@ def parse_defended_diplomas(payload: object) -> tuple[int, list[DiplomaUpsert]]:
         external_id = _compute_external_id(record)
         diplomas[external_id] = DiplomaUpsert(
             external_id=external_id,
-            title=_required_text(record, "title", position),
+            title=_clean_title(_required_text(record, "title", position), position),
             description=_required_text(
                 record,
                 "description",

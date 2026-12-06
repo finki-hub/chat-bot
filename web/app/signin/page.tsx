@@ -96,7 +96,7 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
                     className="font-medium text-primary underline-offset-2 hover:underline"
                     href="/committee"
                   >
-                    {t('committee.openPlanner')}
+                    {t('committee.open')}
                   </Link>
                 </p>
               </div>

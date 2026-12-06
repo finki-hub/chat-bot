@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { STUDY_PROGRAMS } from '@/lib/committee-programs';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +32,7 @@ type CommitteeFormProps = {
 };
 
 const keywordInputId = 'committee-keywords';
+const LINE_BREAKS = /[\r\n]+/gu;
 
 const OptionalLabel = ({
   children,
@@ -73,9 +75,14 @@ export const CommitteeForm = ({
   const researchAreaId = 'committee-research-area';
   const studyProgramId = 'committee-study-program';
   const mentorFieldsetId = 'committee-mentor-mode';
-  const titleDescription = titleError
-    ? `${titleId}-help ${titleId}-error`
-    : `${titleId}-help`;
+  const titleDescription = titleError ? `${titleId}-error` : undefined;
+
+  // Keep a programme typed before this was a list, so an old draft loses nothing.
+  const programOptions: readonly string[] =
+    form.studyProgram === '' ||
+    (STUDY_PROGRAMS as readonly string[]).includes(form.studyProgram)
+      ? STUDY_PROGRAMS
+      : [...STUDY_PROGRAMS, form.studyProgram];
 
   const addKeyword = () => {
     const normalized = keywordDraft
@@ -129,23 +136,29 @@ export const CommitteeForm = ({
         >
           {t('committee.titleField')}
         </label>
-        <Input
+        <Textarea
           aria-describedby={titleDescription}
           aria-invalid={titleError}
+          aria-required="true"
+          className="min-h-9 resize-none"
           id={titleId}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            setForm((previous) => ({ ...previous, title: event.target.value }));
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
+            const title = event.target.value.replaceAll(LINE_BREAKS, ' ');
+            setForm((previous) => ({ ...previous, title }));
             if (titleError) setTitleError(false);
           }}
+          onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
+              return;
+            }
+
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }}
           placeholder={t('committee.titlePlaceholder')}
+          rows={1}
           value={form.title}
         />
-        <p
-          className="text-xs text-muted-foreground"
-          id={`${titleId}-help`}
-        >
-          {t('committee.required')}
-        </p>
         {titleError ? (
           <p
             className="text-xs text-destructive"
@@ -186,7 +199,7 @@ export const CommitteeForm = ({
         <OptionalLabel htmlFor={keywordInputId}>
           {t('committee.keywords')}
         </OptionalLabel>
-        <div className="flex min-h-[2.25rem] flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2 py-1.5 shadow-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+        <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-3 py-1 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring dark:bg-input/30">
           {form.keywords.map((keyword) => (
             <span
               className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
@@ -208,7 +221,7 @@ export const CommitteeForm = ({
           <input
             aria-describedby={`${keywordInputId}-help`}
             aria-label={t('committee.keywords')}
-            className="min-w-[8rem] flex-1 bg-transparent py-1 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
             data-testid="committee-keywords-input"
             id={keywordInputId}
             onBlur={() => {
@@ -247,6 +260,7 @@ export const CommitteeForm = ({
                 researchArea: event.target.value,
               }));
             }}
+            placeholder={t('committee.researchAreaPlaceholder')}
             value={form.researchArea}
           />
         </div>
@@ -255,16 +269,31 @@ export const CommitteeForm = ({
           <OptionalLabel htmlFor={studyProgramId}>
             {t('committee.studyProgram')}
           </OptionalLabel>
-          <Input
+          <select
+            className={cn(
+              'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-sm dark:bg-input/30',
+              form.studyProgram === '' && 'text-muted-foreground',
+            )}
             id={studyProgramId}
-            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            onChange={(event: ChangeEvent<HTMLSelectElement>) => {
               setForm((previous) => ({
                 ...previous,
                 studyProgram: event.target.value,
               }));
             }}
             value={form.studyProgram}
-          />
+          >
+            <option value="">{t('committee.studyProgramNone')}</option>
+            {programOptions.map((program) => (
+              <option
+                className="text-foreground"
+                key={program}
+                value={program}
+              >
+                {program}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
