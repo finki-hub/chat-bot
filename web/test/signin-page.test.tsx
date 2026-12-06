@@ -106,7 +106,7 @@ describe('SignInPage', () => {
     await renderSignInPage();
 
     const link = screen.getByRole('link', {
-      name: t('committee.openPlanner'),
+      name: t('committee.open'),
     });
 
     expect(link).toBeVisible();

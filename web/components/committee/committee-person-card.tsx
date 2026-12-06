@@ -5,6 +5,7 @@ import { BookOpen, ChevronDown, FileText } from 'lucide-react';
 import type { CommitteePerson, Professor } from '@/lib/committee-types';
 
 import { formatDefenseCount, formatPaperCount } from '@/lib/committee-format';
+import { findProfessor } from '@/lib/committee-professors';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -17,13 +18,7 @@ const toInitials = (name: string): string => {
   return `${first}${last}`.toUpperCase();
 };
 
-const findProfessor = (
-  name: string,
-  professors: Professor[],
-): Professor | undefined =>
-  professors.find((professor) => professor.name === name);
-
-const ProfessorAvatar = ({
+export const ProfessorAvatar = ({
   name,
   photo,
 }: {
@@ -45,7 +40,7 @@ const ProfessorAvatar = ({
   </span>
 );
 
-const ProfessorLinks = ({
+export const ProfessorLinks = ({
   professor,
 }: {
   professor: Professor | undefined;

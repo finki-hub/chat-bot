@@ -42,7 +42,7 @@ const TITLE_SIMPLE = 'Тема';
 const ABSTRACT_TEXT = 'Апстракт текст';
 const KEYWORD_ML = 'машинско учење';
 const KEYWORD_NLP = 'NLP';
-const PROGRAM_KI = 'КИ';
+const PROGRAM_KI = 'Компјутерско инженерство';
 const AREA_NLP = 'NLP';
 const TITLE_DR = 'д-р';
 const URL_PROFESSORS = '/api/professors';
@@ -283,7 +283,7 @@ describe('CommitteePlanner', () => {
       screen.getByLabelText(t('committee.researchArea')),
       AREA_NLP,
     );
-    await user.type(
+    await user.selectOptions(
       screen.getByLabelText(t('committee.studyProgram')),
       PROGRAM_KI,
     );
@@ -974,9 +974,10 @@ describe('CommitteePlanner interactions', () => {
     );
 
     expect(writeText).toHaveBeenCalledOnce();
+    // Shown on the button and announced by its status region.
     await expect(
-      screen.findByText(t('committee.copied')),
-    ).resolves.toBeVisible();
+      screen.findAllByText(t('committee.copied')),
+    ).resolves.toHaveLength(2);
   });
 
   it('moves focus to the title when it is missing', async () => {

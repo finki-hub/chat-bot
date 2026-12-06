@@ -85,18 +85,18 @@ export const messages = {
   'committee.nextSteps.contact':
     'Испрати порака до менторот или појди на консултации.',
   'committee.nextSteps.title': 'Следни чекори',
-  'committee.openPlanner': 'Отвори планерот',
+  'committee.open': 'Отвори „Ментор и комисија“',
   'committee.optional': 'опционално',
   'committee.pageDescription':
     'Внеси наслов и апстракт на дипломската тема и види кои професори одговараат за ментор и комисија.',
-  'committee.pageTitle': 'Планер за ментор и комисија',
+  'committee.pageTitle': 'Ментор и комисија',
   'committee.profile': 'Профил',
   'committee.refine.excluded': 'Исклучено',
   'committee.refine.remove': 'Отстрани',
   'committee.refine.title': 'Твои прилагодувања',
   'committee.removeKeyword': 'Отстрани',
-  'committee.required': 'Задолжително.',
   'committee.researchArea': 'Истражувачка област',
+  'committee.researchAreaPlaceholder': 'пр. вештачка интелигенција',
   'committee.result.alternativeConsider':
     'Други комбинации што можеш да ги разгледаш.',
   'committee.result.alternatives': 'Алтернативни предлози',
@@ -106,16 +106,18 @@ export const messages = {
   'committee.result.noMatches':
     'Во нашите податоци нема слични теми или трудови за ова лице.',
   'committee.result.paperBasis': 'Предложено според научни трудови на темата',
+  'committee.result.sharedMembers': 'Комисија со секој од нив',
   'committee.result.shortlist': 'Други можни ментори',
   'committee.result.shortlistHint':
     'Секој ментор е прикажан со комисијата што најдобро одговара на темата.',
   'committee.result.title': 'Предлог за разговор',
   'committee.result.yourMentor': 'Твојот ментор',
-  'committee.sidebarLabel': 'Комисија за дипломска',
+  'committee.sidebarLabel': 'Ментор и комисија',
   'committee.signInDescription':
     'Или провери ментор и комисија за твојата тема',
   'committee.startOver': 'Започни одново',
   'committee.studyProgram': 'Студиска програма',
+  'committee.studyProgramNone': 'Не е избрана',
   'committee.submit': 'Провери кој одговара',
   'committee.submitting': 'Се анализира темата…',
   'committee.title': 'Провери кој одговара за твојата тема',

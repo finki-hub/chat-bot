@@ -34,25 +34,39 @@ export const CopyButton = ({
     }
   };
 
+  const feedback = {
+    copied: t('committee.copied'),
+    failed: t('committee.copyFailed'),
+    idle: null,
+  }[state];
+
+  // The button keeps its label as its name; a status inside a button is not
+  // part of the name in Chrome, so the result is announced next to it.
   return (
-    <Button
-      className="pointer-coarse:min-h-11"
-      onClick={() => {
-        void handleCopy();
-      }}
-      type="button"
-      variant="outline"
-    >
-      {state === 'copied' ? (
-        <Check className="size-4" />
-      ) : (
-        <Copy className="size-4" />
-      )}
-      <output>
-        {state === 'copied' ? t('committee.copied') : null}
-        {state === 'failed' ? t('committee.copyFailed') : null}
-        {state === 'idle' ? label : null}
-      </output>
-    </Button>
+    <>
+      <Button
+        aria-label={label}
+        className="pointer-coarse:min-h-11"
+        onClick={() => {
+          void handleCopy();
+        }}
+        type="button"
+        variant="outline"
+      >
+        {state === 'copied' ? (
+          <Check
+            aria-hidden="true"
+            className="size-4"
+          />
+        ) : (
+          <Copy
+            aria-hidden="true"
+            className="size-4"
+          />
+        )}
+        <span aria-hidden="true">{feedback ?? label}</span>
+      </Button>
+      <output className="sr-only">{feedback}</output>
+    </>
   );
 };
