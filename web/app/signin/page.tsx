@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -6,6 +8,11 @@ import { auth, isAuthConfigured, providerMap } from '@/auth';
 import { ChatShowcase } from '@/components/auth/chat-showcase';
 import { getSafeCallbackUrl } from '@/lib/callback-url';
 import { t } from '@/lib/i18n';
+
+// The public landing page: anyone signed out arrives here from the home page.
+export const metadata: Metadata = {
+  alternates: { canonical: '/signin' },
+};
 
 type SignInPageProps = {
   readonly searchParams: Promise<{
@@ -34,7 +41,10 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
       <div className="mx-auto flex w-full max-w-6xl px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:min-h-dvh lg:items-center lg:px-8">
         <div className="grid w-full gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
           <section className="space-y-8 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both">
-            <div className="flex items-center gap-3">
+            <a
+              className="flex w-fit items-center gap-3"
+              href="https://finki-hub.com"
+            >
               <img
                 alt=""
                 aria-hidden="true"
@@ -46,7 +56,7 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
               <span className="text-lg font-bold tracking-tight">
                 ФИНКИ Хаб
               </span>
-            </div>
+            </a>
 
             <div className="max-w-xl space-y-4">
               <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">

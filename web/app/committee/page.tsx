@@ -4,6 +4,7 @@ import { CommitteePlanner } from '@/components/committee/committee-planner';
 import { t } from '@/lib/i18n';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/committee' },
   title: t('committee.pageTitle'),
 };
 

@@ -23,14 +23,18 @@ const TITLE = 'ФИНКИ Хаб / Чат';
 const DESCRIPTION =
   'Разговарај со ФИНКИ Хаб асистентот за прашања поврзани со студиите на ФИНКИ.';
 const SITE_URL = process.env['SITE_URL'] ?? 'https://chat.finki-hub.com';
-const OG_IMAGE = `${SITE_URL}/favicon-96x96.png`;
+const OG_IMAGE = {
+  alt: TITLE,
+  height: 630,
+  url: `${SITE_URL}/og-image.png`,
+  width: 1_200,
+};
 const LIGHT_THEME_COLOR = '#ffffff';
 const DARK_THEME_COLOR = '#0a0a0a';
 
+// Each public page sets its own canonical URL; a shared one would point the
+// sign-in and committee pages at the home page, which only redirects.
 export const metadata: Metadata = {
-  alternates: {
-    canonical: SITE_URL,
-  },
   authors: [{ name: 'ФИНКИ Хаб' }],
   description: DESCRIPTION,
   icons: {
@@ -47,13 +51,13 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [OG_IMAGE],
     locale: 'mk_MK',
+    siteName: 'ФИНКИ Хаб',
     title: TITLE,
     type: 'website',
-    url: SITE_URL,
   },
-  title: TITLE,
+  title: { default: TITLE, template: `%s · ${TITLE}` },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     description: DESCRIPTION,
     images: [OG_IMAGE],
     title: TITLE,
