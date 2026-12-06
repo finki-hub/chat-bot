@@ -8,6 +8,12 @@ import './globals.css';
 
 import { Providers } from '@/app/providers';
 import { t } from '@/lib/i18n';
+import {
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+  SITE_URL,
+  socialMetadata,
+} from '@/lib/site-metadata';
 
 // Self-hosted at build time, so visitors never contact Google Fonts.
 const inter = Inter({
@@ -19,16 +25,6 @@ const jetBrainsMono = JetBrainsMono({
   variable: '--font-jetbrains-mono',
 });
 
-const TITLE = 'ФИНКИ Хаб / Чат';
-const DESCRIPTION =
-  'Разговарај со ФИНКИ Хаб асистентот за прашања поврзани со студиите на ФИНКИ.';
-const SITE_URL = process.env['SITE_URL'] ?? 'https://chat.finki-hub.com';
-const OG_IMAGE = {
-  alt: TITLE,
-  height: 630,
-  url: `${SITE_URL}/og-image.png`,
-  width: 1_200,
-};
 const LIGHT_THEME_COLOR = '#ffffff';
 const DARK_THEME_COLOR = '#0a0a0a';
 
@@ -36,7 +32,7 @@ const DARK_THEME_COLOR = '#0a0a0a';
 // sign-in and committee pages at the home page, which only redirects.
 export const metadata: Metadata = {
   authors: [{ name: 'ФИНКИ Хаб' }],
-  description: DESCRIPTION,
+  description: SITE_DESCRIPTION,
   icons: {
     apple: { sizes: '180x180', url: '/apple-touch-icon.png' },
     icon: [
@@ -47,21 +43,8 @@ export const metadata: Metadata = {
   },
   manifest: '/site.webmanifest',
   metadataBase: new URL(SITE_URL),
-  openGraph: {
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-    locale: 'mk_MK',
-    siteName: 'ФИНКИ Хаб',
-    title: TITLE,
-    type: 'website',
-  },
-  title: { default: TITLE, template: `%s · ${TITLE}` },
-  twitter: {
-    card: 'summary_large_image',
-    description: DESCRIPTION,
-    images: [OG_IMAGE],
-    title: TITLE,
-  },
+  ...socialMetadata({ description: SITE_DESCRIPTION, title: SITE_TITLE }),
+  title: { default: SITE_TITLE, template: `%s · ${SITE_TITLE}` },
 };
 
 export const viewport: Viewport = {

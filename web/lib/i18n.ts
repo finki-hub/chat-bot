@@ -87,6 +87,8 @@ export const messages = {
   'committee.nextSteps.title': 'Следни чекори',
   'committee.openPlanner': 'Отвори планерот',
   'committee.optional': 'опционално',
+  'committee.pageDescription':
+    'Внеси наслов и апстракт на дипломската тема и види кои професори одговараат за ментор и комисија.',
   'committee.pageTitle': 'Планер за ментор и комисија',
   'committee.profile': 'Профил',
   'committee.refine.excluded': 'Исклучено',

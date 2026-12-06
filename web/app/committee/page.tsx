@@ -2,9 +2,16 @@ import type { Metadata } from 'next';
 
 import { CommitteePlanner } from '@/components/committee/committee-planner';
 import { t } from '@/lib/i18n';
+import { SITE_TITLE, socialMetadata } from '@/lib/site-metadata';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/committee' },
+  description: t('committee.pageDescription'),
+  ...socialMetadata({
+    description: t('committee.pageDescription'),
+    path: '/committee',
+    title: `${t('committee.pageTitle')} · ${SITE_TITLE}`,
+  }),
   title: t('committee.pageTitle'),
 };
 
