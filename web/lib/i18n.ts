@@ -396,6 +396,7 @@ export const messages = {
   'widgets.board.jobs': 'Работа и пракса',
   'widgets.board.notices': 'Огласи',
   'widgets.building': 'Зграда',
+  'widgets.buildings': 'Локација',
   'widgets.capacity': 'Места',
   'widgets.consultations': 'Консултации',
   'widgets.consultationsCalendarHint':
@@ -426,8 +427,10 @@ export const messages = {
   'widgets.kind.av': 'Аудиториски',
   'widgets.kind.lv': 'Лабораториски',
   'widgets.kind.p': 'Предавања',
+  'widgets.mapOf': 'Мапа:',
   'widgets.new': 'Ново',
   'widgets.office': 'Кабинет',
+  'widgets.openInGoogleMaps': 'Отвори во Google Maps',
   'widgets.profile': 'Профил на ФИНКИ',
   'widgets.room': 'Просторија',
   'widgets.roomBookings': 'Распоред на просторијата',

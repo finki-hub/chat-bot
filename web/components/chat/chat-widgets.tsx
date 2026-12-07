@@ -16,12 +16,14 @@ import { useId, useState } from 'react';
 
 import { CourseCard } from '@/components/chat/course-card';
 import {
+  BuildingCards,
   PersonCard,
   RoomCards,
   SectionTitle,
   SemesterCard,
 } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
+import { selectBuildings } from '@/lib/buildings';
 import {
   dayNumber,
   downloadCalendar,
@@ -400,6 +402,7 @@ export const ChatWidgets = ({
       ? []
       : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
+  const buildings = selectBuildings(rooms, answer, question);
   const semesters =
     today === null ? [] : selectSemesters(checked, answer, question);
   const courses = selectCourses(checked, { answer, question });
@@ -410,6 +413,7 @@ export const ChatWidgets = ({
     timetables.length === 0 &&
     people.length === 0 &&
     rooms.length === 0 &&
+    buildings.length === 0 &&
     semesters.length === 0
   ) {
     return null;
@@ -434,6 +438,7 @@ export const ChatWidgets = ({
         />
       ))}
       {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
+      {buildings.length > 0 ? <BuildingCards buildings={buildings} /> : null}
       {semesters.map((semester) => (
         <SemesterCard
           key={`${semester.year}-${semester.kind}`}

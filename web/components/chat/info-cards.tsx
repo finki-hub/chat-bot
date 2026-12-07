@@ -8,6 +8,7 @@ import {
   ExternalLink,
   type LucideIcon,
   Mail,
+  Map as MapIcon,
   MapPin,
   Navigation,
   UsersRound,
@@ -18,6 +19,7 @@ import { useState } from 'react';
 import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
 
 import { Button } from '@/components/ui/button';
+import { type Building, embedMapUrl, googleMapsUrl } from '@/lib/buildings';
 import {
   consultationsCalendar,
   dayNumber,
@@ -394,6 +396,51 @@ export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
         <RoomCard
           key={room.name}
           room={room}
+        />
+      ))}
+    </ul>
+  </section>
+);
+
+const BuildingCard = ({ building }: { building: Building }) => (
+  <li className={`${CARD} flex min-w-0 flex-col gap-2 p-3`}>
+    <span className="text-sm font-semibold">{building.name}</span>
+    <iframe
+      className="h-44 w-full rounded-md border border-border/60"
+      loading="lazy"
+      referrerPolicy="strict-origin-when-cross-origin"
+      // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
+      sandbox="allow-scripts allow-same-origin allow-popups"
+      src={embedMapUrl(building)}
+      title={`${t('widgets.mapOf')} ${building.name}`}
+    />
+    <ExternalLinkText
+      href={googleMapsUrl(building)}
+      label={t('widgets.openInGoogleMaps')}
+    />
+  </li>
+);
+
+export const BuildingCards = ({
+  buildings,
+}: {
+  buildings: readonly Building[];
+}) => (
+  <section
+    aria-label={t('widgets.buildings')}
+    data-testid="widget-buildings"
+  >
+    <SectionTitle
+      icon={MapIcon}
+      label={t('widgets.buildings')}
+    />
+    <ul
+      className={`grid gap-2 ${buildings.length > 1 ? 'sm:grid-cols-2' : ''}`}
+    >
+      {buildings.map((building) => (
+        <BuildingCard
+          building={building}
+          key={building.code}
         />
       ))}
     </ul>
