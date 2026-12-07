@@ -23,6 +23,11 @@ describe('selectBuildings', () => {
     expect(codes([], '', 'kade e pf')).toStrictEqual(['ПФ']);
   });
 
+  it('understands names with the definite article', () => {
+    expect(codes([], '', 'Каде е Машинскиот факултет?')).toStrictEqual(['МФ']);
+    expect(codes([], '', 'kade e pedagoskiot')).toStrictEqual(['ПФ']);
+  });
+
   it('shows buildings the answer names only for location questions', () => {
     const answer = 'Студентската служба е во ТМФ, до кабинетот 117.';
 
