@@ -408,7 +408,7 @@ const BuildingCard = ({ building }: { building: Building }) => (
     <iframe
       className="h-44 w-full rounded-md border border-border/60"
       loading="lazy"
-      referrerPolicy="strict-origin-when-cross-origin"
+      referrerPolicy="no-referrer"
       // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
       sandbox="allow-scripts allow-same-origin allow-popups"
       src={embedMapUrl(building)}

@@ -21,7 +21,13 @@ type BuildingEntry = Building & {
 
 const BUILDINGS: readonly BuildingEntry[] = [
   {
-    aliases: ['Анекс на ФЕИТ', 'INNOFEIT', 'aneks na feit'],
+    aliases: [
+      'Анекс на ФЕИТ',
+      'Анексот на ФЕИТ',
+      'INNOFEIT',
+      'aneks na feit',
+      'aneksot na feit',
+    ],
     code: 'Анекс на ФЕИТ',
     googleCid: '7779452258757833087',
     lat: 42.0043468,
@@ -29,7 +35,7 @@ const BUILDINGS: readonly BuildingEntry[] = [
     name: 'Анекс на ФЕИТ (INNOFEIT)',
   },
   {
-    aliases: ['Анекс на МФ', 'aneks na mf'],
+    aliases: ['Анекс на МФ', 'Анексот на МФ', 'aneks na mf', 'aneksot na mf'],
     code: 'Анекс на МФ',
     googleCid: '14238564012626842377',
     lat: 42.0041537,
@@ -89,9 +95,13 @@ const BUILDINGS: readonly BuildingEntry[] = [
 
 const MAX_BUILDINGS = 2;
 
-// Asking where something is, in Cyrillic or Latin.
+// Asking where something is, in Cyrillic or Latin; stems start a word, so "академска" is not "каде".
 const WHERE_QUESTION =
-  /каде|kade|локациј|lokacij|мапа|mapa|стигн|stign|наоѓа|naogja|адреса|adresa|зграда|zgrada/iu;
+  /(?<!\p{Letter})(?:каде|kade|локациј|lokacij|мапа|mapa|стигн|stign|наоѓа|naogja|адреса|adresa|зграда|zgrada)/iu;
+
+// Asking what a name means, as in "Што е ПФ".
+const WHAT_IS_QUESTION =
+  /(?<!\p{Letter})(?:што е|shto e|sto e|što e)(?!\p{Letter})/iu;
 
 const isAnnex = (building: BuildingEntry): boolean =>
   building.code.startsWith('Анекс');
@@ -121,15 +131,22 @@ const mentioned = (text: string, building: BuildingEntry): number => {
   return indexes.length > 0 ? Math.min(...indexes) : -1;
 };
 
-type Texts = { answer: string; asksWhere: boolean; question: string };
+type Texts = {
+  answer: string;
+  asksWhat: boolean;
+  asksWhere: boolean;
+  question: string;
+};
 
 // The question's mentions sort before those only the answer makes; -1 when neither counts.
 const mentionOrder = (
   building: BuildingEntry,
-  { answer, asksWhere, question }: Texts,
+  { answer, asksWhat, asksWhere, question }: Texts,
 ): number => {
   const common = building.common === true;
-  const inQuestion = !asksWhere && common ? -1 : mentioned(question, building);
+  // A building named in passing ("професори од ФЕИТ") is not a reason for a map.
+  const asksAbout = asksWhere || (asksWhat && !common);
+  const inQuestion = asksAbout ? mentioned(question, building) : -1;
 
   if (inQuestion !== -1) {
     return inQuestion;
@@ -148,13 +165,14 @@ const toBuilding = ({ code, googleCid, lat, lon, name }: BuildingEntry) => ({
   name,
 });
 
-// The buildings to show a map for: those of the room cards, those the question names,
-// and those a location question's answer names.
+// The buildings to show a map for: those of the room cards, and those a location
+// or "what is" question or its answer names.
 export const selectBuildings = (
   rooms: readonly Room[],
   answer: string,
   question = '',
 ): Building[] => {
+  const asksWhat = WHAT_IS_QUESTION.test(question);
   const asksWhere = WHERE_QUESTION.test(question);
   const found = new Map<string, { index: number; item: Building }>();
 
@@ -169,7 +187,7 @@ export const selectBuildings = (
   for (const building of BUILDINGS) {
     const index = found.has(building.code)
       ? -1
-      : mentionOrder(building, { answer, asksWhere, question });
+      : mentionOrder(building, { answer, asksWhat, asksWhere, question });
 
     if (index !== -1) {
       found.set(building.code, {

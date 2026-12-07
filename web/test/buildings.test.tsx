@@ -61,8 +61,36 @@ describe('selectBuildings', () => {
   });
 });
 
+describe('selectBuildings ignores buildings named in passing', () => {
+  it('needs a location or "what is" question', () => {
+    expect(
+      codes(
+        [],
+        'Од ФЕИТ предаваат двајца.',
+        'Кои професори од ФЕИТ предаваат ВИ?',
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('does not read "каде" inside other words', () => {
+    expect(
+      codes(
+        [],
+        'Семестарот почнува во ТМФ.',
+        'Кога почнува академската година?',
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it('knows the inflected annex names', () => {
+    expect(
+      codes([], 'Кабинетот е во Анексот на ФЕИТ.', 'Каде е кабинетот?'),
+    ).toStrictEqual(['Анекс на ФЕИТ']);
+  });
+});
+
 describe('building links', () => {
-  const [pf] = selectBuildings([], '', 'ПФ');
+  const [pf] = selectBuildings([], '', 'Што е ПФ');
 
   it('opens the place in Google Maps', () => {
     expect(pf && googleMapsUrl(pf)).toBe(
