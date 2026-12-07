@@ -31,6 +31,7 @@ const CLASSES = `
 `;
 
 const LINE_BREAK = /\r?\n/u;
+const PF_MARKER = /marker=42\.000141,21\.405417/u;
 
 const entries = (table: string): TimetableEntry[] =>
   table
@@ -233,7 +234,10 @@ const chunks = (
 const ask = async (
   page: Page,
   url: string,
-  expected = 'Линеарна алгебра',
+  {
+    expected = 'Линеарна алгебра',
+    question = 'Кој е мојот распоред за 2г-КН?',
+  }: { expected?: string; question?: string } = {},
 ): Promise<void> => {
   await page.route('**/api/health', async (route) => {
     await route.fulfill({
@@ -245,9 +249,7 @@ const ask = async (
   await mockModels(page);
   await installMockChatState(page, { streamUrl: url });
   await page.goto('/');
-  await page
-    .getByTestId('composer-input')
-    .fill('Кој е мојот распоред за 2г-КН?');
+  await page.getByTestId('composer-input').fill(question);
   await page.getByTestId('composer-input').press('Enter');
   await expect(page.getByTestId('answer-text')).toContainText(expected);
 };
@@ -375,7 +377,7 @@ test.describe('chat widgets', () => {
     });
 
     try {
-      await ask(page, server.url, 'Јоксимоски');
+      await ask(page, server.url, { expected: 'Јоксимоски' });
       const person = page.getByTestId('widget-person');
 
       await expect(person).toContainText('д-р, Вонреден професор');
@@ -425,7 +427,7 @@ test.describe('chat widgets', () => {
     });
 
     try {
-      await ask(page, server.url, 'Веб програмирање');
+      await ask(page, server.url, { expected: 'Веб програмирање' });
       const course = page.getByTestId('widget-course');
 
       await expect(course).toContainText('F23L3W024');
@@ -445,6 +447,52 @@ test.describe('chat widgets', () => {
       );
       expect(overflow).toBeLessThanOrEqual(0);
       await shootWidgets(page, 'course-mobile-dark');
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+test.describe('building maps', () => {
+  test('shows a map for the building the question names', async ({ page }) => {
+    // The map itself comes from openstreetmap.org, which the test does not depend on.
+    await page.route('https://www.openstreetmap.org/**', async (route) => {
+      await route.fulfill({ body: '', contentType: 'text/html', status: 200 });
+    });
+
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks('„ПФ“ во распоредот значи Педагошки факултет.', []),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url, {
+        expected: 'Педагошки факултет',
+        question: 'Што е ПФ',
+      });
+      const card = page.getByTestId('widget-buildings');
+
+      await expect(card).toContainText('Педагошки факултет (ПФ)');
+      await expect(
+        card.getByTitle('Мапа: Педагошки факултет (ПФ)'),
+      ).toHaveAttribute('src', PF_MARKER);
+      await expect(
+        card.getByRole('link', { name: 'Отвори во Google Maps' }),
+      ).toHaveAttribute(
+        'href',
+        'https://maps.google.com/?cid=17916382581966404991',
+      );
+      await shootWidgets(page, 'building-desktop');
+
+      await page.setViewportSize({ height: 900, width: 390 });
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shootWidgets(page, 'building-mobile');
     } finally {
       await server.close();
     }
