@@ -1,0 +1,321 @@
+"""Live answer regression set: ask the running /chat/ endpoint and check the answers.
+
+Usage, inside the api container (from /app):
+
+    python -m tests.eval.live_eval run --model gpt-6-luna --out /tmp/live.jsonl
+    python -m tests.eval.live_eval score /tmp/live.jsonl --baseline /tmp/base.jsonl
+"""
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+import time
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final
+
+import httpx
+
+_GOLDEN: Final = Path(__file__).with_name("live_golden.jsonl")
+_DEFAULT_URL: Final = "http://127.0.0.1:8880/chat/"
+# "1.500", "1 500" and "1500" are the same amount.
+_DIGIT_GROUP: Final = re.compile(r"(?<=\d)[.\s  ](?=\d{3}(?!\d))")
+_SPACES: Final = re.compile(r"[\s  ]+")
+_LETTER: Final = re.compile(r"[^\W\d_]")
+_CYRILLIC: Final = re.compile(r"[Ѐ-ӿ]")
+_MK_MIN_CYRILLIC: Final = 0.6
+_EN_MAX_CYRILLIC: Final = 0.3
+
+
+@dataclass(frozen=True, slots=True)
+class LiveCase:
+    id: str
+    category: str
+    query: str
+    # Every group must match; a group matches when any of its phrases appears.
+    must: tuple[tuple[str, ...], ...]
+    must_not: tuple[str, ...]
+    language: str
+    # At least one of these tools must run, when given.
+    tools: tuple[str, ...]
+    history: tuple[dict[str, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LiveResult:
+    id: str
+    answer: str
+    tools: tuple[str, ...]
+    error: str | None
+
+
+def normalize(text: str) -> str:
+    text = _DIGIT_GROUP.sub("", text.casefold())
+    return _SPACES.sub(" ", text)
+
+
+def _phrases(value: Any, path: str) -> tuple[str, ...]:
+    if isinstance(value, str):
+        value = [value]
+    if (
+        not isinstance(value, list)
+        or not value
+        or not all(isinstance(item, str) and item.strip() for item in value)
+    ):
+        raise ValueError(f"{path}: expected a non-empty string or list of strings")
+    return tuple(value)
+
+
+def _case(row: Any, path: str) -> LiveCase:
+    if not isinstance(row, dict):
+        raise TypeError(f"{path}: expected an object")
+    for key in ("id", "category", "query"):
+        if not isinstance(row.get(key), str) or not row[key].strip():
+            raise ValueError(f"{path}.{key}: expected a non-empty string")
+    must = tuple(
+        _phrases(group, f"{path}.must[{index}]")
+        for index, group in enumerate(row.get("must", []))
+    )
+    must_not = row.get("must_not", [])
+    if not must and not must_not:
+        raise ValueError(f"{path}: a case needs must or must_not")
+    language = row.get("language", "mk")
+    if language not in {"mk", "en", "any"}:
+        raise ValueError(f"{path}.language: expected mk, en or any")
+    history = tuple(row.get("history", []))
+    if not all(
+        isinstance(turn, dict)
+        and turn.get("role") in {"user", "assistant"}
+        and isinstance(turn.get("content"), str)
+        for turn in history
+    ):
+        raise ValueError(f"{path}.history: expected role/content turns")
+    return LiveCase(
+        id=row["id"],
+        category=row["category"],
+        query=row["query"],
+        must=must,
+        must_not=_phrases(must_not, f"{path}.must_not") if must_not else (),
+        language=language,
+        tools=_phrases(row["tools"], f"{path}.tools") if "tools" in row else (),
+        history=history,
+    )
+
+
+def load_cases(path: Path = _GOLDEN) -> tuple[LiveCase, ...]:
+    cases: list[LiveCase] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if line.strip():
+            cases.append(_case(json.loads(line), f"{path.name}:{number}"))
+    ids = [case.id for case in cases]
+    if duplicates := sorted({case_id for case_id in ids if ids.count(case_id) > 1}):
+        raise ValueError(f"duplicate case ids: {', '.join(duplicates)}")
+    return tuple(cases)
+
+
+def _cyrillic_ratio(text: str) -> float:
+    letters = _LETTER.findall(re.sub(r"https?://\S+|`[^`]*`", "", text))
+    if not letters:
+        return 0.0
+    return sum(1 for letter in letters if _CYRILLIC.match(letter)) / len(letters)
+
+
+def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
+    if result is None:
+        return ("no result",)
+    if result.error is not None:
+        return (f"error: {result.error}",)
+    if not result.answer.strip():
+        return ("empty answer",)
+    answer = normalize(result.answer)
+    failures = [
+        f"missing: {' | '.join(group)}"
+        for group in case.must
+        if not any(normalize(phrase) in answer for phrase in group)
+    ]
+    failures.extend(
+        f"forbidden: {phrase}"
+        for phrase in case.must_not
+        if normalize(phrase) in answer
+    )
+    ratio = _cyrillic_ratio(result.answer)
+    if case.language == "mk" and ratio < _MK_MIN_CYRILLIC:
+        failures.append(f"not Macedonian (cyrillic {ratio:.2f})")
+    if case.language == "en" and ratio > _EN_MAX_CYRILLIC:
+        failures.append(f"not English (cyrillic {ratio:.2f})")
+    if case.tools and not set(case.tools) & set(result.tools):
+        failures.append(f"no tool: {' | '.join(case.tools)}")
+    return tuple(failures)
+
+
+def load_results(path: Path) -> dict[str, LiveResult]:
+    results: dict[str, LiveResult] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            results[row["id"]] = LiveResult(
+                id=row["id"],
+                answer=row.get("answer", ""),
+                tools=tuple(row.get("tools", [])),
+                error=row.get("error"),
+            )
+    return results
+
+
+def compare(
+    cases: tuple[LiveCase, ...],
+    current: dict[str, LiveResult],
+    baseline: dict[str, LiveResult],
+) -> tuple[list[str], list[str]]:
+    regressed, fixed = [], []
+    for case in cases:
+        if case.id not in baseline:
+            continue
+        before = not score(case, baseline[case.id])
+        after = not score(case, current.get(case.id))
+        if before and not after:
+            regressed.append(case.id)
+        elif after and not before:
+            fixed.append(case.id)
+    return regressed, fixed
+
+
+def _event_data(raw: str) -> Any:
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return raw
+
+
+async def _ask(
+    client: httpx.AsyncClient,
+    case: LiveCase,
+    args: argparse.Namespace,
+) -> dict[str, Any]:
+    body = {
+        "interface": args.interface,
+        "inference_model": args.model,
+        "messages": [*case.history, {"role": "user", "content": case.query}],
+        "user_id": str(uuid.uuid4()),
+    }
+    headers = {
+        "Accept": "text/event-stream",
+        "X-Conversation-Id": str(uuid.uuid4()),
+        "x-api-key": os.environ["API_KEY"],
+    }
+    text: list[str] = []
+    tools: list[str] = []
+    error: str | None = None
+    event = None
+    started = time.monotonic()
+    try:
+        async with client.stream("POST", args.url, json=body, headers=headers) as r:
+            if r.status_code != httpx.codes.OK:
+                error = f"HTTP {r.status_code}"
+            else:
+                async for line in r.aiter_lines():
+                    if line.startswith("event:"):
+                        event = line.removeprefix("event:").strip()
+                        continue
+                    if not line.startswith("data:"):
+                        continue
+                    data = _event_data(line.removeprefix("data:").strip())
+                    if event == "token":
+                        text.append(
+                            data.get("text", "")
+                            if isinstance(data, dict)
+                            else str(data)
+                        )
+                    elif event == "reset":
+                        text = []
+                    elif (
+                        event == "status"
+                        and isinstance(data, dict)
+                        and data.get("tool")
+                    ):
+                        tools.append(str(data["tool"]))
+                    elif event == "error":
+                        error = (
+                            data.get("code", str(data))
+                            if isinstance(data, dict)
+                            else str(data)
+                        )
+    except httpx.HTTPError as exc:
+        error = type(exc).__name__
+    return {
+        "answer": "".join(text),
+        "error": error,
+        "id": case.id,
+        "secs": round(time.monotonic() - started, 1),
+        "tools": tools,
+    }
+
+
+async def _run(args: argparse.Namespace) -> int:
+    cases = load_cases(args.golden)
+    if args.only:
+        cases = tuple(case for case in cases if case.id in set(args.only))
+    limit = asyncio.Semaphore(args.concurrency)
+
+    async def one(case: LiveCase) -> dict[str, Any]:
+        async with limit:
+            return await _ask(client, case, args)
+
+    async with httpx.AsyncClient(timeout=args.timeout) as client:
+        rows = await asyncio.gather(*(one(case) for case in cases))
+    args.out.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+    print(f"wrote {len(rows)} answers to {args.out}")
+    return _score(args.golden, args.out, None)
+
+
+def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
+    cases = load_cases(golden)
+    results = load_results(results_path)
+    failed = 0
+    for case in cases:
+        if case.id not in results:
+            continue
+        failures = score(case, results[case.id])
+        failed += bool(failures)
+        status = "PASS" if not failures else "FAIL  " + "; ".join(failures)
+        print(f"{case.id}: {status}")
+    ran = sum(case.id in results for case in cases)
+    print(f"\n{ran - failed}/{ran} passed")
+    if baseline_path is None:
+        return int(failed > 0)
+    regressed, fixed = compare(cases, results, load_results(baseline_path))
+    print(f"fixed: {', '.join(fixed) or '-'}")
+    print(f"regressed: {', '.join(regressed) or '-'}")
+    return int(bool(regressed))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="live_eval")
+    parser.add_argument("--golden", type=Path, default=_GOLDEN)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="ask every case and score the answers")
+    run.add_argument("--model", required=True)
+    run.add_argument("--out", type=Path, required=True)
+    run.add_argument("--url", default=_DEFAULT_URL)
+    run.add_argument("--interface", default="web", choices=["web", "discord"])
+    run.add_argument("--concurrency", type=int, default=3)
+    run.add_argument("--timeout", type=float, default=300)
+    run.add_argument("--only", nargs="*", help="case ids to run")
+    check = commands.add_parser("score", help="score saved answers")
+    check.add_argument("results", type=Path)
+    check.add_argument("--baseline", type=Path)
+    args = parser.parse_args(argv)
+    if args.command == "run":
+        return asyncio.run(_run(args))
+    return _score(args.golden, args.results, args.baseline)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

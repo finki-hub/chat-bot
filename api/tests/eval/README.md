@@ -252,3 +252,28 @@ python -m tests.eval.answer_compare
 
 The comparison reports fixed, newly regressed, and unchanged failing cases. It exits
 non-zero when the candidate introduces any new regression.
+
+## Live answer regression set — `live_golden.jsonl`
+
+About 60 student questions asked through the running `/chat/` endpoint, so retrieval,
+tools and the prompts are all exercised. Each case lists the facts the answer must
+contain and the text it must not. A fact is a group of accepted spellings, and amounts
+match however they are written ("1.500", "1 500", "1500"). Cases can also require one
+of a set of tools, a language (`mk`, `en` or `any`), and earlier turns in `history`.
+Facts come from the FAQs, so update a case when its FAQ changes.
+
+Run it inside the api container after a prompt, tool or model change, then compare with
+the previous run:
+
+```bash
+docker exec -w /app finki-hub-chat-bot-api-1 \
+    python -m tests.eval.live_eval run --model gpt-6-luna --out /tmp/live.jsonl
+docker exec -w /app finki-hub-chat-bot-api-1 \
+    python -m tests.eval.live_eval score /tmp/live.jsonl --baseline /tmp/live-before.jsonl
+```
+
+`run` uses the container's `API_KEY` and prints every case as `PASS` or `FAIL`.
+`score --baseline` exits non-zero only when a case that passed before now fails.
+Answers vary between runs, so rerun a single failure with `run --only <id>` before
+treating it as a regression. The checks are lexical: read a failing answer before
+changing the prompt or the case.
