@@ -64,7 +64,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
-    "eslint-config-imperium": "^5.0.0",
+    "eslint-config-imperium": "^5.2.0",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.4",
     "typescript": "6.0.3",
