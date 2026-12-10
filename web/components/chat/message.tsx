@@ -251,6 +251,29 @@ export const MessageError = ({
   );
 };
 
+// A pending answer with no text, status, error, reasoning or stages shows the dots.
+const nothingShownYet = ({
+  errorPart,
+  pending,
+  reasoningText,
+  stageCount,
+  statusPart,
+  text,
+}: {
+  errorPart?: ErrorNotice;
+  pending?: boolean;
+  reasoningText: string;
+  stageCount: number;
+  statusPart?: StatusPart;
+  text: null | string;
+}): boolean =>
+  Boolean(pending) &&
+  !text &&
+  !statusPart &&
+  !errorPart &&
+  reasoningText.length === 0 &&
+  stageCount === 0;
+
 // Keep in sync with the `duration-300` exit transition on the stepper wrapper.
 const STEP_EXIT_MS = 300;
 
@@ -293,12 +316,14 @@ const AssistantMessageStatus = ({
   const showDots =
     awaitingModel ||
     (!toolCallsShown &&
-      Boolean(pending) &&
-      !text &&
-      !statusPart &&
-      !errorPart &&
-      reasoningText.length === 0 &&
-      stages.length === 0);
+      nothingShownYet({
+        errorPart,
+        pending,
+        reasoningText,
+        stageCount: stages.length,
+        statusPart,
+        text,
+      }));
 
   if (!toolCallsShown && stepper.mounted) {
     // Collapse + fade the steps on exit (grid-rows 1fr→0fr squashes them
@@ -642,6 +667,71 @@ const awaitingActivityLabel = (message: MyUIMessage): string => {
     : t('activity.readingResults');
 };
 
+const reasoningState = ({
+  message,
+  pending,
+  reasoningText,
+  text,
+}: {
+  message: MyUIMessage;
+  pending?: boolean;
+  reasoningText: string;
+  text: null | string;
+}) => {
+  const hasReasoning = reasoningText.length > 0;
+  const streaming = Boolean(pending) && hasReasoning && text === null;
+
+  return {
+    finished:
+      !streaming && hasReasoning
+        ? {
+            durationMs: message.metadata?.diagnostics?.thinkingMs,
+            text: reasoningText,
+          }
+        : undefined,
+    // Reasoning streaming right now has its own live label, so the wait line steps aside.
+    live: Boolean(pending) && message.parts.at(-1)?.type === 'reasoning',
+    streaming,
+  };
+};
+
+const AnswerFooter = ({
+  actions,
+  answer,
+  message,
+  question,
+}: {
+  actions?: ReactNode;
+  answer: string;
+  message: MyUIMessage;
+  question?: string;
+}) => {
+  const metadata = message.metadata;
+
+  return (
+    <>
+      <ChatWidgets
+        answer={answer}
+        question={question}
+        widgets={metadata?.widgets}
+      />
+      <MessageFooter
+        actions={actions}
+        diagnostics={metadata?.diagnostics}
+        inferenceModel={metadata?.inferenceModel}
+        responseId={metadata?.responseId}
+        sources={metadata?.sources ?? []}
+        timing={metadata?.timing}
+      />
+    </>
+  );
+};
+
+const hasTextAfterFirstToolCall = (message: MyUIMessage): boolean =>
+  nonEmptyTexts(
+    message.parts.slice(message.parts.findIndex(isToolCallPart) + 1),
+  ).length > 0;
+
 export const AssistantMessage = ({
   actions,
   errorPart,
@@ -665,23 +755,16 @@ export const AssistantMessage = ({
   // so sources and actions keep their place; a preamble before the first call
   // does not count.
   const footerVisible =
-    answerVisible ||
-    (withToolCalls &&
-      nonEmptyTexts(
-        message.parts.slice(message.parts.findIndex(isToolCallPart) + 1),
-      ).length > 0);
-  const reasoningStreaming =
-    Boolean(pending) && reasoningText.length > 0 && text === null;
-  // Reasoning streaming right now has its own live label, so the wait line steps aside.
-  const reasoningLive =
-    Boolean(pending) && message.parts.at(-1)?.type === 'reasoning';
+    answerVisible || (withToolCalls && hasTextAfterFirstToolCall(message));
+  const {
+    finished: finishedReasoning,
+    live: reasoningLive,
+    streaming: reasoningStreaming,
+  } = reasoningState({ message, pending, reasoningText, text });
   const awaitingLabel = awaitingActivityLabel(message);
 
-  const timing = message.metadata?.timing;
   const diagnostics = message.metadata?.diagnostics;
-  const inferenceModel = message.metadata?.inferenceModel;
   const sources = message.metadata?.sources ?? [];
-  const responseId = message.metadata?.responseId;
   const fullAnswer = answerText(message) ?? '';
   // One instance for the whole stream, so it keeps its place and toggle state.
   const reasoning =
@@ -704,11 +787,7 @@ export const AssistantMessage = ({
           {!withToolCalls && answerVisible ? reasoning : null}
           {withToolCalls ? (
             <InterleavedParts
-              finishedReasoning={
-                !reasoningStreaming && reasoningText.length > 0
-                  ? { durationMs: diagnostics?.thinkingMs, text: reasoningText }
-                  : undefined
-              }
+              finishedReasoning={finishedReasoning}
               message={message}
               pending={Boolean(pending)}
               reasoning={reasoning}
@@ -748,21 +827,12 @@ export const AssistantMessage = ({
           {/* Cards come with the answer, so they never appear before the text they
             support; then one quiet row of actions, the sources toggle and timing. */}
           {footerVisible ? (
-            <>
-              <ChatWidgets
-                answer={fullAnswer}
-                question={question}
-                widgets={message.metadata?.widgets}
-              />
-              <MessageFooter
-                actions={actions}
-                diagnostics={diagnostics}
-                inferenceModel={inferenceModel}
-                responseId={responseId}
-                sources={sources}
-                timing={timing}
-              />
-            </>
+            <AnswerFooter
+              actions={actions}
+              answer={fullAnswer}
+              message={message}
+              question={question}
+            />
           ) : null}
         </MessageContent>
       </CitationProvider>

@@ -82,13 +82,13 @@ export const formatDocumentDate = (
   const day = DAY_RE.exec(value)?.groups;
 
   if (day !== undefined) {
-    return `${day['day']}.${day['month']}.${day['year']}`;
+    return [day['day'], day['month'], day['year']].join('.');
   }
 
   const month = MONTH_RE.exec(value)?.groups;
 
   if (month !== undefined) {
-    return `${month['month']}.${month['year']}`;
+    return [month['month'], month['year']].join('.');
   }
 
   return YEAR_RE.test(value) ? value : null;

@@ -28,6 +28,7 @@ import { ConversationList } from '@/components/shell/conversation-list';
 import { Sidebar } from '@/components/shell/sidebar';
 import { useUiStore } from '@/lib/ui-store';
 import {
+  createMediaQueryList,
   createMemoryStorage,
   ResizeObserverStub,
 } from '@/test/helpers/dom-stubs';
@@ -388,8 +389,10 @@ const jsonOk = (body: unknown): Response =>
 
 const respondTo = (
   url: string,
-  method = 'GET',
-  chat?: { answer?: string; responseId?: string },
+  {
+    chat,
+    method = 'GET',
+  }: { chat?: { answer?: string; responseId?: string }; method?: string } = {},
 ): Promise<Response> => {
   if (url.endsWith('/api/models')) {
     return Promise.resolve(jsonOk([CLAUDE, GPT]));
@@ -459,7 +462,7 @@ const mockKeylessCatalog = (sponsoredAvailability: string) => {
     }
     return url.endsWith('/api/chat/credentials')
       ? Promise.resolve(jsonOk([]))
-      : respondTo(url, methodOf(input, init));
+      : respondTo(url, { method: methodOf(input, init) });
   });
 };
 
@@ -490,7 +493,9 @@ describe('ChatPage persistence', () => {
       'fetch',
       vi.fn<
         (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
-      >((input, init) => respondTo(urlOf(input), methodOf(input, init))),
+      >((input, init) =>
+        respondTo(urlOf(input), { method: methodOf(input, init) }),
+      ),
     );
   });
 
@@ -515,16 +520,7 @@ describe('ChatPage persistence', () => {
   });
 
   it('keeps the sidebar modal below the large-screen breakpoint', async () => {
-    const media: MediaQueryList = {
-      addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
-      addListener: vi.fn<MediaQueryList['addListener']>(),
-      dispatchEvent: vi.fn<MediaQueryList['dispatchEvent']>(() => true),
-      matches: false,
-      media: '(min-width: 1024px)',
-      onchange: null,
-      removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
-      removeListener: vi.fn<MediaQueryList['removeListener']>(),
-    };
+    const media = createMediaQueryList(false, '(min-width: 1024px)');
     const matchMediaMock = vi.fn<(query: string) => MediaQueryList>(
       () => media,
     );
@@ -574,7 +570,7 @@ describe('ChatPage persistence', () => {
       const url = urlOf(input);
       return url.endsWith('/api/health')
         ? Promise.resolve(Response.json({ ok: false }, { status: 503 }))
-        : respondTo(url, methodOf(input, init));
+        : respondTo(url, { method: methodOf(input, init) });
     });
 
     renderChatPage();
@@ -668,7 +664,7 @@ describe('ChatPage persistence', () => {
       }
       return url.endsWith('/api/feedback') && methodOf(input, init) === 'POST'
         ? Promise.resolve(jsonOk({ ok: true }))
-        : respondTo(url, methodOf(input, init));
+        : respondTo(url, { method: methodOf(input, init) });
     });
 
     const user = userEvent.setup();
@@ -722,9 +718,9 @@ describe('ChatPage persistence', () => {
         );
       }
 
-      return respondTo(url, methodOf(input, init), {
-        answer: 'Нов одговор',
-        responseId: 'resp-new',
+      return respondTo(url, {
+        chat: { answer: 'Нов одговор', responseId: 'resp-new' },
+        method: methodOf(input, init),
       });
     });
 
@@ -786,9 +782,9 @@ describe('ChatPage persistence', () => {
         );
       }
 
-      return respondTo(url, methodOf(input, init), {
-        answer: 'Регенериран прв',
-        responseId: 'resp-a1-new',
+      return respondTo(url, {
+        chat: { answer: 'Регенериран прв', responseId: 'resp-a1-new' },
+        method: methodOf(input, init),
       });
     });
 
@@ -853,7 +849,7 @@ describe('ChatPage persistence', () => {
         );
       }
 
-      return respondTo(url, methodOf(input, init));
+      return respondTo(url, { method: methodOf(input, init) });
     });
 
     renderChatPage();
@@ -905,7 +901,7 @@ describe('ChatPage persistence', () => {
         );
       }
 
-      return respondTo(url, methodOf(input, init));
+      return respondTo(url, { method: methodOf(input, init) });
     });
 
     renderChatPage();
@@ -944,7 +940,7 @@ describe('ChatPage persistence', () => {
         );
       }
 
-      return respondTo(url, methodOf(input, init));
+      return respondTo(url, { method: methodOf(input, init) });
     });
 
     renderChatPage();

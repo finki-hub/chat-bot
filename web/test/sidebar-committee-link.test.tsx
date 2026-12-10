@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Sidebar } from '@/components/shell/sidebar';
 import { t } from '@/lib/i18n';
+import { createMediaQueryList } from '@/test/helpers/dom-stubs';
 
 const closeSidebarOnMobileMock = vi.fn<(onClose: () => void) => void>();
 
@@ -42,23 +43,14 @@ vi.mock('@/components/shell/sidebar-helpers', async () => {
   };
 });
 
-const createMediaQueryList = (): MediaQueryList => ({
-  addEventListener: vi.fn<() => void>(),
-  addListener: vi.fn<() => void>(),
-  dispatchEvent: vi.fn<() => boolean>(() => true),
-  matches: true,
-  media: '',
-  onchange: null,
-  removeEventListener: vi.fn<() => void>(),
-  removeListener: vi.fn<() => void>(),
-});
-
 describe('Sidebar committee link', () => {
   beforeEach(() => {
     closeSidebarOnMobileMock.mockClear();
     vi.stubGlobal(
       'matchMedia',
-      vi.fn<(query: string) => MediaQueryList>(() => createMediaQueryList()),
+      vi.fn<(query: string) => MediaQueryList>(() =>
+        createMediaQueryList(true),
+      ),
     );
   });
 

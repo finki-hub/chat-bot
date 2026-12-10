@@ -3,7 +3,7 @@
 /* Decorative sign-in showcase: a self-playing chat window that cycles through
    condensed real Q&A exchanges as if sent in one conversation. Entirely
    presentational — aria-hidden, pointer-events-none, nothing is interactive. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 type Exchange = {
   answer: string;
@@ -135,9 +135,23 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
 const prefersReducedMotion = () =>
-  typeof matchMedia === 'function' &&
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
+  typeof matchMedia === 'function' && matchMedia(REDUCED_MOTION_QUERY).matches;
+
+const subscribeToReducedMotion = (onChange: () => void) => {
+  if (typeof matchMedia !== 'function') {
+    return () => {};
+  }
+  const query = matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener('change', onChange);
+  return () => {
+    query.removeEventListener('change', onChange);
+  };
+};
+
+const noReducedMotionOnServer = () => false;
 
 const waitUntilVisible = async () => {
   if (!document.hidden) {
@@ -202,13 +216,27 @@ const TypingDots = () => (
   </div>
 );
 
+type ChatMessage = {
+  key: string;
+  role: 'assistant' | 'user';
+  source?: ExchangeSource;
+  text: string;
+};
+
+// With reduced motion the first exchange is shown at once, without the animation.
+const STATIC_MESSAGES: ChatMessage[] = EXCHANGES.slice(0, 1).flatMap(
+  (exchange) => [
+    { key: 'static-q', role: 'user', text: exchange.question },
+    {
+      key: 'static-a',
+      role: 'assistant',
+      source: exchange.source,
+      text: exchange.answer,
+    },
+  ],
+);
+
 export const ChatShowcase = () => {
-  type ChatMessage = {
-    key: string;
-    role: 'assistant' | 'user';
-    source?: ExchangeSource;
-    text: string;
-  };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // slotReserved mounts the fixed-height indicator slot; typing fades the
   // dots in inside it without changing the layout
@@ -216,8 +244,17 @@ export const ChatShowcase = () => {
   const [typing, setTyping] = useState(false);
   const [fading, setFading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    prefersReducedMotion,
+    noReducedMotionOnServer,
+  );
+  const shownMessages = reducedMotion ? STATIC_MESSAGES : messages;
 
   useEffect(() => {
+    if (reducedMotion) {
+      return () => {};
+    }
     let alive = true;
     const isAlive = () => alive;
 
@@ -282,26 +319,12 @@ export const ChatShowcase = () => {
       }
     };
 
-    const [first] = EXCHANGES;
-
-    if (first !== undefined && prefersReducedMotion()) {
-      setMessages([
-        { key: 'static-q', role: 'user', text: first.question },
-        {
-          key: 'static-a',
-          role: 'assistant',
-          source: first.source,
-          text: first.answer,
-        },
-      ]);
-    } else {
-      void run();
-    }
+    void run();
 
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -314,7 +337,7 @@ export const ChatShowcase = () => {
     });
     // deliberately not keyed on the typing state: the indicator fades into
     // space reserved at send time, so it must never trigger a scroll
-  }, [messages]);
+  }, [shownMessages]);
 
   return (
     <div
@@ -341,7 +364,7 @@ export const ChatShowcase = () => {
         <div
           className={`space-y-4 transition-opacity duration-500 ${fading ? 'opacity-0' : 'opacity-100'}`}
         >
-          {messages.map((message) =>
+          {shownMessages.map((message) =>
             message.role === 'user' ? (
               <div
                 className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-secondary px-4 py-2.5 text-pretty text-sm leading-relaxed shadow-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"

@@ -171,23 +171,30 @@ export const Sidebar = ({
     focusSearchInput();
   }, [open]);
 
-  useEffect(() => {
-    searchControllerRef.current?.abort();
+  // A new search resets its state while rendering, before the effect fetches it.
+  const searchKey = `${searchNonce}:${trimmedQuery}`;
+  const [shownSearchKey, setShownSearchKey] = useState(searchKey);
+  if (shownSearchKey !== searchKey) {
+    setShownSearchKey(searchKey);
     setLoadingMore(false);
     setLoadMoreError(false);
-
+    setSearchError(false);
+    setSearchLoading(serverSearch);
     if (!serverSearch) {
-      setSearchError(false);
-      setSearchLoading(false);
       setSearchResults([]);
       setSearchHasMore(false);
+    }
+  }
+
+  useEffect(() => {
+    searchControllerRef.current?.abort();
+
+    if (!serverSearch) {
       return () => {};
     }
 
     const controller = new AbortController();
     searchControllerRef.current = controller;
-    setSearchError(false);
-    setSearchLoading(true);
 
     const timer = setTimeout(() => {
       void (async () => {

@@ -45,6 +45,13 @@ const subscribeToMediaQuery = (
   };
 };
 
+// A pending value applies only while its own conversation is open.
+const valueForConversation = <T extends { conversationId: string }>(
+  value: null | T,
+  activeId: null | string,
+): T | undefined =>
+  value !== null && value.conversationId === activeId ? value : undefined;
+
 export const ChatScreen = () => {
   const model = useUiStore((s) => s.model);
   const setModel = useUiStore((s) => s.setModel);
@@ -191,14 +198,9 @@ export const ChatScreen = () => {
     status,
     submitMessage,
   } = useConversations(model, unavailable, reasoningActive);
-  const selectedConversationTitleValue =
-    selectedConversationTitle !== null &&
-    selectedConversationTitle.conversationId === activeId
-      ? selectedConversationTitle.title
-      : null;
   const activeConversationTitle =
     conversations.find((conversation) => conversation.id === activeId)?.title ??
-    selectedConversationTitleValue ??
+    valueForConversation(selectedConversationTitle, activeId)?.title ??
     t('conversation.untitled');
   const handleSelectConversation = useCallback(
     (id: string) => {
@@ -232,10 +234,10 @@ export const ChatScreen = () => {
   const handleJumpHandled = useCallback(() => {
     setPendingJump(null);
   }, []);
-  const jumpToMessageId =
-    pendingJump !== null && pendingJump.conversationId === activeId
-      ? pendingJump.messageId
-      : undefined;
+  const jumpToMessageId = valueForConversation(
+    pendingJump,
+    activeId,
+  )?.messageId;
   const { followUps, markStopped } = useFollowUpSuggestions({
     activeError,
     conversationId: activeId,

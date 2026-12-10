@@ -1,10 +1,22 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import type { ModelCatalog } from '@/lib/api-types';
 
 /* eslint-disable camelcase -- catalog fixtures mirror the API wire contract. */
 import { installMockChatState } from './helpers/chat-state';
 import { mockModels } from './helpers/models';
+
+// A layout check needs the element on screen, so a missing box fails the test.
+const boxOf = async (locator: Locator) => {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error('Element has no bounding box');
+  }
+  return box;
+};
+
+const bottomOf = (box: { height: number; y: number }): number =>
+  box.y + box.height;
 
 type MockSessionUser = {
   readonly email?: string;
@@ -333,35 +345,27 @@ test('credential save errors stay attributed and visible at responsive heights',
     ).toBe(0);
     if (viewport.label === 'mobile-constrained-640') {
       await test.step('keeps the scroll body separate from fixed actions', async () => {
-        const dialogBox = await dialog.boundingBox();
-        const alertBox = await alert.boundingBox();
+        const dialogBox = await boxOf(dialog);
+        const alertBox = await boxOf(alert);
         const scroller = dialog
           .locator(CREDENTIAL_FORM_REGION_SELECTOR)
           .first();
         const actionArea = dialog
           .locator(CREDENTIAL_FORM_REGION_SELECTOR)
           .last();
-        const scrollerBox = await scroller.boundingBox();
-        const actionAreaBox = await actionArea.boundingBox();
-        const saveBox = await dialog
-          .getByRole('button', { name: SAVE_CREDENTIALS_LABEL })
-          .boundingBox();
-        expect(dialogBox?.y).toBeGreaterThanOrEqual(0);
-        expect(
-          (dialogBox?.y ?? 0) + (dialogBox?.height ?? Infinity),
-        ).toBeLessThanOrEqual(viewport.height);
-        expect(
-          (scrollerBox?.y ?? Infinity) + (scrollerBox?.height ?? Infinity),
-        ).toBeLessThanOrEqual(actionAreaBox?.y ?? 0);
-        expect(alertBox?.y).toBeGreaterThanOrEqual(actionAreaBox?.y ?? 0);
-        expect(alertBox?.y).toBeGreaterThanOrEqual(dialogBox?.y ?? 0);
-        expect(scrollerBox?.height).toBeGreaterThan(0);
-        expect(
-          (alertBox?.y ?? Infinity) + (alertBox?.height ?? 0),
-        ).toBeLessThan(saveBox?.y ?? 0);
-        expect(
-          (saveBox?.y ?? Infinity) + (saveBox?.height ?? 0),
-        ).toBeLessThanOrEqual(viewport.height);
+        const scrollerBox = await boxOf(scroller);
+        const actionAreaBox = await boxOf(actionArea);
+        const saveBox = await boxOf(
+          dialog.getByRole('button', { name: SAVE_CREDENTIALS_LABEL }),
+        );
+        expect(dialogBox.y).toBeGreaterThanOrEqual(0);
+        expect(bottomOf(dialogBox)).toBeLessThanOrEqual(viewport.height);
+        expect(bottomOf(scrollerBox)).toBeLessThanOrEqual(actionAreaBox.y);
+        expect(alertBox.y).toBeGreaterThanOrEqual(actionAreaBox.y);
+        expect(alertBox.y).toBeGreaterThanOrEqual(dialogBox.y);
+        expect(scrollerBox.height).toBeGreaterThan(0);
+        expect(bottomOf(alertBox)).toBeLessThan(saveBox.y);
+        expect(bottomOf(saveBox)).toBeLessThanOrEqual(viewport.height);
       });
     }
   }
@@ -424,24 +428,18 @@ test('short credential error states keep both actions inside the dialog', async 
     )
     .toBe(true);
 
-  const dialogBox = await dialog.boundingBox();
-  const scrollerBox = await scroller.boundingBox();
-  const actionAreaBox = await actionArea.boundingBox();
-  const alertBox = await alert.boundingBox();
-  const cancelBox = await cancel.boundingBox();
-  const saveBox = await save.boundingBox();
-  const dialogBottom = (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0);
+  const dialogBox = await boxOf(dialog);
+  const scrollerBox = await boxOf(scroller);
+  const actionAreaBox = await boxOf(actionArea);
+  const alertBox = await boxOf(alert);
+  const cancelBox = await boxOf(cancel);
+  const saveBox = await boxOf(save);
+  const dialogBottom = bottomOf(dialogBox);
 
-  expect(alertBox?.y).toBeGreaterThanOrEqual(scrollerBox?.y ?? 0);
-  expect(
-    (scrollerBox?.y ?? Infinity) + (scrollerBox?.height ?? Infinity),
-  ).toBeLessThanOrEqual(actionAreaBox?.y ?? 0);
-  expect(
-    (cancelBox?.y ?? Infinity) + (cancelBox?.height ?? 0),
-  ).toBeLessThanOrEqual(dialogBottom);
-  expect((saveBox?.y ?? Infinity) + (saveBox?.height ?? 0)).toBeLessThanOrEqual(
-    dialogBottom,
-  );
+  expect(alertBox.y).toBeGreaterThanOrEqual(scrollerBox.y);
+  expect(bottomOf(scrollerBox)).toBeLessThanOrEqual(actionAreaBox.y);
+  expect(bottomOf(cancelBox)).toBeLessThanOrEqual(dialogBottom);
+  expect(bottomOf(saveBox)).toBeLessThanOrEqual(dialogBottom);
 });
 
 test('all provider failures keep credential actions inside a constrained viewport', async ({

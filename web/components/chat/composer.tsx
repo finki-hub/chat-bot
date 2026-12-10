@@ -62,6 +62,27 @@ const Disclaimer = ({ shown }: { shown: boolean }) => (
   </div>
 );
 
+const modelPlaceholderText = ({
+  credentialsError,
+  modelsError,
+  modelsLoading,
+}: {
+  credentialsError: boolean;
+  modelsError: boolean;
+  modelsLoading: boolean;
+}): string => {
+  if (modelsLoading) {
+    return t('composer.modelsLoading');
+  }
+  if (modelsError) {
+    return t('composer.modelsError');
+  }
+  if (credentialsError) {
+    return t('composer.credentialsError');
+  }
+  return t('composer.model');
+};
+
 export const Composer = ({
   availableProviders,
   credentialsError,
@@ -96,14 +117,11 @@ export const Composer = ({
     (credentialsError === true && !hasSponsoredAccess) ||
     (credentialsLoading && !hasSponsoredAccess) ||
     noModels;
-  let modelPlaceholder = t('composer.model');
-  if (modelsLoading === true) {
-    modelPlaceholder = t('composer.modelsLoading');
-  } else if (modelsError === true) {
-    modelPlaceholder = t('composer.modelsError');
-  } else if (credentialsError === true && !hasSponsoredAccess) {
-    modelPlaceholder = t('composer.credentialsError');
-  }
+  const modelPlaceholder = modelPlaceholderText({
+    credentialsError: credentialsError === true && !hasSponsoredAccess,
+    modelsError: modelsError === true,
+    modelsLoading: modelsLoading === true,
+  });
 
   // Keep the input ready for typing on desktop: focus on mount and whenever a
   // response finishes (status returns to `ready`). Skip on small screens (so the

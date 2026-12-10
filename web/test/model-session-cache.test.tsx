@@ -1,5 +1,4 @@
 import type { Session } from 'next-auth';
-import type { ReactNode } from 'react';
 
 import {
   QueryClient,
@@ -8,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type SessionContextValue, useSession } from 'next-auth/react';
+import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Providers } from '@/app/providers';
@@ -123,7 +123,9 @@ describe('session-scoped model cache', () => {
     let queryClient: QueryClient | undefined;
     const CacheProbe = () => {
       const client = useQueryClient();
-      queryClient = client;
+      useEffect(() => {
+        queryClient = client;
+      }, [client]);
       return null;
     };
     useUiStore.setState({ model: 'model-from-session-a' });

@@ -17,6 +17,7 @@ import type {
 import { CredentialBaseUrlRejectedError } from '@/components/shell/credential-settings-client';
 import { CredentialSettingsDialog } from '@/components/shell/credential-settings-dialog';
 import { CREDENTIALS_QUERY_KEY } from '@/lib/use-credentials';
+import { createMediaQueryList } from '@/test/helpers/dom-stubs';
 
 type SaveCredentialInput = {
   readonly apiKey: string;
@@ -510,18 +511,9 @@ describe('CredentialSettingsDialog accessibility regressions', () => {
   it('keeps a corrected failed field visible in a short dialog', async () => {
     vi.stubGlobal(
       'matchMedia',
-      vi.fn<(query: string) => MediaQueryList>((query) => ({
-        addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
-        addListener: vi.fn<MediaQueryList['addListener']>(),
-        dispatchEvent: vi
-          .fn<MediaQueryList['dispatchEvent']>()
-          .mockReturnValue(true),
-        matches: query === '(max-height: 30rem)',
-        media: query,
-        onchange: null,
-        removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
-        removeListener: vi.fn<MediaQueryList['removeListener']>(),
-      })),
+      vi.fn<(query: string) => MediaQueryList>((query) =>
+        createMediaQueryList(query === '(max-height: 30rem)', query),
+      ),
     );
     saveCredentialMock.mockResolvedValue(null);
     renderDialog();

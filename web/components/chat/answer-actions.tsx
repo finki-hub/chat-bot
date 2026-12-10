@@ -48,6 +48,19 @@ const sendDislikeDetails = async (
   }
 };
 
+const copyableText = (
+  message: MyUIMessage,
+  citations: ReturnType<typeof useCitations>,
+): string => {
+  const answer = answerText(message) ?? '';
+
+  return withSourceList(
+    citations === null ? answer : renumberText(answer, citations.numbering),
+    citations?.sources ?? message.metadata?.sources ?? [],
+    t('sources.title'),
+  );
+};
+
 export const AnswerActions = ({
   message,
   onRegenerate,
@@ -70,13 +83,7 @@ export const AnswerActions = ({
     return null;
   }
 
-  const text = withSourceList(
-    citations === null
-      ? (answerText(message) ?? '')
-      : renumberText(answerText(message) ?? '', citations.numbering),
-    citations?.sources ?? message.metadata?.sources ?? [],
-    t('sources.title'),
-  );
+  const text = copyableText(message, citations);
   const votingDisabled = pending || submittingFeedback;
 
   const copy = async (): Promise<void> => {

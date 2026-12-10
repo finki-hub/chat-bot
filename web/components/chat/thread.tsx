@@ -194,6 +194,26 @@ const UnansweredNotice = ({ onRetry }: { onRetry?: () => void }) => (
   </output>
 );
 
+// Remount the scroll container when another conversation, or the welcome screen, shows.
+const conversationKey = (
+  messages: readonly MyUIMessage[],
+  conversationId: null | string | undefined,
+): string =>
+  `${messages.at(0)?.id ?? conversationId ?? 'unscoped'}:${messages.length === 0 ? 'welcome' : 'messages'}`;
+
+const isAwaitingReply = ({
+  activeStatus,
+  lastMessage,
+  streaming,
+}: {
+  activeStatus: unknown;
+  lastMessage: MyUIMessage | undefined;
+  streaming: boolean;
+}): boolean =>
+  streaming &&
+  (lastMessage?.role !== 'assistant' ||
+    (activeStatus === undefined && isBlank(lastMessage)));
+
 export const Thread = ({
   activeError,
   activeStatus,
@@ -222,10 +242,11 @@ export const Thread = ({
   const lastMessage = messages.at(-1);
   const editQuestion = streaming ? undefined : onEditMessage;
   const settledLastMessageId = streaming ? undefined : lastMessage?.id;
-  const awaitingReply =
-    streaming &&
-    (lastMessage?.role !== 'assistant' ||
-      (activeStatus === undefined && isBlank(lastMessage)));
+  const awaitingReply = isAwaitingReply({
+    activeStatus,
+    lastMessage,
+    streaming,
+  });
   const { hideBlankLastAnswer, unanswered } = lastAnswerState({
     activeError,
     activeStatus,
@@ -309,7 +330,7 @@ export const Thread = ({
     <Conversation
       className="flex-1"
       initial={conversationInitial}
-      key={`${messages.at(0)?.id ?? conversationId ?? 'unscoped'}:${messages.length === 0 ? 'welcome' : 'messages'}`}
+      key={conversationKey(messages, conversationId)}
     >
       <ConversationContent>
         {messages.length === 0 ? (
@@ -367,20 +388,18 @@ export const Thread = ({
                   tabIndex={-1}
                 >
                   <AssistantMessage
-                    actions={renderActions ? renderActions(m) : undefined}
-                    errorPart={
-                      isLastAssistant
-                        ? (activeError ?? m.metadata?.error)
-                        : m.metadata?.error
-                    }
+                    actions={renderActions?.(m)}
+                    {...(isLastAssistant
+                      ? {
+                          errorPart: activeError ?? m.metadata?.error,
+                          onManageCredentials,
+                          onRetry,
+                          retryPending,
+                        }
+                      : { errorPart: m.metadata?.error })}
                     message={m}
-                    onManageCredentials={
-                      isLastAssistant ? onManageCredentials : undefined
-                    }
-                    onRetry={isLastAssistant ? onRetry : undefined}
                     pending={activeAssistant}
                     question={questionBefore(messages, index)}
-                    retryPending={isLastAssistant ? retryPending : undefined}
                     statusPart={activeAssistant ? activeStatus : undefined}
                   />
                   <FollowUpSuggestions

@@ -9,6 +9,7 @@ import {
   ConversationScrollButton,
 } from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
+import { createMediaQueryList } from '@/test/helpers/dom-stubs';
 
 const stickToBottom = vi.hoisted(() => {
   type StickToBottomRootProps = {
@@ -39,24 +40,6 @@ vi.mock('use-stick-to-bottom', () => ({
     scrollToBottom: stickToBottom.scrollToBottom,
   }),
 }));
-
-const createMediaQueryList = (
-  matches: boolean,
-  media: string,
-): MediaQueryList => {
-  const target = new EventTarget();
-
-  return {
-    addEventListener: target.addEventListener.bind(target),
-    addListener() {},
-    dispatchEvent: target.dispatchEvent.bind(target),
-    matches,
-    media,
-    onchange: null,
-    removeEventListener: target.removeEventListener.bind(target),
-    removeListener() {},
-  };
-};
 
 describe('ai-elements smoke', () => {
   beforeEach(() => {
