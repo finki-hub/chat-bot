@@ -35,6 +35,9 @@ _STATUS_LABEL = "🔍 Пребарувам…"
 _NO_ANSWER_MSG = "Не успеав да составам одговор. Обидете се повторно."
 _INTERRUPTED_MSG = "Одговорот не може да се доврши поради грешка."
 _ERROR_MSG = "Се случи грешка при обработката на барањето. Обидете се повторно."
+SPONSORED_UNAVAILABLE_MSG = "Бесплатниот пристап моментално не е достапен."
+# The provider refuses the sponsored key: its plan or rate limit is used up.
+_PROVIDER_LIMIT_STATUS_CODES = frozenset({402, 429})
 _BROAD_LOOKUP_WIDGETS = frozenset({"announcements", "course", "courseTopics"})
 
 
@@ -168,6 +171,8 @@ class StreamObservation:
     sources: list[RetrievalSourcePayload] = field(default_factory=list)
     # The provider's HTTP status when the generation failed with one.
     error_status_code: int | None = None
+    # The answer runs on the sponsored (free) model's key.
+    sponsored: bool = False
 
 
 def _error_status_code(exc: BaseException) -> int | None:
@@ -758,6 +763,16 @@ async def create_agent_token_generator[ResponseT](
         # Tokens already streamed: a fresh "try again" would contradict the partial answer.
         if streamed_text:
             yield error_event("interrupted", _INTERRUPTED_MSG)
+        elif (
+            observation is not None
+            and observation.sponsored
+            and status_code in _PROVIDER_LIMIT_STATUS_CODES
+        ):
+            yield RESET_EVENT
+            yield sponsored_error_event(
+                "free_tier_unavailable",
+                SPONSORED_UNAVAILABLE_MSG,
+            )
         else:
             yield RESET_EVENT
             yield error_event("agent_error", _ERROR_MSG)

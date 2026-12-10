@@ -35,6 +35,10 @@ class NestedStatusError(Exception):
     response = SimpleNamespace(status_code=504)
 
 
+class PaymentRequiredError(Exception):
+    status_code = 402
+
+
 @pytest.fixture
 def captured(monkeypatch):
     events = []
@@ -79,6 +83,8 @@ def _configure_route(monkeypatch, *, case, mode, graph_closed=None):
                     await asyncio.Future()
                 elif case == "before_401":
                     raise DirectStatusError(_PRIVATE_ERROR)
+                elif case == "before_402":
+                    raise PaymentRequiredError(_PRIVATE_ERROR)
                 elif case in ("before_504", "after_504"):
                     raise NestedStatusError(_PRIVATE_ERROR)
             finally:
@@ -376,3 +382,33 @@ async def test_provider_error_frames_are_classified_across_chunk_boundaries(
     output = [chunk async for chunk in _instrument(body())]
     assert output[:-1] == chunks
     _assert_outcome(captured, "provider_error", provider_failure=True)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("mode", "code"),
+    [("sponsored", "free_tier_unavailable"), ("byok", "agent_error")],
+)
+async def test_provider_limit_on_free_model_reports_it_unavailable(
+    monkeypatch, captured, mode, code
+):
+    app, _, _, _, _ = _configure_route(monkeypatch, case="before_402", mode=mode)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.post(
+            "/chat/",
+            json=_payload().model_dump(mode="json"),
+            headers={"X-Response-Id": str(uuid4())},
+        )
+    frames = [frame.splitlines() for frame in response.text.strip().split("\n\n")]
+    (error,) = [
+        json.loads(lines[1].removeprefix("data: "))
+        for lines in frames
+        if lines[0] == "event: error"
+    ]
+    assert error["code"] == code
+    assert _PRIVATE_ERROR not in response.text
+    _assert_outcome(captured, "provider_error", provider_failure=True)
+    assert _properties(captured, "model_error")["status_code"] == 402

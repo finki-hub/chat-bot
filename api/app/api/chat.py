@@ -42,6 +42,7 @@ from app.data.sponsored_usage import (
 )
 from app.data.web_search_pages import web_search_pages
 from app.llms.agents import (
+    SPONSORED_UNAVAILABLE_MSG,
     StreamObservation,
     error_event,
     meta_event,
@@ -92,7 +93,6 @@ _TZ = ZoneInfo(settings.TZ)
 _PRE_STREAM_ERROR_MSG = (
     "Се случи грешка при подготовка на одговорот. Обидете се повторно."
 )
-_SPONSORED_UNAVAILABLE_MSG = "Бесплатниот пристап моментално не е достапен."
 _SPONSORED_QUOTA_MSG = (
     "Бесплатната квота е искористена. Обидете се повторно по ресетирањето."
 )
@@ -496,7 +496,11 @@ async def _instrument_stream(
                     chunk,
                 )
                 for frame in frames:
-                    if _is_provider_error_frame(frame):
+                    # A provider refusing the free model's key reports it unavailable.
+                    if _is_provider_error_frame(frame) or (
+                        _sse_event_name(frame) == "error"
+                        and observation.error_status_code is not None
+                    ):
                         # The agent catches provider exceptions and drains normally.
                         # A later cancellation still overrides this outcome below.
                         outcome = "provider_error"
@@ -843,7 +847,7 @@ async def _prepare_chat_response_stream(
             preparation.capture("denied", "free_tier_unavailable")
             yield sponsored_error_event(
                 "free_tier_unavailable",
-                _SPONSORED_UNAVAILABLE_MSG,
+                SPONSORED_UNAVAILABLE_MSG,
             )
             return
         provider_label = _CREDENTIAL_PROVIDER_LABELS[missing_credential.provider]
@@ -890,7 +894,7 @@ async def _prepare_chat_response_stream(
                 preparation.capture("denied", "free_tier_unavailable")
                 yield sponsored_error_event(
                     "free_tier_unavailable",
-                    _SPONSORED_UNAVAILABLE_MSG,
+                    SPONSORED_UNAVAILABLE_MSG,
                 )
                 return
             try:
@@ -959,6 +963,7 @@ async def _prepare_chat_response_stream(
         observation = StreamObservation(
             distinct_id=distinct_id,
             response_id=str(response_id),
+            sponsored=sponsored_mode == "sponsored",
         )
         capture(
             distinct_id,
