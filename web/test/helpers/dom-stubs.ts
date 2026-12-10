@@ -38,3 +38,21 @@ export const createMemoryStorage = (): Storage => {
     },
   };
 };
+
+// The legacy addListener/removeListener are left out: the app only uses addEventListener.
+export const createMediaQueryList = (
+  matches: boolean,
+  media = '',
+): MediaQueryList => {
+  const target = new EventTarget();
+  const list: Omit<MediaQueryList, 'addListener' | 'removeListener'> = {
+    addEventListener: target.addEventListener.bind(target),
+    dispatchEvent: target.dispatchEvent.bind(target),
+    matches,
+    media,
+    onchange: null,
+    removeEventListener: target.removeEventListener.bind(target),
+  };
+
+  return list as MediaQueryList;
+};

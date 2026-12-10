@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sidebar } from '@/components/shell/sidebar';
 import { getSidebarWidthClass } from '@/components/shell/sidebar-helpers';
 import { SidebarUserIdentity } from '@/components/shell/sidebar-user-identity';
+import { createMediaQueryList } from '@/test/helpers/dom-stubs';
 
 type MockSessionState =
   | { readonly data: null; readonly status: 'unauthenticated' }
@@ -227,16 +228,7 @@ describe('Sidebar responsive behavior', () => {
   it('closes the tablet drawer after selecting a conversation', async () => {
     const onClose = vi.fn<() => void>();
     const onSelect = vi.fn<(id: string) => void>();
-    const media: MediaQueryList = {
-      addEventListener: vi.fn<MediaQueryList['addEventListener']>(),
-      addListener: vi.fn<MediaQueryList['addListener']>(),
-      dispatchEvent: vi.fn<MediaQueryList['dispatchEvent']>(() => true),
-      matches: true,
-      media: '(max-width: 1023px)',
-      onchange: null,
-      removeEventListener: vi.fn<MediaQueryList['removeEventListener']>(),
-      removeListener: vi.fn<MediaQueryList['removeListener']>(),
-    };
+    const media = createMediaQueryList(true, '(max-width: 1023px)');
     const matchMediaMock = vi.fn<(query: string) => MediaQueryList>(
       () => media,
     );

@@ -156,6 +156,25 @@ const normalizeSponsoredQuota = (value: unknown): null | SponsoredQuota => {
     : { limit, remaining, resets_at: resetsAt };
 };
 
+const isOptionalBoolean = (value: unknown): boolean =>
+  value === undefined || value === null || typeof value === 'boolean';
+
+const isOptionalString = (value: unknown): boolean =>
+  value === undefined || value === null || typeof value === 'string';
+
+// The typed envelope must carry a name and a known provider.
+const isTypedDescriptor = ({
+  description,
+  loaded,
+  name,
+  provider,
+}: Record<string, unknown>): boolean =>
+  typeof name === 'string' &&
+  name.length > 0 &&
+  isCatalogProvider(provider) &&
+  isOptionalBoolean(loaded) &&
+  isOptionalString(description);
+
 const normalizeDescriptor = (
   value: unknown,
   typedEnvelope = false,
@@ -175,18 +194,7 @@ const normalizeDescriptor = (
   if (typeof id !== 'string' || id.length === 0) {
     return null;
   }
-  if (
-    typedEnvelope &&
-    (typeof name !== 'string' ||
-      name.length === 0 ||
-      !isCatalogProvider(provider) ||
-      (loaded !== undefined &&
-        loaded !== null &&
-        typeof loaded !== 'boolean') ||
-      (description !== undefined &&
-        description !== null &&
-        typeof description !== 'string'))
-  ) {
+  if (typedEnvelope && !isTypedDescriptor(value)) {
     return null;
   }
   const base = {

@@ -49,6 +49,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/lib/i18n';
 import { useCredentials } from '@/lib/use-credentials';
 import { useModels } from '@/lib/use-models';
+import { useRenderChange } from '@/lib/use-render-change';
 
 type CredentialSettingsDialogProps = {
   readonly onOpenChangeAction: (open: boolean) => void;
@@ -287,25 +288,33 @@ export const CredentialSettingsDialog = ({
       update();
     }
   };
-  useEffect(() => {
-    revealSaveErrorRef.current = false;
+  // A new session clears the dialog.
+  useRenderChange(sessionKey, () => {
     setBusyProvider(null);
     setCredentialToDelete(null);
     setError(null);
     setSaveFailures([]);
     setForms(EMPTY_FORMS);
-  }, [sessionKey]);
-  useEffect(() => {
-    if (!open) {
-      revealSaveErrorRef.current = false;
+  });
+  // While open, saved credentials refill the forms; closing clears them.
+  useRenderChange(open ? credentials : null, (shown) => {
+    if (shown === null) {
       setCredentialToDelete(null);
       setError(null);
       setSaveFailures([]);
       setForms(EMPTY_FORMS);
       return;
     }
-    setForms((current) => formsWithPendingDrafts(current, credentials));
-  }, [credentials, open]);
+    setForms((current) => formsWithPendingDrafts(current, shown));
+  });
+  useEffect(() => {
+    revealSaveErrorRef.current = false;
+  }, [sessionKey]);
+  useEffect(() => {
+    if (!open) {
+      revealSaveErrorRef.current = false;
+    }
+  }, [open]);
   const saved = credentialsByProvider(credentials);
 
   const updateForm = (

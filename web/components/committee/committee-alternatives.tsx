@@ -78,7 +78,9 @@ const AlternativeRow = ({
       ) : null}
       <Button
         aria-label={`${chooseLabel}: ${
-          showMentor ? alternative.mentor : alternative.members.join(', ')
+          showMentor && alternative.mentor !== null
+            ? alternative.mentor
+            : alternative.members.join(', ')
         }`}
         className="mt-3 self-start pointer-coarse:min-h-11"
         onClick={() => {

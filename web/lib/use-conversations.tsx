@@ -1,7 +1,7 @@
 'use client';
 
 import { posthog } from 'posthog-js';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { FeedbackSelection, MyUIMessage } from '@/lib/api-types';
 
@@ -18,6 +18,12 @@ import { useConversationList } from '@/lib/use-conversation-list';
 import { useConversationManagement } from '@/lib/use-conversation-management';
 import { useGeneratedTitle } from '@/lib/use-generated-title';
 import { useStopChat } from '@/lib/use-stop-chat';
+
+const sameMessages = (
+  a: readonly MyUIMessage[],
+  b: readonly MyUIMessage[],
+): boolean =>
+  a.length === b.length && a.every((message, index) => message === b[index]);
 
 export const useConversations = (
   model: string,
@@ -153,24 +159,39 @@ export const useConversations = (
     [setMessages],
   );
 
-  const lastNonEmptyMessagesRef = useRef<readonly MyUIMessage[]>([]);
-  const previewMessages = previewRegeneration(messages, regeneratingMessageId);
-  if (previewMessages.length > 0) {
-    lastNonEmptyMessagesRef.current = previewMessages;
+  const previewMessages = useMemo(
+    () => previewRegeneration(messages, regeneratingMessageId),
+    [messages, regeneratingMessageId],
+  );
+  // Kept on screen while the next conversation's history loads.
+  const [lastNonEmptyMessages, setLastNonEmptyMessages] = useState<
+    readonly MyUIMessage[]
+  >([]);
+  if (
+    previewMessages.length > 0 &&
+    !sameMessages(previewMessages, lastNonEmptyMessages)
+  ) {
+    setLastNonEmptyMessages(previewMessages);
   }
-  const visibleMessages =
+  const keepLastMessages =
     hydratingConversation &&
     previewMessages.length === 0 &&
-    activeError?.code !== 'history_load'
-      ? [...lastNonEmptyMessagesRef.current]
-      : previewMessages;
-  const renderActions = renderAnswerActions({
-    disabled,
-    messages: visibleMessages,
-    onVote: recordFeedback,
-    regenerate: regenerateMessage,
-    status,
-  });
+    activeError?.code !== 'history_load';
+  const visibleMessages = useMemo(
+    () => (keepLastMessages ? [...lastNonEmptyMessages] : previewMessages),
+    [keepLastMessages, lastNonEmptyMessages, previewMessages],
+  );
+  const renderActions = useCallback(
+    (message: MyUIMessage) =>
+      renderAnswerActions({
+        disabled,
+        messages: visibleMessages,
+        onVote: recordFeedback,
+        regenerate: regenerateMessage,
+        status,
+      })(message),
+    [disabled, visibleMessages, recordFeedback, regenerateMessage, status],
+  );
 
   return {
     activeError,

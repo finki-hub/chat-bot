@@ -222,9 +222,11 @@ export const CommitteePlanner = () => {
   const [titleError, setTitleError] = useState(false);
   const [mentorError, setMentorError] = useState(false);
 
+  // The draft lives in localStorage, so it is restored only after hydration.
   useEffect(() => {
     const draft = readCommitteeDraft();
     if (draft !== null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is unavailable during server rendering
       setForm(draft.form);
       setKeywordDraft(draft.keywordDraft);
     }
@@ -270,6 +272,7 @@ export const CommitteePlanner = () => {
   }, [professorCollator]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetches the directory on mount; the loading flags are part of that request
     void loadProfessors();
   }, [loadProfessors]);
 

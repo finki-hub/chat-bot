@@ -174,6 +174,25 @@ const regenerationReplacementFor = (
     ? null
     : { messageId, retainedMessageIds };
 
+// Null when nothing is regenerated, undefined when the regenerated answer is unknown.
+const resolveRegeneration = (
+  messages: Parameters<typeof retainedServerMessageIdsForRegeneration>[0],
+  regeneratedAssistantId: null | string,
+): null | RegenerationReplacement | undefined => {
+  if (regeneratedAssistantId === null) {
+    return null;
+  }
+  const retainedMessageIds = retainedServerMessageIdsForRegeneration(
+    messages,
+    regeneratedAssistantId,
+  );
+
+  return (
+    regenerationReplacementFor(regeneratedAssistantId, retainedMessageIds) ??
+    undefined
+  );
+};
+
 const upstreamMessagesFor = (
   trustedHistory: readonly ConversationTurn[],
   currentMessages: readonly ConversationTurn[],
@@ -305,27 +324,21 @@ export const POST = async (req: Request): Promise<Response> => {
       conversationId,
       userId,
     });
-    const retainedMessageIds =
-      regeneratedAssistantId === null
-        ? null
-        : retainedServerMessageIdsForRegeneration(
-            loadedConversation.messages,
-            regeneratedAssistantId,
-          );
-    if (regeneratedAssistantId !== null && retainedMessageIds === null) {
+    const regenerationReplacement = resolveRegeneration(
+      loadedConversation.messages,
+      regeneratedAssistantId,
+    );
+    if (regenerationReplacement === undefined) {
       return errorResponse(
         { inferenceModel },
         'malformed_input',
         'Regenerated message not found',
       );
     }
-    const regenerationReplacement = regenerationReplacementFor(
-      regeneratedAssistantId,
-      retainedMessageIds,
-    );
+    const replacementMessageId = regenerationReplacement?.messageId ?? null;
     const trustedHistory = persistedTurns(
       loadedConversation.messages,
-      regenerationReplacement?.messageId ?? userMessage.id,
+      replacementMessageId ?? userMessage.id,
       chatBody.messages.length,
     );
     const upstreamMessages = upstreamMessagesFor(
@@ -347,7 +360,7 @@ export const POST = async (req: Request): Promise<Response> => {
     await registerPendingChatStream({
       chatState,
       conversationId,
-      replacementMessageId: regenerationReplacement?.messageId ?? null,
+      replacementMessageId,
       streamId,
       upstreamController,
       userId,

@@ -1,5 +1,5 @@
 import { MoonIcon, SunIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { IconButton } from '@/components/ui/icon-controls';
 import { t } from '@/lib/i18n';
@@ -62,12 +62,24 @@ const applyTheme = (theme: Theme) => {
   writeStoredTheme(theme);
 };
 
-export const ThemeToggle = () => {
-  const [theme, setTheme] = useState<null | Theme>(null);
+const subscribeToStoredTheme = (onChange: () => void) => {
+  addEventListener('storage', onChange);
+  return () => {
+    removeEventListener('storage', onChange);
+  };
+};
 
-  useEffect(() => {
-    setTheme(readStoredTheme());
-  }, []);
+// The server has no stored theme, so it renders none until the client reads it.
+const serverTheme = (): null => null;
+
+export const ThemeToggle = () => {
+  const storedTheme = useSyncExternalStore(
+    subscribeToStoredTheme,
+    readStoredTheme,
+    serverTheme,
+  );
+  const [chosenTheme, setChosenTheme] = useState<null | Theme>(null);
+  const theme = chosenTheme ?? storedTheme;
 
   useEffect(() => {
     if (theme === null) {
@@ -83,11 +95,9 @@ export const ThemeToggle = () => {
     <IconButton
       aria-label={t('header.theme')}
       onClick={() => {
-        setTheme((currentTheme) => {
-          const activeTheme = currentTheme ?? readStoredTheme();
+        const activeTheme = theme ?? readStoredTheme();
 
-          return activeTheme === 'dark' ? 'light' : 'dark';
-        });
+        setChosenTheme(activeTheme === 'dark' ? 'light' : 'dark');
       }}
       title={t('header.theme')}
     >

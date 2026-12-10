@@ -22,16 +22,16 @@ const transportMocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/transport', () => transportMocks);
 
+const setActiveId = vi.fn<(id: null | string) => void>();
+const setActiveStatus =
+  vi.fn<(value: undefined | { label: string; tool?: string }) => void>();
+
 const useHydrationErrorHarness = () => {
   const [activeError, setActiveError] = useState<ErrorNotice | undefined>();
   const [messages, setMessages] = useState<MyUIMessage[]>([]);
   const activeStreamConversationIdRef = useRef<null | string>(null);
   const convoIdRef = useRef<null | string>(null);
   const preserveEmptyHydrationIdRef = useRef<null | string>(null);
-  const setActiveId = useRef(vi.fn<(id: null | string) => void>()).current;
-  const setActiveStatus = useRef(
-    vi.fn<(value: undefined | { label: string; tool?: string }) => void>(),
-  ).current;
   useConversationHydration({
     activeId: ACTIVE_ID,
     activeStreamConversationIdRef,

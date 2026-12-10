@@ -39,6 +39,12 @@ const transportMocks = vi.hoisted(() => {
 const setActiveError =
   vi.fn<Dispatch<SetStateAction<ErrorNotice | undefined>>>();
 const setActiveId = vi.fn<(id: null | string) => void>();
+const setActiveStatus =
+  vi.fn<
+    (
+      value: undefined | { readonly label: string; readonly tool?: string },
+    ) => void
+  >();
 
 vi.mock('@/lib/transport', () => transportMocks);
 
@@ -58,8 +64,6 @@ const useHydratedMessages = ({
   readonly initialMessages?: readonly MyUIMessage[];
   readonly preserveEmptyHydrationId?: null | string;
 } = {}): MyUIMessage[] => {
-  type ActiveStatus =
-    undefined | { readonly label: string; readonly tool?: string };
   const [messages, setMessages] = useState<MyUIMessage[]>(() =>
     initialMessages === undefined
       ? [message(PREVIOUS_ID, PREVIOUS_TEXT)]
@@ -72,9 +76,6 @@ const useHydratedMessages = ({
   const activeStreamConversationIdRef = useRef<null | string>(
     activeStreamConversationId,
   );
-  const setActiveStatus = useRef(
-    vi.fn<(value: ActiveStatus) => void>(),
-  ).current;
   useConversationHydration({
     activeId: ACTIVE_ID,
     activeStreamConversationIdRef,
