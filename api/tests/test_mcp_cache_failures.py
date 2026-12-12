@@ -49,7 +49,7 @@ async def test_get_mcp_tools_keeps_partial_refresh_briefly_then_retries(
     monkeypatch.setattr(mcp, "mcp_tools", None)
     monkeypatch.setattr(mcp, "mcp_tools_fetched_at", -10_000.0)
     clock = [100_000.0]
-    monkeypatch.setattr(mcp.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr("app.llms.mcp.time.monotonic", lambda: clock[0])
 
     degraded_tools = await mcp.get_mcp_tools()
     clock[0] += 60
