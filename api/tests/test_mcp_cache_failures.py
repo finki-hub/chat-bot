@@ -21,7 +21,7 @@ def server(name: str) -> McpServerSettings:
 
 
 @pytest.mark.anyio
-async def test_get_mcp_tools_retries_partial_refresh_instead_of_caching_it(
+async def test_get_mcp_tools_keeps_partial_refresh_briefly_then_retries(
     monkeypatch,
 ):
     class FakeClient:
@@ -48,11 +48,17 @@ async def test_get_mcp_tools_retries_partial_refresh_instead_of_caching_it(
     )
     monkeypatch.setattr(mcp, "mcp_tools", None)
     monkeypatch.setattr(mcp, "mcp_tools_fetched_at", -10_000.0)
+    clock = [100_000.0]
+    monkeypatch.setattr(mcp.time, "monotonic", lambda: clock[0])
 
     degraded_tools = await mcp.get_mcp_tools()
+    clock[0] += 60
+    cached_tools = await mcp.get_mcp_tools()
+    clock[0] += 300
     refreshed_tools = await mcp.get_mcp_tools()
 
     assert [tool.name for tool in degraded_tools] == ["web_search"]
+    assert [tool.name for tool in cached_tools] == ["web_search"]
     assert [tool.name for tool in refreshed_tools] == ["web_search", "lookup"]
     assert fake_client.calls == {"search": 2, "records": 2}
 
@@ -85,8 +91,8 @@ async def test_get_mcp_tools_excludes_stale_tools_when_healthy_server_is_empty(
     tools = await mcp.get_mcp_tools()
 
     assert tools == []
-    assert mcp.mcp_tools == stale_tools
-    assert mcp.mcp_tools_fetched_at == -10_000.0
+    assert mcp.mcp_tools == []
+    assert mcp.mcp_tools_fetched_at != -10_000.0
 
 
 @pytest.mark.anyio

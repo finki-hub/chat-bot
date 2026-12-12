@@ -22,6 +22,8 @@ _MCP_API_KEY_DEFAULT: Final[str] = "SystemPass"
 _CREDENTIAL_ENCRYPTION_KEY_DEFAULT: Final[str] = "your_byok_encryption_key_here"
 OPENCODE_GO_BASE_URL: Final[str] = "https://opencode.ai/inference/go/v1"
 McpTransport = Literal["streamable_http", "sse"]
+# How api_key is sent: an X-Api-Key header or an Authorization bearer token.
+McpAuth = Literal["api_key", "bearer"]
 NonBlankString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -87,6 +89,7 @@ class McpServerSettings(BaseModel):
     url: NonBlankString
     transport: McpTransport
     api_key: str = ""
+    auth: McpAuth = "api_key"
     allowed_tools: tuple[str, ...] = ()
     blocked_tools: tuple[str, ...] = ()
 
@@ -126,6 +129,8 @@ class Settings(BaseSettings):
     MCP_SSE_URLS: str = ""
     MCP_SERVERS: list[McpServerSettings] = Field(default_factory=list)
     MCP_TOOLS_TTL: int = 3600
+    # A list missing a failed server is kept this long, then that server is retried.
+    MCP_DEGRADED_TOOLS_TTL: int = 300
     MCP_API_KEY: str = _MCP_API_KEY_DEFAULT
 
     API_KEY: str = _API_KEY_DEFAULT

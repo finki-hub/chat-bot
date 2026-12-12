@@ -81,7 +81,11 @@ def _connection_for_server(server: McpServerSettings) -> Connection:
 
     api_key = server.api_key.strip()
     if api_key:
-        connection["headers"] = {"X-Api-Key": api_key}
+        connection["headers"] = (
+            {"Authorization": f"Bearer {api_key}"}
+            if server.auth == "bearer"
+            else {"X-Api-Key": api_key}
+        )
     return connection
 
 
@@ -160,12 +164,16 @@ async def get_mcp_tools() -> list[BaseTool]:
         if successful_server_count > 0:
             logger.warning(
                 "Fetched %d MCP tools from %d/%d MCP servers; failed servers (%s) "
-                "will be retried on the next request instead of caching a degraded list",
+                "will be retried in %d seconds",
                 len(fetched),
                 successful_server_count,
                 len(servers),
                 ", ".join(failed_server_names),
+                settings.MCP_DEGRADED_TOOLS_TTL,
             )
+            # Expire early, so every answer does not wait on a server that is down.
+            mcp_tools = fetched
+            mcp_tools_fetched_at = now - ttl + settings.MCP_DEGRADED_TOOLS_TTL
             return fetched
 
         logger.warning(

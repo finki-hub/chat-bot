@@ -115,6 +115,13 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
                     url="https://events-mcp:8808/sse",
                     transport="sse",
                 ),
+                McpServerSettings(
+                    name="pubapi",
+                    url="https://pubapi.example/mcp",
+                    transport="streamable_http",
+                    api_key="fmcp_token",
+                    auth="bearer",
+                ),
             ],
         ),
     )
@@ -131,6 +138,11 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
         "events": {
             "url": "https://events-mcp:8808/sse",
             "transport": "sse",
+        },
+        "pubapi": {
+            "url": "https://pubapi.example/mcp",
+            "transport": "streamable_http",
+            "headers": {"Authorization": "Bearer fmcp_token"},
         },
     }
 
