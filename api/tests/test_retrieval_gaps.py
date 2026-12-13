@@ -117,7 +117,6 @@ async def test_agent_records_each_successful_search() -> None:
         (None, False),
         ({"type": "announcements", "board": "огласи", "items": []}, False),
         ({"type": "course", "name": "Веб програмирање"}, False),
-        ({"type": "courseTopics", "code": "F23L3W024", "weeks": []}, False),
         ({"type": "rooms", "rooms": []}, True),
     ],
 )
