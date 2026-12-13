@@ -30,6 +30,7 @@ import {
   semesterProgress,
   shortDate,
 } from '@/lib/calendar';
+import { readAt } from '@/lib/consultation-fields';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
 
@@ -138,6 +139,14 @@ const SlotRow = ({
           <span className="truncate">{slot.place}</span>
         </span>
       )}
+      {slot.link === undefined ? null : (
+        <span className="text-xs">
+          <ExternalLinkText
+            href={slot.link}
+            label={t('widgets.joinOnline')}
+          />
+        </span>
+      )}
     </li>
   );
 };
@@ -184,6 +193,15 @@ const Consultations = ({
           />
         )}
       </div>
+      {person.consultations?.updatedAt === undefined ? null : (
+        <p className="mb-1.5 text-xs text-muted-foreground">
+          {t('widgets.consultationsStale')}{' '}
+          <time dateTime={person.consultations.updatedAt}>
+            {readAt(person.consultations.updatedAt)}
+          </time>
+          .
+        </p>
+      )}
       {shown.length > 0 ? (
         <ul className="divide-y divide-border/50">
           {shown.map((slot) => (

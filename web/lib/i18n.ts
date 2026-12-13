@@ -401,6 +401,8 @@ export const messages = {
   'widgets.consultations': 'Консултации',
   'widgets.consultationsCalendarHint':
     'Преземи ги наведените термини за консултации како настани',
+  'widgets.consultationsStale':
+    'Страницата за консултации моментално не е достапна. Термините се прочитани на',
   'widgets.course.accreditation': 'Акредитација',
   'widgets.course.assistants': 'Асистенти',
   'widgets.course.chat': '#чет',
@@ -424,6 +426,7 @@ export const messages = {
   'widgets.floor': 'Кат',
   'widgets.groundFloor': 'Приземје',
   'widgets.groups': 'Групи',
+  'widgets.joinOnline': 'Онлајн линк',
   'widgets.kind.av': 'Аудиториски',
   'widgets.kind.lv': 'Лабораториски',
   'widgets.kind.p': 'Предавања',

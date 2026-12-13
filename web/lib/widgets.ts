@@ -2,6 +2,7 @@
 // before sending, and they are checked again here because stored conversations
 // and shared links replay whatever metadata was saved.
 
+import { meetingUrl, offsetTime } from '@/lib/consultation-fields';
 import {
   type CourseTopicsWidget,
   type CourseWidget,
@@ -56,6 +57,8 @@ export type ConsultationSlot = {
   date: string;
   day: Weekday;
   ends: string;
+  // The online meeting's link.
+  link?: string;
   place?: string;
   starts: string;
 };
@@ -64,6 +67,9 @@ export type ConsultationsWidget = {
   name: string;
   slots: readonly ConsultationSlot[];
   type: 'consultations';
+  // When the slots were read, only when the consultations page was down and
+  // these are the last ones read.
+  updatedAt?: string;
 };
 
 export type Room = {
@@ -365,12 +371,14 @@ const toSlot = (value: unknown): ConsultationSlot | null => {
   }
 
   const place = text(value['place'], 80);
+  const link = meetingUrl(value['link']);
 
   return {
     date: slotDate,
     day,
     ends,
     starts,
+    ...(link !== undefined && { link }),
     ...(place !== undefined && { place }),
   };
 };
@@ -390,7 +398,16 @@ const toConsultations = (
     .map(toSlot)
     .filter((slot) => slot !== null);
 
-  return slots.length > 0 ? { name, slots, type: 'consultations' } : null;
+  const updatedAt = offsetTime(value['updatedAt']);
+
+  return slots.length > 0
+    ? {
+        name,
+        slots,
+        type: 'consultations',
+        ...(updatedAt !== undefined && { updatedAt }),
+      }
+    : null;
 };
 
 const toRoom = (value: unknown): null | Room => {

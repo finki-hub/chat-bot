@@ -114,7 +114,7 @@ know the event ignore it.
 | `search_announcements`, `get_announcement` | `announcements` | Announcement cards |
 | `schedule` | `timetable` | Class timetable with an "add to calendar" file |
 | `get_staff` | `staff` | Contact card: title, email, office, institute, photo |
-| `get_staff` with `consultations` | `consultations` | Upcoming consultation times |
+| `get_staff` with `consultations` | `consultations` | Upcoming consultation times and online links, next to the contact card |
 | `get_room_data` | `rooms` | Building, floor, capacity, directions, booking link |
 | `get_course` | `course` | Credits, semester, programs, teachers, Discord channels |
 
