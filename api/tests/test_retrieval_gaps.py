@@ -126,7 +126,9 @@ async def test_agent_notes_a_lookup_that_answered(
     answered: bool,  # noqa: FBT001
 ) -> None:
     # Announcement and course lookups also run for questions they do not answer.
-    monkeypatch.setattr(agents, "build_widget", lambda *_: card)
+    monkeypatch.setattr(
+        agents, "build_widgets", lambda *_: [] if card is None else [card]
+    )
     observation = StreamObservation(distinct_id="d", response_id="r")
 
     async for _ in agents.create_agent_token_generator(

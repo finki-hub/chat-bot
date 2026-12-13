@@ -4,8 +4,22 @@ from typing import cast
 import pytest
 from langchain_core.messages import ToolMessage
 
-from app.llms.widgets import build_widget
+from app.llms.widgets import Widget, build_widgets
 from tests.test_agent_tool_events import _run
+
+
+def build_widget(name: str, tool_input: object, output: object) -> Widget | None:
+    """The one card a result gives, or None."""
+    cards = build_widgets(name, tool_input, output)
+    assert len(cards) <= 1
+    return cards[0] if cards else None
+
+
+def _slots_card(output: ToolMessage) -> Widget | None:
+    """The consultations card a get_staff result gives next to the contact card."""
+    cards = build_widgets("get_staff", {}, output)
+    assert cards[0]["type"] == "staff"
+    return next((card for card in cards if card["type"] == "consultations"), None)
 
 
 def _mcp(payload: object) -> ToolMessage:
@@ -246,9 +260,7 @@ def _with_slots(*slots: dict[str, object]) -> ToolMessage:
 
 
 def test_staff_with_consultations_gets_a_dated_sorted_slots_card() -> None:
-    widget = build_widget(
-        "get_staff",
-        {"name": "Јоксимоски", "include": ["consultations"]},
+    widget = _slots_card(
         _with_slots(
             _slot(day="понеделник", start="12:00", date="2026-12-07"),
             _slot(),
@@ -280,8 +292,36 @@ def test_staff_with_consultations_gets_a_dated_sorted_slots_card() -> None:
     }
 
 
-def test_staff_without_coming_consultations_gets_no_card() -> None:
-    assert build_widget("get_staff", {}, _with_slots()) is None
+def test_staff_without_coming_consultations_gets_only_the_contact_card() -> None:
+    assert _slots_card(_with_slots()) is None
+
+
+def test_slots_keep_known_meeting_links_and_when_stale_slots_were_read() -> None:
+    output = _mcp(
+        {
+            "name": "Бобан Јоксимоски",
+            "staff": {},
+            "consultations": {
+                "slots": [
+                    _slot(link="https://teams.microsoft.com/l/meetup-join/a"),
+                    _slot(date="2026-12-02", link="https://evil.example/x"),
+                    _slot(date="2026-12-03", link="http://teams.microsoft.com/x"),
+                ],
+                "updated_at": "2026-12-12T21:40+01:00",
+            },
+        },
+    )
+
+    widget = _slots_card(output)
+
+    assert widget is not None
+    slots = cast("list[dict[str, str]]", widget["slots"])
+    assert [slot.get("link") for slot in slots] == [
+        "https://teams.microsoft.com/l/meetup-join/a",
+        None,
+        None,
+    ]
+    assert widget["updatedAt"] == "2026-12-12T21:40+01:00"
 
 
 @pytest.mark.parametrize(
@@ -305,11 +345,7 @@ def test_staff_photo_comes_only_from_the_uploads_folder(photo: str, kept: bool) 
 
 
 def test_consultation_places_are_listed_once() -> None:
-    widget = build_widget(
-        "get_staff",
-        {},
-        _with_slots(_slot(location="Online (линк), Online")),
-    )
+    widget = _slots_card(_with_slots(_slot(location="Online (линк), Online")))
 
     assert widget is not None
     [only] = cast("list[dict[str, str]]", widget["slots"])

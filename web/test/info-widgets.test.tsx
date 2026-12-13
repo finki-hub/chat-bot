@@ -128,6 +128,25 @@ describe('parseWidget for people, rooms and semesters', () => {
     ).toStrictEqual(consultations);
   });
 
+  it('keeps meeting links only on known services and a valid read time', () => {
+    const parsed = parseWidget({
+      ...consultations,
+      slots: [
+        { ...consultations.slots[1], link: 'https://teams.microsoft.com/l/a' },
+        { ...consultations.slots[2], link: 'https://evil.example/a' },
+      ],
+      updatedAt: '2026-11-30T21:40+01:00',
+    });
+    const badTime = parseWidget({ ...consultations, updatedAt: 'јуче' });
+
+    expect(parsed).toMatchObject({
+      slots: [{ link: 'https://teams.microsoft.com/l/a' }, {}],
+      updatedAt: '2026-11-30T21:40+01:00',
+    });
+    expect((parsed as ConsultationsWidget).slots[1]?.link).toBeUndefined();
+    expect(badTime).not.toHaveProperty('updatedAt');
+  });
+
   it('rejects dates that do not exist', () => {
     expect(
       parseWidget({
@@ -412,6 +431,38 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     expect(
       within(card).getByRole('button', { name: 'Додај во календар' }),
     ).toBeInTheDocument();
+  });
+
+  it('links an online consultation and says when stale slots were read', () => {
+    render(
+      <ChatWidgets
+        answer="Јоксимоски има консултации во вторник."
+        widgets={[
+          staff,
+          {
+            ...consultations,
+            slots: [
+              {
+                date: TODAY,
+                day: 'Вторник',
+                ends: '16:00',
+                link: 'https://teams.microsoft.com/l/a',
+                starts: '14:00',
+              },
+            ],
+            updatedAt: '2026-11-30T21:40+01:00',
+          },
+        ]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: BOBAN });
+
+    expect(
+      within(card).getByRole('link', { name: 'Онлајн линк' }),
+    ).toHaveAttribute('href', 'https://teams.microsoft.com/l/a');
+    expect(card).toHaveTextContent('моментално не е достапна');
+    expect(card).toHaveTextContent('21:40');
   });
 
   it('shows room facts, directions and the booking link', () => {

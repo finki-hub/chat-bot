@@ -4,7 +4,7 @@ Only fields that were checked here reach the client, never the raw tool output.
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -22,6 +22,11 @@ _TRAILING_LINK: Final = re.compile(
 )
 _MAX_TIMETABLE_ENTRIES: Final = 40
 _MAX_CONSULTATIONS: Final = 10
+_MEETING_HOSTS: Final = frozenset(
+    {"teams.microsoft.com", "teams.live.com", "meet.google.com", "zoom.us"},
+)
+_MEETING_HOST_SUFFIXES: Final = (".finki.ukim.mk", ".zoom.us")
+_MAX_LINK_CHARS: Final = 1_000
 _MAX_ROOMS: Final = 10
 _BOARDS: Final = frozenset({"огласи", "настани", "работа и пракса"})
 _DAYS: Final = frozenset(
@@ -103,10 +108,13 @@ class _ConsultationSlot(BaseModel):
     start: str
     end: str
     location: str | None = None
+    link: str | None = None
 
 
 class _StaffConsultations(BaseModel):
     slots: list[_ConsultationSlot] = Field(default_factory=list)
+    # Set only when the page was unavailable and these are the last slots read.
+    updated_at: str | None = None
 
 
 class _StaffMember(BaseModel):
@@ -276,6 +284,18 @@ def _link(url: str | None) -> str | None:
     return url if url and _finki_url(url) else None
 
 
+def _meeting_link(url: str | None) -> str | None:
+    """An online consultation's link, only on FINKI or a known meeting service."""
+    if not url:
+        return None
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    known = host in _MEETING_HOSTS or any(
+        host.endswith(suffix) for suffix in _MEETING_HOST_SUFFIXES
+    )
+    return url if parts.scheme == "https" and known else None
+
+
 def _photo(url: str | None) -> str | None:
     """Only the uploads folder the web app's image optimizer may fetch from."""
     if not url:
@@ -294,14 +314,23 @@ def _present(**fields: object) -> dict[str, object]:
     return {key: value for key, value in fields.items() if value is not None}
 
 
-def _staff(text: str) -> Widget | None:
+def _staff(text: str) -> list[Widget]:
     member = _StaffMember.model_validate_json(text)
-    # Asked with its consultations, the person gets the slots card instead.
+    cards = [_contact(member)]
+    # Asked with its consultations, the person also gets the slots card; the
+    # clients join the two by name.
     if member.consultations is not None:
-        return _consultations(
+        slots = _consultations(
             _clean(member.name, 120),
             member.consultations.slots,
+            member.consultations.updated_at,
         )
+        if slots is not None:
+            cards.append(slots)
+    return cards
+
+
+def _contact(member: _StaffMember) -> Widget:
     staff = member.staff
     email = (staff.email or "").strip().lower()
     return {
@@ -340,18 +369,23 @@ def _slot(item: _ConsultationSlot) -> dict[str, object] | None:
         or item.start >= item.end
     ):
         return None
+    link = _meeting_link(item.link)
     return {
         "date": item.date,
         "day": day,
         "starts": item.start,
         "ends": item.end,
-        **_present(place=_place(item.location)),
+        **_present(
+            place=_place(item.location),
+            link=link if link and len(link) <= _MAX_LINK_CHARS else None,
+        ),
     }
 
 
 def _consultations(
     name: str | None,
     items: list[_ConsultationSlot],
+    updated_at: str | None = None,
 ) -> Widget | None:
     slots: dict[tuple[object, ...], dict[str, object]] = {}
     for item in items:
@@ -365,7 +399,19 @@ def _consultations(
         "type": "consultations",
         "name": name,
         "slots": ordered[:_MAX_CONSULTATIONS],
+        **_present(updatedAt=_read_at(updated_at)),
     }
+
+
+def _read_at(value: str | None) -> str | None:
+    """When stale slots were read, as an ISO time with its offset."""
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return moment.isoformat(timespec="minutes") if moment.tzinfo else None
 
 
 def _rooms(text: str) -> Widget | None:
@@ -483,30 +529,31 @@ def _course(text: str) -> Widget | None:
     }
 
 
-def build_widget(name: str, tool_input: object, output: object) -> Widget | None:
-    """The card for a successful tool result, or None for tools without one."""
+def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]:
+    """The cards for a successful tool result, none for tools without one."""
     if name not in _WIDGET_TOOLS:
-        return None
+        return []
     text = _output_text(output)
     try:
+        if name == "get_staff":
+            return _staff(text)
         match name:
             case "schedule":
-                return _timetable(text)
-            case "get_staff":
-                return _staff(text)
+                card = _timetable(text)
             case "get_room_data":
-                return _rooms(text)
+                card = _rooms(text)
             case "get_course":
-                return _course(text)
+                card = _course(text)
             case _:
-                return _announcements(
+                card = _announcements(
                     text,
                     tool_input,
                     single=name == "get_announcement",
                 )
     # ValidationError is a ValueError; a bad value must never break the answer.
     except ValueError:
-        return None
+        return []
+    return [] if card is None else [card]
 
 
 _WIDGET_TOOLS: Final = frozenset(
