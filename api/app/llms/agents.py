@@ -38,7 +38,7 @@ _ERROR_MSG = "Се случи грешка при обработката на б
 SPONSORED_UNAVAILABLE_MSG = "Бесплатниот пристап моментално не е достапен."
 # The provider refuses the sponsored key: its plan or rate limit is used up.
 _PROVIDER_LIMIT_STATUS_CODES = frozenset({402, 429})
-_BROAD_LOOKUP_WIDGETS = frozenset({"announcements", "course", "courseTopics"})
+_BROAD_LOOKUP_WIDGETS = frozenset({"announcements", "course"})
 
 
 def _sse(event: str, payload: dict[str, object]) -> str:
@@ -222,16 +222,17 @@ _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("recommend_diploma_committee", "Предлагам комисија за дипломска"),
     ("exam_session", "Ги проверувам распоредите за испитни сесии"),
     ("timetable", "Го проверувам распоредот на часови"),
+    ("schedule", "Го проверувам распоредот на часови"),
     ("consultation", "Ги проверувам консултациите"),
-    ("weekly_topics", "Ги проверувам темите по недели"),
     ("study_program", "Ги проверувам студиските програми"),
-    ("academic_calendar", "Го проверувам академскиот календар"),
     ("course", "Ги проверувам предметите"),
     ("staff", "Ги проверувам податоците за вработените"),
+    ("leadership", "Ги проверувам управата и телата на факултетот"),
+    ("theses", "Ги проверувам дипломските и магистерските работи"),
+    ("stats", "Ги проверувам бројките"),
     ("room", "Ги проверувам просториите"),
     ("diploma", "Ги проверувам дипломските работи"),
     ("master", "Ги проверувам магистерските работи"),
-    ("compan", "Ги проверувам компаниите"),
     ("quote", "Барам цитат"),
 )
 _FALLBACK_TOOL_LABEL = "Проверувам податоци"

@@ -114,12 +114,11 @@ know the event ignore it.
 | `search_announcements`, `get_announcement` | `announcements` | Announcement cards |
 | `schedule` | `timetable` | Class timetable with an "add to calendar" file |
 | `get_staff` | `staff` | Contact card: title, email, office, institute, photo |
-| `get_professor_consultations`, `search_staff_details_by_name` | `consultations` | Upcoming consultation times |
+| `get_staff` with `consultations` | `consultations` | Upcoming consultation times |
 | `get_room_data` | `rooms` | Building, floor, capacity, directions, booking link |
-| `get_academic_calendar` | `semester` | Semester progress and enrollment dates |
+| `get_course` | `course` | Credits, semester, programs, teachers, Discord channels |
 
-The web app shows a card only when the answer names its announcement, person, room or
-semester date, since the agent looks up more than it ends up using.
+The web app shows a card only when the answer names its announcement, person or room, since the agent looks up more than it ends up using.
 
 ## Retrieval fields
 

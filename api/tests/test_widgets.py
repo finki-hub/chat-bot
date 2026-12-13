@@ -223,31 +223,38 @@ def test_staff_card_keeps_checked_contact_details() -> None:
 
 def _slot(**fields: object) -> dict[str, object]:
     return {
-        "title": "Бобан Јоксимоски-Ф14, Online",
-        "start": "/Date(1796133600000)/",
-        "Day": "вторник",
-        "TimeFrom": "14:00",
-        "TimeTo": "16:00",
-        "Classroom": "Ф14, Online",
-        "Deactivated": [],
-        "DeactivatedStr": [],
-        "dateFormatted": "01-12-2026",
+        "date": "2026-12-01",
+        "day": "вторник",
+        "start": "14:00",
+        "end": "16:00",
+        "location": "Ф14, Online",
         **fields,
     }
 
 
-def test_consultations_are_dated_sorted_and_skip_cancelled_slots() -> None:
+def _with_slots(*slots: dict[str, object]) -> ToolMessage:
+    return _mcp(
+        {
+            "name": "Бобан Јоксимоски",
+            "staff": {"email": "boban.joksimoski@finki.ukim.mk"},
+            "consultations": {
+                "url": "https://consultations.finki.ukim.mk/display/boban.joksimoski",
+                "slots": list(slots),
+            },
+        },
+    )
+
+
+def test_staff_with_consultations_gets_a_dated_sorted_slots_card() -> None:
     widget = build_widget(
-        "get_professor_consultations",
-        {"name": "Јоксимоски"},
-        _mcp(
-            [
-                _slot(Day="понеделник", TimeFrom="12:00", dateFormatted="07-12-2026"),
-                _slot(),
-                _slot(),
-                _slot(dateFormatted="08-12-2026", DeactivatedStr=["08-12-2026"]),
-                _slot(TimeFrom="17:00"),
-            ],
+        "get_staff",
+        {"name": "Јоксимоски", "include": ["consultations"]},
+        _with_slots(
+            _slot(day="понеделник", start="12:00", date="2026-12-07"),
+            _slot(),
+            _slot(),
+            _slot(start="17:00"),
+            _slot(date="2026-13-45"),
         ),
     )
 
@@ -273,12 +280,8 @@ def test_consultations_are_dated_sorted_and_skip_cancelled_slots() -> None:
     }
 
 
-def test_consultations_of_several_people_give_no_card() -> None:
-    other = _slot(title="Ана Мадевска-Ф14, Online")
-
-    assert (
-        build_widget("get_professor_consultations", {}, _mcp([_slot(), other])) is None
-    )
+def test_staff_without_coming_consultations_gets_no_card() -> None:
+    assert build_widget("get_staff", {}, _with_slots()) is None
 
 
 @pytest.mark.parametrize(
@@ -302,31 +305,15 @@ def test_staff_photo_comes_only_from_the_uploads_folder(photo: str, kept: bool) 
 
 
 def test_consultation_places_are_listed_once() -> None:
-    slot = _slot(
-        Classroom="Online (линк), Online",
-        title="Бобан Јоксимоски-Online (линк), Online",
+    widget = build_widget(
+        "get_staff",
+        {},
+        _with_slots(_slot(location="Online (линк), Online")),
     )
-
-    widget = build_widget("get_professor_consultations", {}, _mcp([slot]))
 
     assert widget is not None
     [only] = cast("list[dict[str, str]]", widget["slots"])
     assert only["place"] == "Online"
-
-
-def test_staff_details_give_consultations_only_for_one_match() -> None:
-    person = {
-        "name": "Бобан Јоксимоски",
-        "regularConsultations": [_slot()],
-        "irregularConsultations": [],
-    }
-
-    one = build_widget("search_staff_details_by_name", {}, _mcp([person]))
-    two = build_widget("search_staff_details_by_name", {}, _mcp([person, person]))
-
-    assert one is not None
-    assert one["name"] == "Бобан Јоксимоски"
-    assert two is None
 
 
 def test_room_card_has_directions_and_booking_link() -> None:
@@ -370,78 +357,13 @@ def test_room_card_has_directions_and_booking_link() -> None:
     }
 
 
-def test_unusual_digits_and_impossible_dates_are_dropped() -> None:
+def test_unusual_digits_are_dropped() -> None:
     rooms = build_widget(
         "get_room_data",
         {},
         _mcp({"rooms": [{"name": "203", "capacity": "²"}]}),
     )
-    semester = build_widget(
-        "get_academic_calendar",
-        {},
-        _mcp(
-            {
-                "activeSemesters": [
-                    {
-                        "year": "2026-27",
-                        "semesterType": "WINTER",
-                        "startDate": "2026-10-01",
-                        "endDate": "2026-13-45",
-                    },
-                ],
-            },
-        ),
-    )
-
     assert rooms == {"type": "rooms", "rooms": [{"name": "203"}]}
-    assert semester is None
-
-
-def test_semester_card_keeps_dates_and_enrollment() -> None:
-    semester = {
-        "code": "2026-27-W",
-        "year": "2026-27",
-        "semesterType": "WINTER",
-        "startDate": "2026-10-01",
-        "endDate": "2027-01-15",
-        "enrollmentStartDate": "2026-09-15",
-        "enrollmentEndDate": "2026-09-23",
-        "state": "STARTED",
-    }
-    widget = build_widget(
-        "get_academic_calendar",
-        {},
-        _mcp(
-            {
-                "activeSemesters": [
-                    semester,
-                    {**semester, "semesterType": "OTHER"},
-                    {**semester, "enrollmentEndDate": None},
-                ],
-                "upcomingHolidays": [],
-            },
-        ),
-    )
-
-    assert widget == {
-        "type": "semester",
-        "semesters": [
-            {
-                "year": "2026-27",
-                "kind": "WINTER",
-                "start": "2026-10-01",
-                "end": "2027-01-15",
-                "enrollmentStart": "2026-09-15",
-                "enrollmentEnd": "2026-09-23",
-            },
-            {
-                "year": "2026-27",
-                "kind": "WINTER",
-                "start": "2026-10-01",
-                "end": "2027-01-15",
-            },
-        ],
-    }
 
 
 @pytest.mark.parametrize(
@@ -453,9 +375,7 @@ def test_semester_card_keeps_dates_and_enrollment() -> None:
         ("search_announcements", ToolMessage(content="not json", tool_call_id="c")),
         ("list_rooms", _mcp({"rooms": []})),
         ("get_staff", _mcp({"suggestions": ["Бобан Јоксимоски"]})),
-        ("get_professor_consultations", _mcp([])),
         ("get_room_data", _mcp({"rooms": [], "suggestions": ["203"]})),
-        ("get_academic_calendar", _mcp({"activeSemesters": []})),
     ],
 )
 def test_no_widget_without_usable_data(name: str, output: ToolMessage) -> None:
@@ -640,35 +560,3 @@ def test_ambiguous_course_name_has_no_card() -> None:
     }
 
     assert build_widget("get_course", {"name": "веб"}, _mcp(payload)) is None
-
-
-def test_course_topics_card_lists_weeks_in_order() -> None:
-    topics = [
-        {"weekNumber": 2, "lectureTopic": "Сервлети", "exerciseTopic": ""},
-        {"weekNumber": 1, "lectureTopic": "Вовед", "exerciseTopic": "Spring"},
-        {"weekNumber": 3, "lectureTopic": "", "exerciseTopic": ""},
-    ]
-
-    widget = build_widget(
-        "get_course_weekly_topics",
-        {"code": "F23L3W024"},
-        _mcp(topics),
-    )
-
-    assert widget == {
-        "type": "courseTopics",
-        "code": "F23L3W024",
-        "weeks": [
-            {"week": 1, "lecture": "Вовед", "exercise": "Spring"},
-            {"week": 2, "lecture": "Сервлети"},
-        ],
-    }
-
-
-def test_course_topics_need_a_valid_code() -> None:
-    topics = [{"weekNumber": 1, "lectureTopic": "Вовед", "exerciseTopic": ""}]
-
-    assert (
-        build_widget("get_course_weekly_topics", {"code": "bad code"}, _mcp(topics))
-        is None
-    )
