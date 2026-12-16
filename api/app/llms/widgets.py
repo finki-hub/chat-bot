@@ -9,7 +9,7 @@ from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
@@ -281,10 +281,19 @@ def _listed_entries(text: str) -> _Timetable:
     decoder = json.JSONDecoder()
     values: list[object] = []
     position = 0
-    while position < len(text):
-        value, position = decoder.raw_decode(text, position)
+    while (position := len(text) - len(text[position:].lstrip())) < len(text):
+        try:
+            value, position = decoder.raw_decode(text, position)
+        except json.JSONDecodeError:
+            # Output cut at _MAX_OUTPUT_CHARS keeps what parsed before the cut.
+            break
         values.extend(value if isinstance(value, list) else [value])
-    entries = [_ListedEntry.model_validate(value) for value in values]
+    entries: list[_ListedEntry] = []
+    for value in values:
+        try:
+            entries.append(_ListedEntry.model_validate(value))
+        except ValidationError:
+            continue
     return _Timetable(
         entries=[
             _TimetableEntry(

@@ -234,6 +234,17 @@ def test_listed_timetable_entries_give_the_same_card(*, blocks: bool) -> None:
     }
 
 
+def test_listed_entries_skip_bad_entries_and_whitespace() -> None:
+    good = json.dumps(_listed(), ensure_ascii=False)
+    bad = json.dumps(_listed(start_time=None), ensure_ascii=False)
+    output = ToolMessage(content=f"{good}\n {bad}\n{good[:20]}", tool_call_id="c")
+
+    widget = build_widget("list_timetable_entries", {"group_id": "1"}, output)
+
+    assert widget is not None
+    assert len(cast("list[object]", widget["entries"])) == 1
+
+
 def test_timetable_without_a_period_has_no_dates_and_is_capped() -> None:
     widget = build_widget(
         "schedule",
