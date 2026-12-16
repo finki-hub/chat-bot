@@ -74,6 +74,7 @@ export const UserMessage = ({
           <Textarea
             aria-label={t('message.editLabel')}
             className="min-h-20"
+            name="message-edit"
             onChange={(event) => {
               setDraft(event.target.value);
             }}

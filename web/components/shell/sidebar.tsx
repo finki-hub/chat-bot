@@ -461,6 +461,7 @@ export const Sidebar = ({
             className="[&::-webkit-search-cancel-button]:appearance-none"
             data-testid="search-conversations"
             maxLength={MAX_SEARCH_LENGTH}
+            name="conversation-search"
             onChange={(e) => {
               setQuery(e.target.value);
             }}
