@@ -3,12 +3,13 @@
 Only fields that were checked here reach the client, never the raw tool output.
 """
 
+import json
 import re
 from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
@@ -85,6 +86,30 @@ class _TimetableEntry(BaseModel):
     room: str | None = None
     staff: list[str] = Field(default_factory=list)
     groups: str | None = None
+
+
+class _EntryGroup(BaseModel):
+    name: str
+
+
+_LESSON_KINDS: Final = {
+    "предавање": "п",
+    "аудиториски вежби": "ав",
+    "лабораториски вежби": "лаб",
+}
+
+
+class _ListedEntry(BaseModel):
+    """A term from list_timetable_entries, which has no period."""
+
+    course: str = Field(min_length=1)
+    professors: list[str] = Field(default_factory=list)
+    groups: list[_EntryGroup] = Field(default_factory=list)
+    room: str | None = None
+    day: str
+    start_time: str
+    end_time: str
+    lesson_types: list[str] | None = None
 
 
 class _Timetable(BaseModel):
@@ -251,8 +276,48 @@ def _period(label: str | None) -> dict[str, str]:
     }
 
 
-def _timetable(text: str) -> Widget | None:
-    timetable = _Timetable.model_validate_json(text)
+def _listed_entries(text: str) -> _Timetable:
+    """list_timetable_entries gives a list, as one array or one object per block."""
+    decoder = json.JSONDecoder()
+    values: list[object] = []
+    position = 0
+    while (position := len(text) - len(text[position:].lstrip())) < len(text):
+        try:
+            value, position = decoder.raw_decode(text, position)
+        except json.JSONDecodeError:
+            # Output cut at _MAX_OUTPUT_CHARS keeps what parsed before the cut.
+            break
+        values.extend(value if isinstance(value, list) else [value])
+    entries: list[_ListedEntry] = []
+    for value in values:
+        try:
+            entries.append(_ListedEntry.model_validate(value))
+        except ValidationError:
+            continue
+    return _Timetable(
+        entries=[
+            _TimetableEntry(
+                course=entry.course,
+                day=entry.day,
+                starts=entry.start_time,
+                ends=entry.end_time,
+                room=entry.room,
+                staff=entry.professors,
+                groups=", ".join(group.name for group in entry.groups) or None,
+                kind="/".join(
+                    _LESSON_KINDS.get(kind, kind) for kind in entry.lesson_types or []
+                )
+                or None,
+            )
+            for entry in entries
+        ],
+    )
+
+
+def _timetable(text: str, *, listed: bool = False) -> Widget | None:
+    timetable = (
+        _listed_entries(text) if listed else _Timetable.model_validate_json(text)
+    )
     entries = [
         {
             "course": " ".join(entry.course.split()),
@@ -540,6 +605,8 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
         match name:
             case "schedule":
                 card = _timetable(text)
+            case "list_timetable_entries":
+                card = _timetable(text, listed=True)
             case "get_room_data":
                 card = _rooms(text)
             case "get_course":
@@ -561,6 +628,7 @@ _WIDGET_TOOLS: Final = frozenset(
         "search_announcements",
         "get_announcement",
         "schedule",
+        "list_timetable_entries",
         "get_staff",
         "get_room_data",
         "get_course",
