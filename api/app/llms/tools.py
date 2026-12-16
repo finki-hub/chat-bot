@@ -7,8 +7,11 @@ from typing import Any
 from langchain.agents.middleware import (
     AgentMiddleware,
     ModelCallLimitMiddleware,
+    ModelRequest,
+    ModelResponse,
     ToolCallLimitMiddleware,
 )
+from langchain_core.messages import HumanMessage
 from langchain_core.tools import BaseTool
 
 from app.llms.mcp import get_mcp_tools
@@ -83,6 +86,65 @@ async def fallback_prompts(system_prompt: str, user_prompt: str) -> tuple[str, s
         return system_prompt, user_prompt
 
 
+_LAST_CALL_NOTE = (
+    "Ова е последниот чекор: не повикувај повеќе алатки. Одговори сега на "
+    "прашањето со она што веќе го најде, на јазикот на корисникот."
+)
+
+
+class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):
+    """Offers no tools on the last model call the limit allows.
+
+    A model that calls one tool per turn reaches the model-call limit before the
+    tool-call limit, and the run then ends without an answer.
+    """
+
+    @staticmethod
+    def _last_call(request: ModelRequest[Any]) -> ModelRequest[Any] | None:
+        count = request.state.get("run_model_call_count", 0)
+        if not isinstance(count, int) or count < MAX_MODEL_CALLS_PER_ANSWER - 1:
+            return None
+        return request.override(
+            tools=[],
+            tool_choice=None,
+            messages=[*request.messages, HumanMessage(content=_LAST_CALL_NOTE)],
+        )
+
+    def wrap_model_call(
+        self,
+        request: ModelRequest[Any],
+        handler: Callable[[ModelRequest[Any]], ModelResponse[Any]],
+    ) -> ModelResponse[Any]:
+        last = self._last_call(request)
+        if last is None:
+            return handler(request)
+        try:
+            return handler(last)
+        # ruff: ignore[BLE001] -- some providers reject tool history without tools
+        except Exception as exc:
+            logger.warning(
+                "Tool-less last call failed error_type=%s", type(exc).__name__
+            )
+            return handler(request)
+
+    async def awrap_model_call(
+        self,
+        request: ModelRequest[Any],
+        handler: Callable[[ModelRequest[Any]], Awaitable[ModelResponse[Any]]],
+    ) -> ModelResponse[Any]:
+        last = self._last_call(request)
+        if last is None:
+            return await handler(request)
+        try:
+            return await handler(last)
+        # ruff: ignore[BLE001] -- some providers reject tool history without tools
+        except Exception as exc:
+            logger.warning(
+                "Tool-less last call failed error_type=%s", type(exc).__name__
+            )
+            return await handler(request)
+
+
 def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
     return [
         ToolCallLimitMiddleware(
@@ -99,4 +161,5 @@ def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
             run_limit=MAX_MODEL_CALLS_PER_ANSWER,
             exit_behavior="end",
         ),
+        AnswerOnLastModelCall(),
     ]
