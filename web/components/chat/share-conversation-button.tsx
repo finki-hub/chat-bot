@@ -56,6 +56,7 @@ const ActiveShare = ({
           aria-label={t('share.linkLabel')}
           className="font-mono text-xs"
           data-testid="share-url"
+          name="share-url"
           onFocus={(event) => {
             event.currentTarget.select();
           }}

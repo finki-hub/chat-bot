@@ -11,6 +11,7 @@ import { t } from '@/lib/i18n';
 const DATE_FORMAT = new Intl.DateTimeFormat('mk-MK', {
   day: 'numeric',
   month: 'long',
+  timeZone: 'Europe/Skopje',
   year: 'numeric',
 });
 

@@ -458,9 +458,11 @@ export const Sidebar = ({
           </InputGroupAddon>
           <InputGroupInput
             aria-label={t('sidebar.search')}
+            autoComplete="off"
             className="[&::-webkit-search-cancel-button]:appearance-none"
             data-testid="search-conversations"
             maxLength={MAX_SEARCH_LENGTH}
+            name="conversation-search"
             onChange={(e) => {
               setQuery(e.target.value);
             }}
