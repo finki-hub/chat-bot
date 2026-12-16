@@ -187,6 +187,51 @@ def test_timetable_keeps_valid_entries_and_the_semester_period() -> None:
     }
 
 
+def _listed(**fields: object) -> dict[str, object]:
+    return {
+        "course": "Вештачка интелигенција",
+        "professors": ["Кире Триводалиев"],
+        "groups": [{"name": "1г-СИИС"}, {"name": "1г-КН", "subgroups": ["Прва"]}],
+        "room": "Барака 2.2",
+        "day": "Понеделник",
+        "start_time": "08:00",
+        "end_time": "09:45",
+        "duration_periods": 2,
+        **fields,
+    }
+
+
+@pytest.mark.parametrize("blocks", [False, True])
+def test_listed_timetable_entries_give_the_same_card(*, blocks: bool) -> None:
+    entries = [_listed(), _listed(day="Funday")]
+    output = (
+        ToolMessage(
+            content=[
+                {"type": "text", "text": json.dumps(entry, ensure_ascii=False)}
+                for entry in entries
+            ],
+            tool_call_id="call",
+        )
+        if blocks
+        else _mcp(entries)
+    )
+
+    assert build_widget("list_timetable_entries", {"group_id": "1"}, output) == {
+        "type": "timetable",
+        "entries": [
+            {
+                "course": "Вештачка интелигенција",
+                "day": "Понеделник",
+                "starts": "08:00",
+                "ends": "09:45",
+                "staff": ["Кире Триводалиев"],
+                "room": "Барака 2.2",
+                "groups": "1г-СИИС, 1г-КН",
+            },
+        ],
+    }
+
+
 def test_timetable_without_a_period_has_no_dates_and_is_capped() -> None:
     widget = build_widget(
         "schedule",
@@ -407,6 +452,8 @@ def test_unusual_digits_are_dropped() -> None:
     [
         ("schedule", _mcp({"timetable": "x", "entries": []})),
         ("schedule", _mcp({"suggestions": ["АПС"]})),
+        ("list_timetable_entries", _mcp([])),
+        ("list_timetable_entries", ToolMessage(content="x", tool_call_id="c")),
         ("search_announcements", _mcp({"announcements": []})),
         ("search_announcements", ToolMessage(content="not json", tool_call_id="c")),
         ("list_rooms", _mcp({"rooms": []})),
