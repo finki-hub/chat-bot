@@ -197,6 +197,7 @@ def _listed(**fields: object) -> dict[str, object]:
         "start_time": "08:00",
         "end_time": "09:45",
         "duration_periods": 2,
+        "lesson_types": ["предавање", "аудиториски вежби"],
         **fields,
     }
 
@@ -227,6 +228,7 @@ def test_listed_timetable_entries_give_the_same_card(*, blocks: bool) -> None:
                 "staff": ["Кире Триводалиев"],
                 "room": "Барака 2.2",
                 "groups": "1г-СИИС, 1г-КН",
+                "kind": "п/ав",
             },
         ],
     }

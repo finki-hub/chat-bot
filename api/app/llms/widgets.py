@@ -92,8 +92,15 @@ class _EntryGroup(BaseModel):
     name: str
 
 
+_LESSON_KINDS: Final = {
+    "предавање": "п",
+    "аудиториски вежби": "ав",
+    "лабораториски вежби": "лаб",
+}
+
+
 class _ListedEntry(BaseModel):
-    """A term from list_timetable_entries, which has no kind or period."""
+    """A term from list_timetable_entries, which has no period."""
 
     course: str = Field(min_length=1)
     professors: list[str] = Field(default_factory=list)
@@ -102,6 +109,7 @@ class _ListedEntry(BaseModel):
     day: str
     start_time: str
     end_time: str
+    lesson_types: list[str] | None = None
 
 
 class _Timetable(BaseModel):
@@ -287,6 +295,10 @@ def _listed_entries(text: str) -> _Timetable:
                 room=entry.room,
                 staff=entry.professors,
                 groups=", ".join(group.name for group in entry.groups) or None,
+                kind="/".join(
+                    _LESSON_KINDS.get(kind, kind) for kind in entry.lesson_types or []
+                )
+                or None,
             )
             for entry in entries
         ],
