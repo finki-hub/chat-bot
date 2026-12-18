@@ -10,7 +10,7 @@ from langchain_core.outputs import ChatGenerationChunk
 from langchain_core.tools import tool
 
 from app.llms.agents import create_agent_token_generator
-from app.llms.tools import agent_middleware
+from app.llms.tools import MAX_MODEL_CALLS_PER_ANSWER, agent_middleware
 
 _TOOL_ROUNDS = 8
 
@@ -89,5 +89,61 @@ async def test_long_tool_runs_end_by_call_limits_not_graph_steps():
     assert not [data for name, data in events if name == "error"]
     assert sum(name == "tool_call" for name, _ in events) == _TOOL_ROUNDS
     assert "Готово." in "".join(
+        data["text"] for name, data in events if name == "token"
+    )
+
+
+class _EndlessToolModel(GenericFakeChatModel):
+    """Calls a tool on every turn it is offered tools, and answers otherwise."""
+
+    offered: bool = False
+
+    def bind_tools(self, tools, **kwargs):  # noqa: ANN001, ANN003, ANN201, ARG002
+        return self.model_copy(update={"offered": bool(tools)})
+
+    def _stream(self, *args: Any, **kwargs: Any) -> Iterator[ChatGenerationChunk]:  # noqa: ARG002
+        if not self.offered:
+            yield ChatGenerationChunk(message=AIMessageChunk(content="Одговор."))
+            return
+        call_id = f"call{next(self.messages)!s}"
+        yield ChatGenerationChunk(
+            message=AIMessageChunk(
+                content="",
+                tool_call_chunks=[
+                    {
+                        "name": "list_courses",
+                        "args": json.dumps({"query": "q"}),
+                        "id": call_id,
+                        "index": 0,
+                    },
+                ],
+            ),
+        )
+
+
+@pytest.mark.anyio
+async def test_one_tool_per_turn_still_ends_with_an_answer():
+    turns = iter(str(index) for index in range(100))
+    agent = create_agent(
+        _EndlessToolModel(messages=turns),
+        [list_courses],
+        middleware=agent_middleware(),
+    )
+
+    events = _events(
+        [
+            chunk
+            async for chunk in create_agent_token_generator(
+                agent,
+                [HumanMessage(content="Кои предмети?")],
+            )
+        ],
+    )
+
+    assert not [data for name, data in events if name == "error"]
+    assert (
+        sum(name == "tool_call" for name, _ in events) == MAX_MODEL_CALLS_PER_ANSWER - 1
+    )
+    assert "Одговор." in "".join(
         data["text"] for name, data in events if name == "token"
     )

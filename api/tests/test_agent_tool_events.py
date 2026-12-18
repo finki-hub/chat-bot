@@ -19,7 +19,11 @@ from app.llms.retrieval_result import (
     RetrievedContext,
 )
 from app.llms.search_tools import KnowledgeSearch
-from app.llms.tools import SEARCH_TOOL_NAME, agent_middleware
+from app.llms.tools import (
+    SEARCH_TOOL_NAME,
+    AnswerOnLastModelCall,
+    agent_middleware,
+)
 from tests.test_agent_error_log_privacy import TestAgentGraph
 
 
@@ -279,7 +283,7 @@ async def test_failed_search_becomes_a_failed_result_not_an_error(monkeypatch) -
 
 
 def test_agent_middleware_limits_searches_tool_calls_and_model_calls() -> None:
-    search, web, tools, model = agent_middleware()
+    search, web, tools, model, last = agent_middleware()
 
     assert isinstance(search, ToolCallLimitMiddleware)
     assert (search.tool_name, search.run_limit) == (SEARCH_TOOL_NAME, 4)
@@ -289,6 +293,7 @@ def test_agent_middleware_limits_searches_tool_calls_and_model_calls() -> None:
     assert (tools.tool_name, tools.run_limit) == (None, 15)
     assert isinstance(model, ModelCallLimitMiddleware)
     assert (model.run_limit, model.exit_behavior) == (10, "end")
+    assert isinstance(last, AnswerOnLastModelCall)
 
 
 def test_interleaving_keeps_each_search_best_hits_within_cap() -> None:
