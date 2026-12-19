@@ -480,6 +480,7 @@ def test_chat_state_lifecycle_persists_messages_and_active_stream() -> None:
     assert body["messages"][1]["metadata"] == {
         "responseId": str(response_id),
         "done": True,
+        "interface": "web",
     }
     assert body["messages"][1]["parts"] == final_parts
 
