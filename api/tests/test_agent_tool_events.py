@@ -131,7 +131,9 @@ async def test_text_around_parallel_tool_calls_is_kept_in_order() -> None:
 
 
 @pytest.mark.anyio
-async def test_failed_tool_reports_safe_summary_without_sources() -> None:
+async def test_failed_tool_reports_safe_summary_without_sources(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     frames = await _run(
         [
             _tool_start("a", "рок"),
@@ -154,6 +156,8 @@ async def test_failed_tool_reports_safe_summary_without_sources() -> None:
     }
     assert not any(name == "sources" for name, _ in frames)
     assert "secret detail" not in json.dumps(frames, ensure_ascii=False)
+    assert "tool=search_knowledge_base error_type=RuntimeError" in caplog.text
+    assert "secret detail" not in caplog.text
 
 
 @pytest.mark.anyio
