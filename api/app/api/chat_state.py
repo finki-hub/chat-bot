@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import JsonValue
 
 from app.data.chat_conversation_delete import delete_conversation, delete_conversations
 from app.data.chat_credentials import (
@@ -355,6 +356,11 @@ async def delete_conversation_state(
     return deleted
 
 
+def _web_metadata(metadata: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    # Discord messages are stored elsewhere, so these endpoints only see web ones.
+    return {**metadata, "interface": "web"}
+
+
 @router.post(
     "/conversations/{conversation_id}/messages/user",
     status_code=status.HTTP_200_OK,
@@ -374,7 +380,7 @@ async def upsert_user_message_state(
                 conversation_id=conversation_id,
                 role=ChatMessageRole.USER,
                 content=payload.content,
-                metadata=payload.metadata,
+                metadata=_web_metadata(payload.metadata),
                 parts=payload.parts,
             ),
         )
@@ -401,7 +407,7 @@ async def upsert_assistant_message_state(
             role=ChatMessageRole.ASSISTANT,
             content=payload.content,
             response_id=response_id,
-            metadata=payload.metadata,
+            metadata=_web_metadata(payload.metadata),
             parts=payload.parts,
         ),
         active_stream_id=payload.active_stream_id or response_id,
@@ -437,7 +443,7 @@ async def replace_assistant_message_state(
             role=ChatMessageRole.ASSISTANT,
             content=payload.content,
             response_id=response_id,
-            metadata=payload.metadata,
+            metadata=_web_metadata(payload.metadata),
             parts=payload.parts,
         ),
         active_stream_id=payload.active_stream_id or response_id,
