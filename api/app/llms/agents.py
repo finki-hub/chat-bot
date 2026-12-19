@@ -216,6 +216,12 @@ def _tool_succeeded(output: object) -> bool:
 _TOOL_FAILED_SUMMARY = "Алатката не врати резултат"
 
 
+def _tool_error_type(error: object, output: object) -> str:
+    if error is not None:
+        return type(error).__name__
+    return "error_result" if not _tool_succeeded(output) else "failed_artifact"
+
+
 # Readable labels for the MCP and request tools, matched by name fragment in order;
 # the first match wins, so specific fragments come before general ones.
 _TOOL_LABELS: tuple[tuple[str, str], ...] = (
@@ -671,6 +677,11 @@ async def create_agent_token_generator[ResponseT](
                         summary = artifact.get("summary")
                         if not succeeded:
                             summary = _TOOL_FAILED_SUMMARY
+                            logger.warning(
+                                "agent.tool_failed tool=%s error_type=%s",
+                                name,
+                                _tool_error_type(event["data"].get("error"), output),
+                            )
                         elif not isinstance(summary, str):
                             summary = ""
                         yield tool_result_event(
