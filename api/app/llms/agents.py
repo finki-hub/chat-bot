@@ -227,6 +227,7 @@ def _tool_error_type(error: object, output: object) -> str:
 _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("recommend_diploma_committee", "Предлагам комисија за дипломска"),
     ("exam_session", "Ги проверувам распоредите за испитни сесии"),
+    ("list_exams", "Го проверувам распоредот на испити"),
     ("timetable", "Го проверувам распоредот на часови"),
     ("schedule", "Го проверувам распоредот на часови"),
     ("consultation", "Ги проверувам консултациите"),

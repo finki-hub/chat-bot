@@ -378,6 +378,7 @@ export const messages = {
   'toolLabel.consultations': 'Проверка на консултациите',
   'toolLabel.courses': 'Проверка на предметите',
   'toolLabel.diplomas': 'Проверка на дипломските работи',
+  'toolLabel.exams': 'Проверка на распоредот на испити',
   'toolLabel.examSessions': 'Проверка на распоредите за испити',
   'toolLabel.fallback': 'Проверка на податоци',
   'toolLabel.masters': 'Проверка на магистерските работи',
