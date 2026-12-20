@@ -384,6 +384,17 @@ _LIVE_TOOLS = [
 ]
 
 
+def test_a_listed_tool_keeps_its_label_with_the_query_as_subject() -> None:
+    assert (
+        agents._tool_label("list_payments", {"query": "ИКСА"})  # noqa: SLF001
+        == "Ги проверувам уплатите: ИКСА"
+    )
+    assert (
+        agents._tool_label("search_knowledge_base", {"query": "упис"})  # noqa: SLF001
+        == "Пребарувам: упис"
+    )
+
+
 @pytest.mark.parametrize("name", _LIVE_TOOLS)
 def test_every_live_tool_has_a_readable_label(name: str) -> None:
     label = agents._tool_label(name, {})  # noqa: SLF001
