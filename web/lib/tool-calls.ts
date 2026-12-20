@@ -53,24 +53,32 @@ export const toolCallInputText = (input: unknown): null | string => {
     return null;
   }
 
-  const { query } = input;
+  // A search's query or a data query's SQL reads better as itself than as JSON.
+  const text = input['query'] ?? input['sql'];
 
-  if (typeof query !== 'string') {
+  if (typeof text !== 'string') {
     return JSON.stringify(input);
   }
 
-  return query.trim() === '' ? null : query;
+  return text.trim() === '' ? null : text;
 };
 
-// The free-text query alone, for showing inline next to the tool's label.
+// What the call looks for, shown inline next to the tool's label: a search's
+// free-text query, or the person, course or room a lookup names.
 export const toolCallQuery = (input: unknown): null | string => {
-  if (!isRecord(input) || typeof input['query'] !== 'string') {
+  if (!isRecord(input)) {
     return null;
   }
 
-  const query = input['query'].trim();
+  const text = input['query'] ?? input['name'];
 
-  return query === '' ? null : query;
+  if (typeof text !== 'string') {
+    return null;
+  }
+
+  const trimmed = text.trim();
+
+  return trimmed === '' ? null : trimmed;
 };
 
 export const toolCallResultText = (part: DynamicToolUIPart): null | string => {
