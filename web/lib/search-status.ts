@@ -71,20 +71,26 @@ export const searchToolLabel = (tool: string | undefined): string =>
 // Matched by name fragment in order (mirrors the API's table), so specific
 // fragments come before general ones.
 const DATA_TOOL_LABELS: ReadonlyArray<readonly [string, TKey]> = [
+  ['query_data', 'toolLabel.data'],
   ['recommend_diploma_committee', 'toolLabel.committee'],
   ['exam_session', 'toolLabel.examSessions'],
   ['list_exams', 'toolLabel.exams'],
   ['timetable', 'toolLabel.timetable'],
+  ['schedule', 'toolLabel.timetable'],
   ['consultation', 'toolLabel.consultations'],
   ['weekly_topics', 'toolLabel.weeklyTopics'],
   ['study_program', 'toolLabel.studyPrograms'],
   ['academic_calendar', 'toolLabel.academicCalendar'],
   ['course', 'toolLabel.courses'],
   ['staff', 'toolLabel.staff'],
+  ['leadership', 'toolLabel.leadership'],
+  ['theses', 'toolLabel.theses'],
+  ['stats', 'toolLabel.stats'],
   ['room', 'toolLabel.rooms'],
   ['diploma', 'toolLabel.diplomas'],
   ['master', 'toolLabel.masters'],
   ['compan', 'toolLabel.companies'],
+  ['partner', 'toolLabel.partners'],
   ['quote', 'toolLabel.quote'],
 ];
 

@@ -225,6 +225,7 @@ def _tool_error_type(error: object, output: object) -> str:
 # Readable labels for the MCP and request tools, matched by name fragment in order;
 # the first match wins, so specific fragments come before general ones.
 _TOOL_LABELS: tuple[tuple[str, str], ...] = (
+    ("query_data", "Пребарувам низ податоците на ФИНКИ"),
     ("recommend_diploma_committee", "Предлагам комисија за дипломска"),
     ("exam_session", "Ги проверувам распоредите за испитни сесии"),
     ("list_exams", "Го проверувам распоредот на испити"),
@@ -240,9 +241,11 @@ _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("room", "Ги проверувам просториите"),
     ("diploma", "Ги проверувам дипломските работи"),
     ("master", "Ги проверувам магистерските работи"),
+    ("partner", "Ги проверувам партнерските компании"),
     ("quote", "Барам цитат"),
 )
 _FALLBACK_TOOL_LABEL = "Проверувам податоци"
+_SUBJECT_LIMIT = 80
 _ANNOUNCEMENTS_LABEL = "Ги проверувам огласите"
 _WEB_SEARCH_LABEL = "Пребарувам на веб"
 
@@ -258,10 +261,16 @@ def _tool_label(name: str, tool_input: object) -> str:
         return f"{_WEB_SEARCH_LABEL}: {query}" if query else _WEB_SEARCH_LABEL
     if query:
         return f"Пребарувам: {query}"
-    return next(
+    label = next(
         (label for fragment, label in _TOOL_LABELS if fragment in name),
         _FALLBACK_TOOL_LABEL,
     )
+    # The person, course or room being looked up, so the step says which.
+    subject = tool_input.get("name") if isinstance(tool_input, dict) else None
+    subject = " ".join(subject.split()) if isinstance(subject, str) else ""
+    if len(subject) > _SUBJECT_LIMIT:
+        subject = subject[: _SUBJECT_LIMIT - 1].rstrip() + "…"
+    return f"{label}: {subject}" if subject else label
 
 
 def _float_or_none(value: object) -> float | None:

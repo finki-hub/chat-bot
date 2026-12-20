@@ -30,3 +30,17 @@ describe('toolCallIcon', () => {
     expect(isSearchTool('search_announcements')).toBe(false);
   });
 });
+
+describe('toolCallLabel', () => {
+  it.each([
+    ['query_data', 'Пребарување низ податоците на ФИНКИ'],
+    ['find_theses', 'Проверка на дипломските и магистерските работи'],
+    ['stats', 'Проверка на бројките'],
+    ['schedule', 'Проверка на распоредот на часови'],
+    ['get_leadership', 'Проверка на управата и телата на факултетот'],
+    ['list_partners', 'Проверка на партнерските компании'],
+    ['list_consultations', 'Проверка на консултациите'],
+  ])('gives %s its own label', (tool, label) => {
+    expect(toolCallLabel(tool)).toBe(label);
+  });
+});

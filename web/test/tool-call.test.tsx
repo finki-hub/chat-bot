@@ -718,3 +718,37 @@ describe('AssistantMessage layout across the stream', () => {
     expect(toolStates()).toStrictEqual(['done']);
   });
 });
+
+const lookup = (
+  toolName: string,
+  input: Record<string, unknown>,
+): DynamicToolUIPart => ({
+  input,
+  output: { summary: '' },
+  state: DONE,
+  toolCallId: 'l1',
+  toolName,
+  type: 'dynamic-tool',
+});
+
+describe('ToolCall lookups', () => {
+  it('names the looked-up person next to the label', () => {
+    render(<ToolCall part={lookup('get_staff', { name: 'Петре Ламески' })} />);
+
+    expect(screen.getByTestId(TOOL_CALL)).toHaveTextContent(
+      'Проверка на податоците за вработените „Петре Ламески“',
+    );
+  });
+
+  it('shows a data query as its SQL, not as JSON', async () => {
+    const sql = 'SELECT staff FROM current_teaching';
+    render(<ToolCall part={lookup('query_data', { sql })} />);
+
+    await userEvent.click(screen.getByRole('button'));
+
+    const panel = screen.getByTestId(PANEL);
+
+    expect(panel).toHaveTextContent(sql);
+    expect(panel).not.toHaveTextContent('{');
+  });
+});

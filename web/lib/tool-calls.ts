@@ -48,30 +48,38 @@ export const toolCallStatus = (
   return running ? 'running' : 'incomplete';
 };
 
+// The first of `keys` that holds a non-blank string, trimmed.
+const firstText = (
+  input: Record<string, unknown>,
+  keys: readonly string[],
+): null | string => {
+  for (const key of keys) {
+    const value = input[key];
+    if (typeof value === 'string' && value.trim() !== '') {
+      return value.trim();
+    }
+  }
+
+  return null;
+};
+
 export const toolCallInputText = (input: unknown): null | string => {
   if (!isRecord(input) || Object.keys(input).length === 0) {
     return null;
   }
 
-  const { query } = input;
-
-  if (typeof query !== 'string') {
-    return JSON.stringify(input);
+  // A search's query or a data query's SQL reads better as itself than as JSON.
+  if (typeof input['query'] === 'string' || typeof input['sql'] === 'string') {
+    return firstText(input, ['query', 'sql']);
   }
 
-  return query.trim() === '' ? null : query;
+  return JSON.stringify(input);
 };
 
-// The free-text query alone, for showing inline next to the tool's label.
-export const toolCallQuery = (input: unknown): null | string => {
-  if (!isRecord(input) || typeof input['query'] !== 'string') {
-    return null;
-  }
-
-  const query = input['query'].trim();
-
-  return query === '' ? null : query;
-};
+// What the call looks for, shown inline next to the tool's label: a search's
+// free-text query, or the person, course or room a lookup names.
+export const toolCallQuery = (input: unknown): null | string =>
+  isRecord(input) ? firstText(input, ['query', 'name']) : null;
 
 export const toolCallResultText = (part: DynamicToolUIPart): null | string => {
   if (part.state === 'output-error') {

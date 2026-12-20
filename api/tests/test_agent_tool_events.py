@@ -369,6 +369,9 @@ _LIVE_TOOLS = [
     "get_room_data",
     "list_staff",
     "get_staff",
+    "list_consultations",
+    "query_data",
+    "list_partners",
     "get_leadership",
     "get_course",
     "find_theses",
@@ -396,6 +399,19 @@ def test_specific_tool_labels_win_over_general_ones() -> None:
         "Го проверувам распоредот на часови"
     )
     assert agents._tool_label("unknown_tool", {}) == "Проверувам податоци"  # noqa: SLF001
+
+
+def test_a_lookup_names_its_subject_but_sql_stays_out() -> None:
+    assert agents._tool_label("get_staff", {"name": "Петре Ламески"}) == (  # noqa: SLF001
+        "Ги проверувам податоците за вработените: Петре Ламески"
+    )
+    assert agents._tool_label("query_data", {"sql": "SELECT 1"}) == (  # noqa: SLF001
+        "Пребарувам низ податоците на ФИНКИ"
+    )
+    long = agents._tool_label("get_course", {"name": "Веб\n" + "x" * 200})  # noqa: SLF001
+    assert "\n" not in long
+    assert long.endswith("…")
+    assert len(long) < 120
 
 
 def test_announcement_tools_get_their_own_label() -> None:
