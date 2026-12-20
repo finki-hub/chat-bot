@@ -73,6 +73,7 @@ export const searchToolLabel = (tool: string | undefined): string =>
 const DATA_TOOL_LABELS: ReadonlyArray<readonly [string, TKey]> = [
   ['recommend_diploma_committee', 'toolLabel.committee'],
   ['exam_session', 'toolLabel.examSessions'],
+  ['list_exams', 'toolLabel.exams'],
   ['timetable', 'toolLabel.timetable'],
   ['consultation', 'toolLabel.consultations'],
   ['weekly_topics', 'toolLabel.weeklyTopics'],
