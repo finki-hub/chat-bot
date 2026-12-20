@@ -408,6 +408,10 @@ def test_a_lookup_names_its_subject_but_sql_stays_out() -> None:
     assert agents._tool_label("query_data", {"sql": "SELECT 1"}) == (  # noqa: SLF001
         "Пребарувам низ податоците на ФИНКИ"
     )
+    long = agents._tool_label("get_course", {"name": "Веб\n" + "x" * 200})  # noqa: SLF001
+    assert "\n" not in long
+    assert long.endswith("…")
+    assert len(long) < 120
 
 
 def test_announcement_tools_get_their_own_label() -> None:

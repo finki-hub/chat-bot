@@ -245,6 +245,7 @@ _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("quote", "Барам цитат"),
 )
 _FALLBACK_TOOL_LABEL = "Проверувам податоци"
+_SUBJECT_LIMIT = 80
 _ANNOUNCEMENTS_LABEL = "Ги проверувам огласите"
 _WEB_SEARCH_LABEL = "Пребарувам на веб"
 
@@ -266,7 +267,9 @@ def _tool_label(name: str, tool_input: object) -> str:
     )
     # The person, course or room being looked up, so the step says which.
     subject = tool_input.get("name") if isinstance(tool_input, dict) else None
-    subject = subject.strip() if isinstance(subject, str) else ""
+    subject = " ".join(subject.split()) if isinstance(subject, str) else ""
+    if len(subject) > _SUBJECT_LIMIT:
+        subject = subject[: _SUBJECT_LIMIT - 1].rstrip() + "…"
     return f"{label}: {subject}" if subject else label
 
 
