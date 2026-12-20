@@ -65,7 +65,7 @@ def test_course_channel_questions_ask_for_the_discord_part():
 
 def test_payment_questions_link_the_payment_order_pages():
     assert "list_payments" in AGENT_PAYMENTS_PROMPT
-    assert "payments.finki-hub.com" in AGENT_PAYMENTS_PROMPT
+    assert "страницата за таа уплата на payments.finki-hub.com" in AGENT_PAYMENTS_PROMPT
     assert "ПП50" in AGENT_PAYMENTS_PROMPT
 
 
