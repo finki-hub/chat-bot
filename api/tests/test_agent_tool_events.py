@@ -354,6 +354,7 @@ async def test_text_after_a_tool_call_starts_a_new_paragraph() -> None:
 
 # The tools the MCP server exposes.
 _LIVE_TOOLS = [
+    "list_payments",
     "list_exam_session_schedules",
     "list_exams",
     "get_random_anto_quote",
@@ -381,6 +382,17 @@ _LIVE_TOOLS = [
     "get_master",
     "recommend_diploma_committee",
 ]
+
+
+def test_a_listed_tool_keeps_its_label_with_the_query_as_subject() -> None:
+    assert (
+        agents._tool_label("list_payments", {"query": "ИКСА"})  # noqa: SLF001
+        == "Ги проверувам уплатите: ИКСА"
+    )
+    assert (
+        agents._tool_label("search_knowledge_base", {"query": "упис"})  # noqa: SLF001
+        == "Пребарувам: упис"
+    )
 
 
 @pytest.mark.parametrize("name", _LIVE_TOOLS)

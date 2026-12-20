@@ -385,6 +385,7 @@ export const messages = {
   'toolLabel.leadership': 'Проверка на управата и телата на факултетот',
   'toolLabel.masters': 'Проверка на магистерските работи',
   'toolLabel.partners': 'Проверка на партнерските компании',
+  'toolLabel.payments': 'Проверка на уплатите',
   'toolLabel.quote': 'Барање цитат',
   'toolLabel.rooms': 'Проверка на просториите',
   'toolLabel.staff': 'Проверка на податоците за вработените',

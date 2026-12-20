@@ -10,6 +10,7 @@ from app.llms.models import model_id
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_COURSES_PROMPT,
+    AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_STAFF_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
@@ -43,6 +44,7 @@ NO_SOURCES = "Не можев да пронајдам релевантни ин�
 ANNOUNCEMENTS_TOOL_NAME = "search_announcements"
 STAFF_TOOL_NAME = "get_staff"
 COURSE_TOOL_NAME = "get_course"
+PAYMENTS_TOOL_NAME = "list_payments"
 
 
 async def _tool_names() -> set[str]:
@@ -177,6 +179,8 @@ async def handle_chat(
             tool_rules.append(AGENT_STAFF_PROMPT)
         if COURSE_TOOL_NAME in available:
             tool_rules.append(AGENT_COURSES_PROMPT)
+        if PAYMENTS_TOOL_NAME in available:
+            tool_rules.append(AGENT_PAYMENTS_PROMPT)
         system_prompt = PROMPT_SEPARATOR.join(
             [DEFAULT_AGENT_SYSTEM_PROMPT, *tool_rules, interface_format],
         )

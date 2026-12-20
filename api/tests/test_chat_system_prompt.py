@@ -12,6 +12,7 @@ from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_COURSES_PROMPT,
+    AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_STAFF_PROMPT,
     AGENT_WEB_SEARCH_PROMPT,
@@ -60,6 +61,12 @@ def test_course_channel_questions_ask_for_the_discord_part():
     assert 'include ["discord"]' in AGENT_COURSES_PROMPT
     assert "каде на Discord да се праша за предметот" in AGENT_COURSES_PROMPT
     assert "„Канали и улоги“" in AGENT_COURSES_PROMPT
+
+
+def test_payment_questions_link_the_payment_order_pages():
+    assert "list_payments" in AGENT_PAYMENTS_PROMPT
+    assert "страницата за таа уплата на payments.finki-hub.com" in AGENT_PAYMENTS_PROMPT
+    assert "ПП50" in AGENT_PAYMENTS_PROMPT
 
 
 def test_discord_answers_keep_channel_links():
@@ -252,15 +259,22 @@ def get_staff(name: str) -> str:
     return name
 
 
+@tool
+def list_payments(query: str) -> str:
+    """List the fees."""
+    return query
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("loaded_tools", "announcements", "staff"),
+    ("loaded_tools", "announcements", "staff", "payments"),
     [
-        ([search_announcements], True, False),
-        ([get_staff], False, True),
-        ([search_announcements, get_staff], True, True),
-        ([], False, False),
-        (None, False, False),
+        ([search_announcements], True, False, False),
+        ([get_staff], False, True, False),
+        ([list_payments], False, False, True),
+        ([search_announcements, get_staff], True, True, False),
+        ([], False, False, False),
+        (None, False, False, False),
     ],
 )
 async def test_tool_rules_follow_tool_availability(
@@ -268,6 +282,7 @@ async def test_tool_rules_follow_tool_availability(
     loaded_tools,
     announcements,
     staff,
+    payments,
 ):
     captured: dict[str, str] = {}
 
@@ -293,6 +308,7 @@ async def test_tool_rules_follow_tool_availability(
 
     assert (AGENT_ANNOUNCEMENTS_PROMPT in captured["system_prompt"]) is announcements
     assert (AGENT_STAFF_PROMPT in captured["system_prompt"]) is staff
+    assert (AGENT_PAYMENTS_PROMPT in captured["system_prompt"]) is payments
 
 
 def test_staff_prompt_asks_for_get_staff_on_person_questions():

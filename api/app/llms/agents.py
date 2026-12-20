@@ -242,6 +242,7 @@ _TOOL_LABELS: tuple[tuple[str, str], ...] = (
     ("diploma", "Ги проверувам дипломските работи"),
     ("master", "Ги проверувам магистерските работи"),
     ("partner", "Ги проверувам партнерските компании"),
+    ("payment", "Ги проверувам уплатите"),
     ("quote", "Барам цитат"),
 )
 _FALLBACK_TOOL_LABEL = "Проверувам податоци"
@@ -259,15 +260,16 @@ def _tool_label(name: str, tool_input: object) -> str:
         return f"{_ANNOUNCEMENTS_LABEL}: {query}" if query else _ANNOUNCEMENTS_LABEL
     if name == WEB_SEARCH_TOOL_NAME:
         return f"{_WEB_SEARCH_LABEL}: {query}" if query else _WEB_SEARCH_LABEL
-    if query:
-        return f"Пребарувам: {query}"
     label = next(
         (label for fragment, label in _TOOL_LABELS if fragment in name),
-        _FALLBACK_TOOL_LABEL,
+        None,
     )
-    # The person, course or room being looked up, so the step says which.
+    if label is None:
+        return f"Пребарувам: {query}" if query else _FALLBACK_TOOL_LABEL
+    # The person, course, room or search being looked up, so the step says which.
     subject = tool_input.get("name") if isinstance(tool_input, dict) else None
     subject = " ".join(subject.split()) if isinstance(subject, str) else ""
+    subject = subject or " ".join(query.split())
     if len(subject) > _SUBJECT_LIMIT:
         subject = subject[: _SUBJECT_LIMIT - 1].rstrip() + "…"
     return f"{label}: {subject}" if subject else label
