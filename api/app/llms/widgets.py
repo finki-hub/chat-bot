@@ -42,6 +42,9 @@ _DISCORD_CHANNEL = re.compile(
     r"^https://discord\.com/channels/810997107376914444/[0-9]{17,20}$",
 )
 _MAX_DISCORD_ROLES: Final = 3
+_RECORDINGS_PAGE = re.compile(
+    r"^https://recordings\.finki-hub\.com/courses/[a-z0-9/-]+$"
+)
 _MAX_PROGRAMS: Final = 16
 _MAX_TEACHERS: Final = 8
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -184,6 +187,16 @@ class _DiscordChannel(BaseModel):
     materials: str | None = None
 
 
+class _RecordingGroup(BaseModel):
+    recordings: int = 0
+
+
+class _Recordings(BaseModel):
+    available: bool = False
+    url: str | None = None
+    groups: list[_RecordingGroup] = Field(default_factory=list)
+
+
 class _Course(BaseModel):
     name: str = Field(min_length=1)
     name_en: str | None = None
@@ -193,6 +206,7 @@ class _Course(BaseModel):
     curricula: list[_Curriculum] = Field(default_factory=list)
     teaching: list[_Teacher] = Field(default_factory=list)
     discord: list[_DiscordChannel] = Field(default_factory=list)
+    recordings: _Recordings | None = None
 
 
 def _output_text(output: object) -> str:
@@ -554,6 +568,19 @@ def _discord(channels: list[_DiscordChannel]) -> list[dict[str, object]] | None:
     return found or None
 
 
+def _recordings(recordings: _Recordings | None) -> dict[str, object] | None:
+    """The course's page on the recordings site and how many recordings it has."""
+    if (
+        recordings is None
+        or not recordings.available
+        or not recordings.url
+        or not _RECORDINGS_PAGE.match(recordings.url)
+    ):
+        return None
+    count = sum(max(group.recordings, 0) for group in recordings.groups)
+    return {"url": recordings.url, **_present(count=count or None)}
+
+
 def _course(text: str) -> Widget | None:
     course = _Course.model_validate_json(text)
     if course.error is not None:
@@ -577,6 +604,7 @@ def _course(text: str) -> Widget | None:
             professors=_teachers(course.teaching, "professor"),
             assistants=_teachers(course.teaching, "assistant"),
             discord=_discord(course.discord),
+            recordings=_recordings(course.recordings),
         ),
         **(_programs(current.programs) if current else {}),
     }

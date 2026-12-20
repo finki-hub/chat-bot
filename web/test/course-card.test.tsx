@@ -148,6 +148,37 @@ describe('course widgets', () => {
     ).toBeNull();
   });
 
+  it('links the recordings page with the number of recordings', () => {
+    const url =
+      'https://recordings.finki-hub.com/courses/semester-5/veb-programiranje';
+    render(
+      <ChatWidgets
+        answer="Има снимки од предавањата по Веб програмирање."
+        widgets={[
+          { name: WEB, recordings: { count: 24, url }, type: 'course' },
+        ]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: WEB });
+
+    expect(
+      within(card).getByRole('link', { name: '24 снимки' }),
+    ).toHaveAttribute('href', url);
+  });
+
+  it('drops a recordings link outside the recordings site', () => {
+    const [parsed] = parseWidgets([
+      {
+        name: WEB,
+        recordings: { count: 3, url: 'https://example.com/courses/x' },
+        type: 'course',
+      },
+    ]);
+
+    expect(parsed).toStrictEqual({ name: WEB, type: 'course' });
+  });
+
   it('drops channel links outside the server', () => {
     const [parsed] = parseWidgets([
       {
