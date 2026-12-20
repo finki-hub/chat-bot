@@ -1,6 +1,6 @@
-// The course card: a course's code, semester, credits, programs, teachers and
-// channels on the Discord server, with its weekly topics when the agent looked
-// them up too.
+// The course card: a course's code, semester, credits, programs, teachers,
+// channels on the Discord server and recordings page, with its weekly topics
+// when the agent looked them up too.
 
 import type { ChatWidget } from '@/lib/widgets';
 
@@ -13,6 +13,12 @@ export type CourseChannels = {
   chat?: string;
   materials?: string;
   role: string;
+};
+
+// The course's page on the recordings site.
+export type CourseRecordings = {
+  count?: number;
+  url: string;
 };
 
 export type CourseTopicsWidget = {
@@ -40,6 +46,7 @@ export type CourseWidget = {
   nameEn?: string;
   prerequisites?: string;
   professors?: readonly string[];
+  recordings?: CourseRecordings;
   semester?: number;
   type: 'course';
 };
@@ -47,6 +54,8 @@ export type CourseWidget = {
 const CODE_RE = /^[A-Z\d]{4,16}$/u;
 const DISCORD_CHANNEL_RE =
   /^https:\/\/discord\.com\/channels\/810997107376914444\/\d{17,20}$/u;
+const RECORDINGS_RE =
+  /^https:\/\/recordings\.finki-hub\.com\/courses\/[a-z\d/-]+$/u;
 const MAX_ROLES = 3;
 const MAX_NAMES = 8;
 const MAX_PROGRAMS = 16;
@@ -133,6 +142,22 @@ const discordChannels = (value: unknown): CourseChannels[] | undefined => {
   return channels.length > 0 ? channels : undefined;
 };
 
+const courseRecordings = (value: unknown): CourseRecordings | undefined => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const url = value['url'];
+
+  if (typeof url !== 'string' || !RECORDINGS_RE.test(url)) {
+    return undefined;
+  }
+
+  const count = counting(value['count'], 1_000);
+
+  return { url, ...(count !== undefined && { count }) };
+};
+
 export const toCourse = (
   value: Record<string, unknown>,
 ): CourseWidget | null => {
@@ -158,6 +183,7 @@ export const toCourse = (
     nameEn: text(value['nameEn'], 160),
     prerequisites: text(value['prerequisites'], 300),
     professors: texts(value['professors'], 120, MAX_NAMES),
+    recordings: courseRecordings(value['recordings']),
     semester: counting(value['semester'], 10),
   };
 

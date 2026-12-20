@@ -608,6 +608,51 @@ def test_course_card_links_the_discord_channels() -> None:
     ]
 
 
+_APS_RECORDINGS = "https://recordings.finki-hub.com/courses/semester-3/aps"
+
+
+def test_course_card_links_the_recordings_page() -> None:
+    recordings = {
+        "available": True,
+        "url": _APS_RECORDINGS,
+        "groups": [
+            {"section": "Предавања", "recordings": 12},
+            {"section": "Аудиториски вежби", "recordings": 4},
+        ],
+    }
+    widget = build_widget(
+        "get_course", {"name": "ВебП"}, _mcp(_course(recordings=recordings))
+    )
+
+    assert widget is not None
+    assert widget["recordings"] == {"url": _APS_RECORDINGS, "count": 16}
+
+
+def test_course_card_links_a_recordings_page_without_a_count() -> None:
+    recordings = {"available": True, "url": _APS_RECORDINGS}
+    widget = build_widget(
+        "get_course", {"name": "ВебП"}, _mcp(_course(recordings=recordings))
+    )
+
+    assert widget is not None
+    assert widget["recordings"] == {"url": _APS_RECORDINGS}
+
+
+def test_course_card_skips_missing_or_foreign_recordings() -> None:
+    for recordings in (
+        {"available": False},
+        {"available": True, "url": "https://example.com/courses/aps"},
+        {"available": True, "url": f"{_APS_RECORDINGS}\n"},
+        {"available": True, "url": _APS_RECORDINGS, "groups": [{"recordings": None}]},
+    ):
+        widget = build_widget(
+            "get_course", {"name": "ВебП"}, _mcp(_course(recordings=recordings))
+        )
+
+        assert widget is not None
+        assert "recordings" not in widget
+
+
 def test_course_card_with_only_discord_channels() -> None:
     widget = build_widget(
         "get_course",

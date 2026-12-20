@@ -3,7 +3,12 @@
 import { BookOpen, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import type { Course, CourseChannels, CourseWeek } from '@/lib/course-widget';
+import type {
+  Course,
+  CourseChannels,
+  CourseRecordings,
+  CourseWeek,
+} from '@/lib/course-widget';
 
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -108,6 +113,23 @@ const Discord = ({ channels }: { channels: readonly CourseChannels[] }) => (
         </span>
       </div>
     ))}
+  </div>
+);
+
+// The course's unofficial lecture and exercise recordings, gathered by students.
+const Recordings = ({ recordings }: { recordings: CourseRecordings }) => (
+  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 px-3 py-2.5">
+    <span className="text-xs text-muted-foreground">
+      {t('widgets.course.recordings')}:
+    </span>
+    <ChannelLink
+      href={recordings.url}
+      label={
+        recordings.count === undefined
+          ? t('widgets.course.recordingsPage')
+          : `${recordings.count} ${t('widgets.course.recordingsCount')}`
+      }
+    />
   </div>
 );
 
@@ -267,6 +289,9 @@ export const CourseCard = ({ course }: { course: Course }) => {
       ) : null}
       {course.discord === undefined ? null : (
         <Discord channels={course.discord} />
+      )}
+      {course.recordings === undefined ? null : (
+        <Recordings recordings={course.recordings} />
       )}
       {course.topics === undefined ? null : <Topics weeks={course.topics} />}
     </section>
