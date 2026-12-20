@@ -39,6 +39,7 @@ describe('toolCallLabel', () => {
     ['schedule', 'Проверка на распоредот на часови'],
     ['get_leadership', 'Проверка на управата и телата на факултетот'],
     ['list_partners', 'Проверка на партнерските компании'],
+    ['list_payments', 'Проверка на уплатите'],
     ['list_consultations', 'Проверка на консултациите'],
   ])('gives %s its own label', (tool, label) => {
     expect(toolCallLabel(tool)).toBe(label);

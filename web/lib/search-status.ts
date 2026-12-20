@@ -91,6 +91,7 @@ const DATA_TOOL_LABELS: ReadonlyArray<readonly [string, TKey]> = [
   ['master', 'toolLabel.masters'],
   ['compan', 'toolLabel.companies'],
   ['partner', 'toolLabel.partners'],
+  ['payment', 'toolLabel.payments'],
   ['quote', 'toolLabel.quote'],
 ];
 

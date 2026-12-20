@@ -354,6 +354,7 @@ async def test_text_after_a_tool_call_starts_a_new_paragraph() -> None:
 
 # The tools the MCP server exposes.
 _LIVE_TOOLS = [
+    "list_payments",
     "list_exam_session_schedules",
     "list_exams",
     "get_random_anto_quote",
