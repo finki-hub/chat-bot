@@ -628,10 +628,22 @@ def test_course_card_links_the_recordings_page() -> None:
     assert widget["recordings"] == {"url": _APS_RECORDINGS, "count": 16}
 
 
+def test_course_card_links_a_recordings_page_without_a_count() -> None:
+    recordings = {"available": True, "url": _APS_RECORDINGS}
+    widget = build_widget(
+        "get_course", {"name": "ВебП"}, _mcp(_course(recordings=recordings))
+    )
+
+    assert widget is not None
+    assert widget["recordings"] == {"url": _APS_RECORDINGS}
+
+
 def test_course_card_skips_missing_or_foreign_recordings() -> None:
     for recordings in (
         {"available": False},
         {"available": True, "url": "https://example.com/courses/aps"},
+        {"available": True, "url": f"{_APS_RECORDINGS}\n"},
+        {"available": True, "url": _APS_RECORDINGS, "groups": [{"recordings": None}]},
     ):
         widget = build_widget(
             "get_course", {"name": "ВебП"}, _mcp(_course(recordings=recordings))

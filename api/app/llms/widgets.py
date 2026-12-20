@@ -5,11 +5,12 @@ Only fields that were checked here reach the client, never the raw tool output.
 
 import json
 import re
+from collections.abc import Callable
 from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
@@ -207,6 +208,17 @@ class _Course(BaseModel):
     teaching: list[_Teacher] = Field(default_factory=list)
     discord: list[_DiscordChannel] = Field(default_factory=list)
     recordings: _Recordings | None = None
+
+    @field_validator("recordings", mode="wrap")
+    @classmethod
+    def _optional_recordings(
+        cls, value: object, handler: Callable[[object], object]
+    ) -> object:
+        # A malformed recordings part drops only the link, not the whole card.
+        try:
+            return handler(value)
+        except ValidationError:
+            return None
 
 
 def _output_text(output: object) -> str:
@@ -574,7 +586,7 @@ def _recordings(recordings: _Recordings | None) -> dict[str, object] | None:
         recordings is None
         or not recordings.available
         or not recordings.url
-        or not _RECORDINGS_PAGE.match(recordings.url)
+        or not _RECORDINGS_PAGE.fullmatch(recordings.url)
     ):
         return None
     count = sum(max(group.recordings, 0) for group in recordings.groups)
