@@ -188,6 +188,53 @@ describe('course widgets', () => {
     );
   });
 
+  it('leaves out the credits, semester and links the answer already gives', () => {
+    const url = 'https://recordings.finki-hub.com/courses/semester-5/veb';
+    render(
+      <ChatWidgets
+        answer={`${WEB} носи 6 кредити и е во семестар 5. [Снимки](${url}/)`}
+        widgets={[{ ...course, recordings: { count: 3, url } }]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: WEB });
+
+    expect(card).not.toHaveTextContent('6 ЕКТС');
+    expect(card).not.toHaveTextContent('Семестар');
+    expect(card).toHaveTextContent('F23L3W024');
+    expect(within(card).queryByText('3 снимки')).not.toBeInTheDocument();
+  });
+
+  it('keeps the facts when the answer may be about another course', () => {
+    render(
+      <ChatWidgets
+        answer={`${WEB} и Бази на податоци носат по 6 кредити.`}
+        widgets={[
+          course,
+          { ...course, code: 'F23L2W002', name: 'Бази на податоци' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: WEB })).toHaveTextContent(
+      '6 ЕКТС',
+    );
+  });
+
+  it('keeps a fact the answer gives with another number', () => {
+    render(
+      <ChatWidgets
+        answer={`${WEB} е во 15 семестар и носи 16 ЕКТС.`}
+        widgets={[course]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: WEB });
+
+    expect(card).toHaveTextContent('6 ЕКТС');
+    expect(card).toHaveTextContent('Семестар');
+  });
+
   it('drops a recordings link outside the recordings site', () => {
     const [parsed] = parseWidgets([
       {

@@ -35,6 +35,12 @@ const announcements: ChatWidget = {
       title: 'Backend Developer Intern',
       url: 'https://finki.ukim.mk/?p=1',
     },
+    {
+      id: 2,
+      published: '2026-11-13',
+      title: 'Frontend Developer Intern',
+      url: 'https://finki.ukim.mk/?p=2',
+    },
   ],
   type: 'announcements',
 };
@@ -54,13 +60,13 @@ describe('ChatWidgets', () => {
   it('shows announcement cards that open the announcement in a new tab', () => {
     render(
       <ChatWidgets
-        answer="Види го огласот: https://finki.ukim.mk/?p=1"
+        answer="Има две пракси: https://finki.ukim.mk/?p=1 и https://finki.ukim.mk/?p=2"
         widgets={[announcements]}
       />,
     );
 
     const section = screen.getByRole('region', { name: 'Работа и пракса' });
-    const link = within(section).getByRole('link');
+    const [link] = within(section).getAllByRole('link');
 
     expect(link).toHaveAttribute('href', 'https://finki.ukim.mk/?p=1');
     expect(link).toHaveAttribute('target', '_blank');
