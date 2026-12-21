@@ -32,10 +32,12 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
       )}
       {payment.variants === undefined ? null : (
         <ul className="mt-1 text-sm">
-          {payment.variants.map((variant) => (
+          {payment.variants.map((variant, index) => (
             <li
               className="flex justify-between gap-3"
-              key={variant.label}
+              // Two variants may share a label.
+              // eslint-disable-next-line @eslint-react/no-array-index-key -- the list never reorders.
+              key={`${index}-${variant.label}`}
             >
               <span>{variant.label}</span>
               {variant.amount === undefined ? null : (
