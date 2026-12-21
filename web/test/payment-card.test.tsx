@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
+import { denars } from '@/lib/denars';
 import {
   parseWidget,
   type PaymentsWidget,
@@ -44,6 +45,12 @@ const payments: PaymentsWidget = {
 };
 
 describe('payment cards', () => {
+  it('writes amounts the Macedonian way', () => {
+    expect(denars(2_000)).toBe('2.000 ден.');
+    expect(denars(750)).toBe('750 ден.');
+    expect(denars(1_234_567.5)).toBe('1.234.567,50 ден.');
+  });
+
   it('keeps only checked fees and their order pages', () => {
     const widget = parseWidget({
       ...payments,
