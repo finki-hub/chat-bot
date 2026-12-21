@@ -389,6 +389,16 @@ def test_staff_with_their_schedule_gets_a_timetable_card() -> None:
     }
 
 
+def test_a_bad_schedule_keeps_the_contact_card() -> None:
+    cards = build_widgets(
+        "get_staff",
+        {},
+        _mcp({"name": "Костадин Мишев", "staff": {}, "schedule": {"error": "x"}}),
+    )
+
+    assert [card["type"] for card in cards] == ["staff"]
+
+
 def test_staff_without_coming_consultations_gets_only_the_contact_card() -> None:
     assert _slots_card(_with_slots()) is None
 

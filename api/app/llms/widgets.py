@@ -161,8 +161,9 @@ class _StaffMember(BaseModel):
     consultations: _StaffConsultations | None = None
     timetable_url: str | None = None
     # The latest main timetable and the person's classes in it, with `schedule`.
-    timetable: str | None = None
-    schedule: list[object] | None = None
+    timetable: object = None
+    # Checked apart, so a bad schedule never drops the contact card.
+    schedule: object = None
 
 
 class _Room(BaseModel):
@@ -389,13 +390,16 @@ def _timetable(text: str, *, listed: bool = False) -> Widget | None:
 
 def _staff_timetable(member: _StaffMember) -> Widget | None:
     """The person's week, from a get_staff asked with its schedule."""
+    if not isinstance(member.schedule, list):
+        return None
     entries: list[_TimetableEntry] = []
-    for value in member.schedule or []:
+    for value in member.schedule:
         try:
             entries.append(_TimetableEntry.model_validate(value))
         except ValueError:
             continue
-    return _timetable_card(_Timetable(timetable=member.timetable, entries=entries))
+    label = member.timetable if isinstance(member.timetable, str) else None
+    return _timetable_card(_Timetable(timetable=label, entries=entries))
 
 
 def _timetable_card(timetable: _Timetable) -> Widget | None:
