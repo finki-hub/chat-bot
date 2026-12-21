@@ -415,6 +415,7 @@ export const messages = {
   'widgets.course.chat': '#чет',
   'widgets.course.code': 'Код',
   'widgets.course.credits': 'Кредити',
+  'widgets.course.details': 'Детали',
   'widgets.course.discord': 'Discord',
   'widgets.course.elective': 'Изборен на',
   'widgets.course.exercises': 'Вежби',

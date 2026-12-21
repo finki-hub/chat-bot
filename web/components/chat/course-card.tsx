@@ -3,13 +3,13 @@
 import { BookOpen, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
-import type {
-  Course,
-  CourseChannels,
-  CourseRecordings,
-  CourseWeek,
+import {
+  type Course,
+  type CourseChannels,
+  courseListingUrl,
+  type CourseRecordings,
+  type CourseWeek,
 } from '@/lib/course-widget';
-
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -244,6 +244,12 @@ export const CourseCard = ({ course }: { course: Course }) => {
               {course.nameEn}
             </span>
           )}
+        </span>
+        <span className="ml-auto shrink-0">
+          <ChannelLink
+            href={courseListingUrl(course)}
+            label={t('widgets.course.details')}
+          />
         </span>
       </header>
       {facts.length > 0 ? (
