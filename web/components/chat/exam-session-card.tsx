@@ -7,13 +7,17 @@ import { dayNumber } from '@/lib/calendar';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
 
+// "1 ден", "21 ден", but "11 дена".
+const daysText = (days: number): string =>
+  `${String(days)} ${t(days % 10 === 1 && days % 100 !== 11 ? 'widgets.examSession.day' : 'widgets.semester.days')}`;
+
 const progressText = ({ ends, starts }: ExamSession, today: string): string => {
   if (today > ends) {
     return t('widgets.examSession.finished');
   }
 
   return today < starts
-    ? `${t('widgets.semester.startsIn')} ${String(dayNumber(starts) - dayNumber(today))} ${t('widgets.semester.days')}`
+    ? `${t('widgets.semester.startsIn')} ${daysText(dayNumber(starts) - dayNumber(today))}`
     : t('widgets.examSession.ongoing');
 };
 

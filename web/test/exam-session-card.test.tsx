@@ -59,6 +59,12 @@ describe('exam session cards', () => {
       ),
     ).toStrictEqual([january, june]);
     expect(
+      selectExamSessions([sessions], 'Јуни: 02.06.2027. Јануари: 18.01.2027.'),
+    ).toStrictEqual([june, january]);
+    expect(
+      selectExamSessions([sessions], 'Минатата траеше до 12.02.2026.'),
+    ).toStrictEqual([]);
+    expect(
       selectExamSessions([sessions], 'Распоредот за 2025/2026 е објавен.'),
     ).toStrictEqual([]);
   });

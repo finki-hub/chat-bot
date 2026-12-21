@@ -434,6 +434,7 @@ export const messages = {
   'widgets.course.topics': 'Теми по недели',
   'widgets.course.winter': 'зимски',
   'widgets.directions': 'Како да стигнеш',
+  'widgets.examSession.day': 'ден',
   'widgets.examSession.finished': 'Сесијата заврши',
   'widgets.examSession.ongoing': 'Во тек',
   'widgets.examSession.schedule': 'Распоред',
