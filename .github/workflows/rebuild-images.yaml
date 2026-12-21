@@ -27,10 +27,11 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Build When the Folder Changed Since the Last Image
+      - name: Build When the Folder Changed Since the Last Build
         run: |
           built="$(gh run list --workflow "docker-$IMAGE.yaml" --branch main \
-            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+            --limit 20 --json headSha,status,conclusion --jq \
+            '[.[] | select(.status != "completed" or .conclusion == "success")][0].headSha // ""')"
           if [ -n "$built" ] && git diff --quiet "$built" HEAD -- "$IMAGE"; then
             echo "The $IMAGE image is up to date with main."
           else
