@@ -3,6 +3,7 @@
 import { BookOpen, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { useAnswer, useInAnswer } from '@/components/chat/answer-context';
 import {
   type Course,
   type CourseChannels,
@@ -67,20 +68,21 @@ const People = ({
     </p>
   );
 
-const ChannelLink = ({ href, label }: { href: string; label: string }) => (
-  <a
-    className="inline-flex min-h-11 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-0"
-    href={href}
-    rel="noopener noreferrer"
-    target="_blank"
-  >
-    {label}
-    <ExternalLink
-      aria-hidden="true"
-      className="size-3"
-    />
-  </a>
-);
+const ChannelLink = ({ href, label }: { href: string; label: string }) =>
+  useInAnswer()(href) ? null : (
+    <a
+      className="inline-flex min-h-11 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-0"
+      href={href}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+      <ExternalLink
+        aria-hidden="true"
+        className="size-3"
+      />
+    </a>
+  );
 
 // The course's channels; the role is named because only students with it see
 // them.
@@ -117,21 +119,22 @@ const Discord = ({ channels }: { channels: readonly CourseChannels[] }) => (
 );
 
 // The course's unofficial lecture and exercise recordings, gathered by students.
-const Recordings = ({ recordings }: { recordings: CourseRecordings }) => (
-  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 px-3 py-2.5">
-    <span className="text-xs text-muted-foreground">
-      {t('widgets.course.recordings')}:
-    </span>
-    <ChannelLink
-      href={recordings.url}
-      label={
-        recordings.count === undefined
-          ? t('widgets.course.recordingsPage')
-          : `${recordings.count} ${t('widgets.course.recordingsCount')}`
-      }
-    />
-  </div>
-);
+const Recordings = ({ recordings }: { recordings: CourseRecordings }) =>
+  useInAnswer()(recordings.url) ? null : (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 px-3 py-2.5">
+      <span className="text-xs text-muted-foreground">
+        {t('widgets.course.recordings')}:
+      </span>
+      <ChannelLink
+        href={recordings.url}
+        label={
+          recordings.count === undefined
+            ? t('widgets.course.recordingsPage')
+            : `${recordings.count} ${t('widgets.course.recordingsCount')}`
+        }
+      />
+    </div>
+  );
 
 const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
   const [expanded, setExpanded] = useState(false);
@@ -183,18 +186,39 @@ const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
   );
 };
 
+const CREDITS_RE = /(?<![\d,.])(?<count>\d+)\s*(?:ЕКТС|кредит)/giu;
+const SEMESTER_RE =
+  /(?<![\d,.])(?<before>\d+)\.?\s*семестар|семестар\s*(?<after>\d+)(?![\d,.])/giu;
+
+// The answer already gives the credits ("6 кредити", "6 ЕКТС") or the
+// semester ("4. семестар", "семестар 4"), so the card leaves them out.
+const statesCredits = (answer: string, credits: number) =>
+  answer
+    .matchAll(CREDITS_RE)
+    .some((match) => match.groups?.['count'] === String(credits));
+
+const statesSemester = (answer: string, semester: number) =>
+  answer
+    .matchAll(SEMESTER_RE)
+    .some(
+      (match) =>
+        (match.groups?.['before'] ?? match.groups?.['after']) ===
+        String(semester),
+    );
+
 export const CourseCard = ({ course }: { course: Course }) => {
+  const { answer } = useAnswer();
   const facts = [
     course.code === undefined
       ? null
       : { label: t('widgets.course.code'), value: course.code },
-    course.semester === undefined
+    course.semester === undefined || statesSemester(answer, course.semester)
       ? null
       : {
           label: t('widgets.course.semester'),
           value: semesterText(course.semester),
         },
-    course.credits === undefined
+    course.credits === undefined || statesCredits(answer, course.credits)
       ? null
       : {
           label: t('widgets.course.credits'),

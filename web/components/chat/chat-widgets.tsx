@@ -12,8 +12,9 @@ import {
   UserRound,
   UsersRound,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
+import { AnswerContext } from '@/components/chat/answer-context';
 import { CourseCard } from '@/components/chat/course-card';
 import {
   BuildingCards,
@@ -23,6 +24,7 @@ import {
   SemesterCard,
 } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
+import { linksIn } from '@/lib/answer-links';
 import { selectBuildings } from '@/lib/buildings';
 import {
   dayNumber,
@@ -395,6 +397,10 @@ export const ChatWidgets = ({
   const announcements = selectAnnouncements(checked, answer);
   const timetables = timetableWidgets(checked);
   const now = useNow();
+  const answerFacts = useMemo(
+    () => ({ answer, links: linksIn(answer) }),
+    [answer],
+  );
   const today = now === null ? null : now.slice(0, 10);
   // Cards that depend on the date wait for the browser's.
   const people =
@@ -420,44 +426,46 @@ export const ChatWidgets = ({
   }
 
   return (
-    <div
-      className="mt-1 flex flex-col gap-3"
-      data-testid="chat-widgets"
-    >
-      {courses.map((course) => (
-        <CourseCard
-          course={course}
-          key={course.name}
-        />
-      ))}
-      {people.map((person) => (
-        <PersonCard
-          key={person.name}
-          person={person}
-          today={today ?? ''}
-        />
-      ))}
-      {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
-      {buildings.length > 0 ? <BuildingCards buildings={buildings} /> : null}
-      {semesters.map((semester) => (
-        <SemesterCard
-          key={`${semester.year}-${semester.kind}`}
-          semester={semester}
-          today={today ?? ''}
-        />
-      ))}
-      {timetables.map((widget) => (
-        <TimetableCard
-          key={timetableKey(widget)}
-          widget={widget}
-        />
-      ))}
-      {announcements.length > 0 ? (
-        <AnnouncementCards
-          items={announcements}
-          today={today}
-        />
-      ) : null}
-    </div>
+    <AnswerContext value={answerFacts}>
+      <div
+        className="mt-1 flex flex-col gap-3"
+        data-testid="chat-widgets"
+      >
+        {courses.map((course) => (
+          <CourseCard
+            course={course}
+            key={course.name}
+          />
+        ))}
+        {people.map((person) => (
+          <PersonCard
+            key={person.name}
+            person={person}
+            today={today ?? ''}
+          />
+        ))}
+        {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
+        {buildings.length > 0 ? <BuildingCards buildings={buildings} /> : null}
+        {semesters.map((semester) => (
+          <SemesterCard
+            key={`${semester.year}-${semester.kind}`}
+            semester={semester}
+            today={today ?? ''}
+          />
+        ))}
+        {timetables.map((widget) => (
+          <TimetableCard
+            key={timetableKey(widget)}
+            widget={widget}
+          />
+        ))}
+        {announcements.length > 0 ? (
+          <AnnouncementCards
+            items={announcements}
+            today={today}
+          />
+        ) : null}
+      </div>
+    </AnswerContext>
   );
 };

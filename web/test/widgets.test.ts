@@ -132,19 +132,22 @@ describe('selectAnnouncements', () => {
 
     expect(
       selectAnnouncements(
-        [events, search(5)],
-        'https://finki.ukim.mk/?p=5',
+        [events, search(5, 6)],
+        'https://finki.ukim.mk/?p=5 и https://finki.ukim.mk/?p=6',
       ).map((a) => [a.id, a.board]),
-    ).toStrictEqual([[5, 'настани']]);
+    ).toStrictEqual([
+      [5, 'настани'],
+      [6, 'огласи'],
+    ]);
   });
 
   it('does not mistake a longer announcement number for a shorter one', () => {
     expect(
       selectAnnouncements(
-        [search(2_177, 21_779)],
-        'Види https://finki.ukim.mk/?p=21779',
+        [search(2_177, 21_779, 3)],
+        'Види https://finki.ukim.mk/?p=21779 и https://finki.ukim.mk/?p=3',
       ).map((a) => a.id),
-    ).toStrictEqual([21_779]);
+    ).toStrictEqual([21_779, 3]);
   });
 
   it('finds announcements from any of many searches', () => {
@@ -155,9 +158,15 @@ describe('selectAnnouncements', () => {
     expect(
       selectAnnouncements(
         parseWidgets(searches),
-        'https://finki.ukim.mk/?p=20',
+        'https://finki.ukim.mk/?p=20 https://finki.ukim.mk/?p=1',
       ).map((a) => a.id),
-    ).toStrictEqual([20]);
+    ).toStrictEqual([20, 1]);
+  });
+
+  it('leaves a single cited announcement to the answer’s own link', () => {
+    expect(
+      selectAnnouncements([search(1, 2)], 'Види https://finki.ukim.mk/?p=1'),
+    ).toStrictEqual([]);
   });
 
   it('shows nothing when the answer mentions no announcement', () => {

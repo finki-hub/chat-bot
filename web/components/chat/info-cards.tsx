@@ -18,6 +18,7 @@ import { useState } from 'react';
 
 import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
 
+import { useInAnswer } from '@/components/chat/answer-context';
 import { Button } from '@/components/ui/button';
 import { type Building, embedMapUrl, googleMapsUrl } from '@/lib/buildings';
 import {
@@ -57,20 +58,21 @@ export const SectionTitle = ({
   </h3>
 );
 
-const ExternalLinkText = ({ href, label }: { href: string; label: string }) => (
-  <a
-    className={LINK}
-    href={href}
-    rel="noopener noreferrer"
-    target="_blank"
-  >
-    {label}
-    <ExternalLink
-      aria-hidden="true"
-      className="size-3"
-    />
-  </a>
-);
+const ExternalLinkText = ({ href, label }: { href: string; label: string }) =>
+  useInAnswer()(href) ? null : (
+    <a
+      className={LINK}
+      href={href}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+      <ExternalLink
+        aria-hidden="true"
+        className="size-3"
+      />
+    </a>
+  );
 
 // The card's links that are present, in one wrapping row.
 const CardLinks = ({
@@ -80,8 +82,10 @@ const CardLinks = ({
   className: string;
   links: ReadonlyArray<{ href: string | undefined; label: string }>;
 }) => {
+  const inAnswer = useInAnswer();
   const present = links.filter(
-    (link): link is { href: string; label: string } => link.href !== undefined,
+    (link): link is { href: string; label: string } =>
+      link.href !== undefined && !inAnswer(link.href),
   );
 
   return present.length === 0 ? null : (

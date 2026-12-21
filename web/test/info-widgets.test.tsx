@@ -440,6 +440,24 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     ).toHaveAttribute('href', staff.timetable);
   });
 
+  it('leaves out the card links the answer already gives', () => {
+    render(
+      <ChatWidgets
+        answer={`Јоксимоски има консултации во вторник ([термини](${staff.consultations ?? ''})).`}
+        widgets={[staff, consultations]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: BOBAN });
+
+    expect(
+      within(card).queryByRole('link', { name: 'Сите термини' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).getByRole('link', { name: 'Профил на ФИНКИ' }),
+    ).toBeInTheDocument();
+  });
+
   it('links an online consultation and says when stale slots were read', () => {
     render(
       <ChatWidgets

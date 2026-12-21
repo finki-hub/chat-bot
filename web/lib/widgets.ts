@@ -628,7 +628,9 @@ export const selectAnnouncements = (
     }
   }
 
-  return byMention(mentioned, MAX_SHOWN);
+  // One announcement the answer cites is already there as its link; the cards
+  // are for answers that go through several.
+  return mentioned.size < 2 ? [] : byMention(mentioned, MAX_SHOWN);
 };
 
 // The agent sometimes repeats the same lookup; each timetable is shown once.
