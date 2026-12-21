@@ -431,8 +431,9 @@ test.describe('chat widgets', () => {
       const course = page.getByTestId('widget-course');
 
       await expect(course).toContainText('F23L3W024');
-      await expect(course).toContainText('5 (зимски)');
-      await expect(course).toContainText('6 ЕКТС');
+      // The answer gives the semester and credits, so the card leaves them out.
+      await expect(course).not.toContainText('5 (зимски)');
+      await expect(course).not.toContainText('6 ЕКТС');
       await expect(course).toContainText('Костадин Мишев');
       await course.getByRole('button', { name: 'Теми по недели (3)' }).click();
       await expect(course).toContainText('Spring MVC');

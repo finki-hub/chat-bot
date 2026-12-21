@@ -433,6 +433,7 @@ export const ChatWidgets = ({
       >
         {courses.map((course) => (
           <CourseCard
+            alone={courses.length === 1}
             course={course}
             key={course.name}
           />

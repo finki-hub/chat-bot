@@ -205,6 +205,22 @@ describe('course widgets', () => {
     expect(within(card).queryByText('3 снимки')).not.toBeInTheDocument();
   });
 
+  it('keeps the facts when the answer may be about another course', () => {
+    render(
+      <ChatWidgets
+        answer={`${WEB} и Бази на податоци носат по 6 кредити.`}
+        widgets={[
+          course,
+          { ...course, code: 'F23L2W002', name: 'Бази на податоци' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: WEB })).toHaveTextContent(
+      '6 ЕКТС',
+    );
+  });
+
   it('keeps a fact the answer gives with another number', () => {
     render(
       <ChatWidgets

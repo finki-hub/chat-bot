@@ -206,19 +206,22 @@ const statesSemester = (answer: string, semester: number) =>
         String(semester),
     );
 
-export const CourseCard = ({ course }: { course: Course }) => {
-  const { answer } = useAnswer();
-  const facts = [
+// With several courses the answer's numbers may be about another one, so only
+// a lone card leaves out what the answer states.
+const courseFacts = (course: Course, answer: string, alone: boolean) =>
+  [
     course.code === undefined
       ? null
       : { label: t('widgets.course.code'), value: course.code },
-    course.semester === undefined || statesSemester(answer, course.semester)
+    course.semester === undefined ||
+    (alone && statesSemester(answer, course.semester))
       ? null
       : {
           label: t('widgets.course.semester'),
           value: semesterText(course.semester),
         },
-    course.credits === undefined || statesCredits(answer, course.credits)
+    course.credits === undefined ||
+    (alone && statesCredits(answer, course.credits))
       ? null
       : {
           label: t('widgets.course.credits'),
@@ -231,6 +234,16 @@ export const CourseCard = ({ course }: { course: Course }) => {
           value: course.accreditation,
         },
   ].filter((fact) => fact !== null);
+
+export const CourseCard = ({
+  alone = false,
+  course,
+}: {
+  alone?: boolean;
+  course: Course;
+}) => {
+  const { answer } = useAnswer();
+  const facts = courseFacts(course, answer, alone);
   const hasDetails =
     course.prerequisites !== undefined ||
     course.mandatory !== undefined ||

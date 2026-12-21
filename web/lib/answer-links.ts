@@ -1,5 +1,5 @@
-const LINK_RE = /https?:\/\/[^\s<>()[\]"'`]+/gu;
-const TRAILING_PUNCTUATION = new Set(['!', ',', '.', ':', ';', '?']);
+const LINK_RE = /https?:\/\/[^\s<>()[\]"'`*“”„«»]+/gu;
+const TRAILING_PUNCTUATION = new Set(['!', ',', '.', ':', ';', '?', '_']);
 
 const withoutTrailingPunctuation = (url: string): string => {
   let end = url.length;
