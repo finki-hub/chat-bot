@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
-import { selectCourses } from '@/lib/course-widget';
+import { courseListingUrl, selectCourses } from '@/lib/course-widget';
 import { type ChatWidget, parseWidgets } from '@/lib/widgets';
 
 const WEB = 'Веб програмирање';
@@ -165,6 +165,27 @@ describe('course widgets', () => {
     expect(
       within(card).getByRole('link', { name: '24 снимки' }),
     ).toHaveAttribute('href', url);
+  });
+
+  it('links the course on the courses site by its code, or else its name', () => {
+    render(
+      <ChatWidgets
+        answer="Веб програмирање е во петти семестар."
+        widgets={[course]}
+      />,
+    );
+
+    expect(
+      within(screen.getByRole('region', { name: WEB })).getByRole('link', {
+        name: 'Детали',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://courses.finki-hub.com/?course=F23L3W024',
+    );
+    expect(courseListingUrl({ name: WEB, type: 'course' })).toBe(
+      `https://courses.finki-hub.com/?course=${encodeURIComponent(WEB)}`,
+    );
   });
 
   it('drops a recordings link outside the recordings site', () => {

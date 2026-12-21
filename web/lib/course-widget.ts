@@ -158,6 +158,10 @@ const courseRecordings = (value: unknown): CourseRecordings | undefined => {
   return { url, ...(count !== undefined && { count }) };
 };
 
+// The course on courses.finki-hub.com, which opens it from its code or name.
+export const courseListingUrl = (course: CourseWidget): string =>
+  `https://courses.finki-hub.com/?course=${encodeURIComponent(course.code ?? course.name)}`;
+
 export const toCourse = (
   value: Record<string, unknown>,
 ): CourseWidget | null => {
