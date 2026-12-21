@@ -16,6 +16,7 @@ import { useId, useMemo, useState } from 'react';
 
 import { AnswerContext } from '@/components/chat/answer-context';
 import { CourseCard } from '@/components/chat/course-card';
+import { ExamSessionCards } from '@/components/chat/exam-session-card';
 import {
   BuildingCards,
   PersonCard,
@@ -44,6 +45,7 @@ import {
   type ChatWidget,
   parseWidgets,
   selectAnnouncements,
+  selectExamSessions,
   selectPayments,
   selectPeople,
   selectRooms,
@@ -413,6 +415,7 @@ export const ChatWidgets = ({
   const buildings = selectBuildings(rooms, answer, question);
   const semesters =
     today === null ? [] : selectSemesters(checked, answer, question);
+  const examSessions = selectExamSessions(checked, answer);
   const courses = selectCourses(checked, { answer, question });
   const payments = selectPayments(checked, answer);
 
@@ -424,6 +427,7 @@ export const ChatWidgets = ({
     rooms.length === 0 &&
     buildings.length === 0 &&
     semesters.length === 0 &&
+    examSessions.length === 0 &&
     payments.length === 0
   ) {
     return null;
@@ -459,6 +463,12 @@ export const ChatWidgets = ({
             today={today ?? ''}
           />
         ))}
+        {examSessions.length > 0 ? (
+          <ExamSessionCards
+            sessions={examSessions}
+            today={today}
+          />
+        ) : null}
         {timetables.map((widget) => (
           <TimetableCard
             key={timetableKey(widget)}

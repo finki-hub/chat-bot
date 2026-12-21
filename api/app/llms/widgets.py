@@ -33,6 +33,10 @@ _MAX_ROOMS: Final = 10
 _MAX_PAYMENTS: Final = 20
 _MAX_VARIANTS: Final = 6
 _PAYMENT_PAGE: Final = re.compile(r"https://payments\.finki-hub\.com/[a-z0-9-]+/")
+_MAX_EXAM_SESSIONS: Final = 8
+_EXAM_SCHEDULE: Final = re.compile(
+    r"https://data\.finki-hub\.com/exam-sessions/[a-z0-9-]+",
+)
 _DIGITS_CODE: Final = re.compile(r"^[0-9A-Z]{2,8}$")
 _BOARDS: Final = frozenset({"огласи", "настани", "работа и пракса"})
 _DAYS: Final = frozenset(
@@ -206,6 +210,17 @@ class _PaymentList(BaseModel):
     purpose_code: str | None = None
     # Checked one by one, so one bad fee does not drop the others.
     payments: list[object] = Field(default_factory=list)
+
+
+class _ComingSession(BaseModel):
+    session: str
+    starts: str
+    ends: str
+    download_url: str | None = None
+
+
+class _ExamSessions(BaseModel):
+    coming: list[_ComingSession] = Field(default_factory=list)
 
 
 class _Curriculum(BaseModel):
@@ -657,6 +672,26 @@ def _payments(text: str) -> Widget | None:
     return {"type": "payments", "payee": payee, "items": items}
 
 
+def _exam_sessions(text: str) -> Widget | None:
+    """The current and coming exam sessions, with their published schedules."""
+    items = [
+        _present(
+            session=name,
+            starts=item.starts,
+            ends=item.ends,
+            url=item.download_url
+            if item.download_url and _EXAM_SCHEDULE.fullmatch(item.download_url)
+            else None,
+        )
+        for item in _ExamSessions.model_validate_json(text).coming[:_MAX_EXAM_SESSIONS]
+        if (name := _clean(item.session, 60))
+        and _is_date(item.starts)
+        and _is_date(item.ends)
+        and item.starts <= item.ends
+    ]
+    return {"type": "examSessions", "items": items} if items else None
+
+
 def _programs(programs: dict[str, str | None]) -> dict[str, object]:
     """Program codes by status; the status reads "задолжителен (сем. 5)"."""
     mandatory: list[str] = []
@@ -780,6 +815,8 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
                 card = _course(text)
             case "list_payments":
                 card = _payments(text)
+            case "list_exam_session_schedules":
+                card = _exam_sessions(text)
             case _:
                 card = _announcements(
                     text,
@@ -802,5 +839,6 @@ _WIDGET_TOOLS: Final = frozenset(
         "get_room_data",
         "get_course",
         "list_payments",
+        "list_exam_session_schedules",
     },
 )
