@@ -884,3 +884,34 @@ def test_exam_schedules_without_coming_sessions_have_no_card() -> None:
         build_widget("list_exam_session_schedules", {}, _mcp({"total": 0, "items": []}))
         is None
     )
+
+
+def test_the_calendar_gives_a_card_for_its_coming_sessions_only() -> None:
+    def event(session: str | None, starts: str, ends: str, status: str) -> dict:
+        return {"session": session, "starts": starts, "ends": ends, "status": status}
+
+    widget = build_widget(
+        "academic_calendar",
+        {},
+        _mcp(
+            {
+                "today": "2026-12-22",
+                "events": [
+                    event("2025/2026 Јануари", "2026-01-20", "2026-02-13", "past"),
+                    event(None, "2026-11-23", "2027-01-12", "ongoing"),
+                    event("2026/2027 Јануари", "2027-01-18", "2027-02-12", "upcoming"),
+                ],
+            },
+        ),
+    )
+
+    assert widget == {
+        "type": "examSessions",
+        "items": [
+            {
+                "session": "2026/2027 Јануари",
+                "starts": "2027-01-18",
+                "ends": "2027-02-12",
+            },
+        ],
+    }

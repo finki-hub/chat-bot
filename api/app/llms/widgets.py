@@ -219,6 +219,18 @@ class _ComingSession(BaseModel):
     download_url: str | None = None
 
 
+class _CalendarEvent(BaseModel):
+    session: str | None = None
+    starts: str
+    ends: str
+    status: str
+    schedule_url: str | None = None
+
+
+class _Calendar(BaseModel):
+    events: list[_CalendarEvent] = Field(default_factory=list)
+
+
 class _ExamSessions(BaseModel):
     coming: list[_ComingSession] = Field(default_factory=list)
 
@@ -672,7 +684,23 @@ def _payments(text: str) -> Widget | None:
     return {"type": "payments", "payee": payee, "items": items}
 
 
-def _exam_sessions(text: str) -> Widget | None:
+def _calendar_sessions(text: str) -> Widget | None:
+    """The academic calendar's current and coming exam sessions."""
+    return _exam_sessions(
+        [
+            _ComingSession(
+                session=event.session,
+                starts=event.starts,
+                ends=event.ends,
+                download_url=event.schedule_url,
+            )
+            for event in _Calendar.model_validate_json(text).events
+            if event.session and event.status != "past"
+        ],
+    )
+
+
+def _exam_sessions(coming: list[_ComingSession]) -> Widget | None:
     """The current and coming exam sessions, with their published schedules."""
     items = [
         _present(
@@ -683,7 +711,7 @@ def _exam_sessions(text: str) -> Widget | None:
             if item.download_url and _EXAM_SCHEDULE.fullmatch(item.download_url)
             else None,
         )
-        for item in _ExamSessions.model_validate_json(text).coming[:_MAX_EXAM_SESSIONS]
+        for item in coming[:_MAX_EXAM_SESSIONS]
         if (name := _clean(item.session, 60))
         and _is_date(item.starts)
         and _is_date(item.ends)
@@ -816,7 +844,9 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
             case "list_payments":
                 card = _payments(text)
             case "list_exam_session_schedules":
-                card = _exam_sessions(text)
+                card = _exam_sessions(_ExamSessions.model_validate_json(text).coming)
+            case "academic_calendar":
+                card = _calendar_sessions(text)
             case _:
                 card = _announcements(
                     text,
@@ -840,5 +870,6 @@ _WIDGET_TOOLS: Final = frozenset(
         "get_course",
         "list_payments",
         "list_exam_session_schedules",
+        "academic_calendar",
     },
 )
