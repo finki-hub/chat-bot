@@ -352,6 +352,43 @@ def test_staff_with_consultations_gets_a_dated_sorted_slots_card() -> None:
     }
 
 
+def test_staff_with_their_schedule_gets_a_timetable_card() -> None:
+    cards = build_widgets(
+        "get_staff",
+        {"name": "Костадин Мишев", "include": ["schedule"]},
+        _mcp(
+            {
+                "name": "Костадин Мишев",
+                "staff": {"title": "д-р"},
+                "timetable": "raspored-zimski-2026-27-W (10/10/2026 - 15/1/2027)",
+                "schedule": [
+                    _entry(staff=["Костадин Мишев"]),
+                    {"course": "Без време", "day": "Вторник"},
+                ],
+            },
+        ),
+    )
+
+    assert [card["type"] for card in cards] == ["staff", "timetable"]
+    assert cards[1] == {
+        "type": "timetable",
+        "start": "2026-10-10",
+        "end": "2027-01-15",
+        "entries": [
+            {
+                "course": "Линеарна алгебра",
+                "day": "Понеделник",
+                "starts": "10:00",
+                "ends": "11:45",
+                "staff": ["Костадин Мишев"],
+                "kind": "п",
+                "room": "203 (ТМФ)",
+                "groups": "2г-КН",
+            },
+        ],
+    }
+
+
 def test_staff_without_coming_consultations_gets_only_the_contact_card() -> None:
     assert _slots_card(_with_slots()) is None
 
