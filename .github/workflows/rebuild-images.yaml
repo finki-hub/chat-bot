@@ -1,0 +1,41 @@
+name: Rebuild Outdated Images
+
+# Dependabot's auto-merges use GITHUB_TOKEN, whose pushes start no workflows,
+# so their changes would wait for the next hand-made merge to be built.
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rebuild:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web, gpu-api]
+    steps:
+      - name: Check Out Main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Build When the Folder Changed Since the Last Image
+        run: |
+          built="$(gh run list --workflow "docker-$IMAGE.yaml" --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          if [ -n "$built" ] && git diff --quiet "$built" HEAD -- "$IMAGE"; then
+            echo "The $IMAGE image is up to date with main."
+          else
+            gh workflow run "docker-$IMAGE.yaml" --ref main
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ matrix.image }}
