@@ -32,6 +32,8 @@ const staff: StaffWidget = {
   photo: 'https://finki.ukim.mk/wp-content/uploads/boban.jpg',
   position: 'Вонреден професор',
   profile: 'https://finki.ukim.mk/kadar/d-r-boban-joksimoski/',
+  timetable:
+    'https://timetables.finki-hub.com/?view=teacher&entity=%D0%91%D0%BE%D0%B1%D0%B0%D0%BD',
   title: 'д-р',
   type: 'staff',
 };
@@ -82,6 +84,7 @@ const rooms: ChatWidget = {
       floor: '1',
       kind: 'Предавална',
       name: '203',
+      timetable: 'https://timetables.finki-hub.com/?view=classroom&entity=203',
     },
     { name: 'Б2.1' },
   ],
@@ -95,6 +98,7 @@ describe('parseWidget for people, rooms and semesters', () => {
         ...staff,
         email: 'someone@gmail.com',
         photo: 'https://evil.example/x.jpg',
+        timetable: 'https://evil.example/?view=teacher&entity=x',
       }),
     ).toStrictEqual({
       consultations: staff.consultations,
@@ -431,6 +435,9 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     expect(
       within(card).getByRole('button', { name: 'Додај во календар' }),
     ).toBeInTheDocument();
+    expect(
+      within(card).getByRole('link', { name: 'Распоред на часови' }),
+    ).toHaveAttribute('href', staff.timetable);
   });
 
   it('links an online consultation and says when stale slots were read', () => {
@@ -481,6 +488,12 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     expect(
       within(section).getByRole('link', { name: 'Распоред на просторијата' }),
     ).toHaveAttribute('href', 'https://mrbs.finki.ukim.mk/index.php?room=13');
+    expect(
+      within(section).getByRole('link', { name: 'Часови во просторијата' }),
+    ).toHaveAttribute(
+      'href',
+      'https://timetables.finki-hub.com/?view=classroom&entity=203',
+    );
   });
 
   it('calls floor 0 the ground floor', () => {

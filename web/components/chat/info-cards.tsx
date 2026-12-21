@@ -72,6 +72,31 @@ const ExternalLinkText = ({ href, label }: { href: string; label: string }) => (
   </a>
 );
 
+// The card's links that are present, in one wrapping row.
+const CardLinks = ({
+  className,
+  links,
+}: {
+  className: string;
+  links: ReadonlyArray<{ href: string | undefined; label: string }>;
+}) => {
+  const present = links.filter(
+    (link): link is { href: string; label: string } => link.href !== undefined,
+  );
+
+  return present.length === 0 ? null : (
+    <div className={`${className} flex flex-wrap gap-x-3 gap-y-1`}>
+      {present.map((link) => (
+        <ExternalLinkText
+          href={link.href}
+          key={link.label}
+          label={link.label}
+        />
+      ))}
+    </div>
+  );
+};
+
 const CalendarButton = ({
   onClick,
   title,
@@ -318,14 +343,13 @@ export const PersonCard = ({
               )}
             </div>
           )}
-          {staff?.profile === undefined ? null : (
-            <div className="mt-2">
-              <ExternalLinkText
-                href={staff.profile}
-                label={t('widgets.profile')}
-              />
-            </div>
-          )}
+          <CardLinks
+            className="mt-2"
+            links={[
+              { href: staff?.profile, label: t('widgets.profile') },
+              { href: staff?.timetable, label: t('widgets.staffTimetable') },
+            ]}
+          />
         </div>
       </div>
       <Consultations
@@ -389,14 +413,13 @@ const RoomCard = ({ room }: { room: Room }) => (
         </span>
       </p>
     )}
-    {room.booking === undefined ? null : (
-      <div className="mt-auto pt-2">
-        <ExternalLinkText
-          href={room.booking}
-          label={t('widgets.roomBookings')}
-        />
-      </div>
-    )}
+    <CardLinks
+      className="mt-auto pt-2"
+      links={[
+        { href: room.timetable, label: t('widgets.roomTimetable') },
+        { href: room.booking, label: t('widgets.roomBookings') },
+      ]}
+    />
   </li>
 );
 
