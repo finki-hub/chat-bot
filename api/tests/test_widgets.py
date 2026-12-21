@@ -276,6 +276,7 @@ def test_staff_card_keeps_checked_contact_details() -> None:
                 },
                 "institute": "Институт за софтверско инженерство",
                 "roles": ["Член на ННС"],
+                "timetable_url": "https://timetables.finki-hub.com/?view=teacher&entity=%D0%91%D0%BE%D0%B1%D0%B0%D0%BD",
             },
         ),
     )
@@ -290,6 +291,7 @@ def test_staff_card_keeps_checked_contact_details() -> None:
         "institute": "Институт за софтверско инженерство",
         "profile": "https://finki.ukim.mk/kadar/d-r-boban-joksimoski/",
         "consultations": "https://consultations.finki.ukim.mk/display/boban.joksimoski",
+        "timetable": "https://timetables.finki-hub.com/?view=teacher&entity=%D0%91%D0%BE%D0%B1%D0%B0%D0%BD",
     }
 
 
@@ -426,8 +428,14 @@ def test_room_card_has_directions_and_booking_link() -> None:
                         "floor": "1",
                         "capacity": "60",
                         "mrbs": "https://mrbs.finki.ukim.mk/index.php?room=13",
+                        "timetable_url": "https://timetables.finki-hub.com/?view=classroom&entity=203",
                     },
-                    {"name": "Б2.1", "capacity": "много", "mrbs": "ftp://x"},
+                    {
+                        "name": "Б2.1",
+                        "capacity": "много",
+                        "mrbs": "ftp://x",
+                        "timetable_url": "https://evil.example/?view=classroom&entity=1",
+                    },
                 ],
                 "match_info": {"match_type": "exact"},
             },
@@ -445,6 +453,7 @@ def test_room_card_has_directions_and_booking_link() -> None:
                 "capacity": 60,
                 "directions": "Нагоре по скалите, па десно",
                 "booking": "https://mrbs.finki.ukim.mk/index.php?room=13",
+                "timetable": "https://timetables.finki-hub.com/?view=classroom&entity=203",
             },
             {"name": "Б2.1"},
         ],

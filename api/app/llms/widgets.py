@@ -48,6 +48,10 @@ _RECORDINGS_PAGE = re.compile(
 )
 _MAX_PROGRAMS: Final = 16
 _MAX_TEACHERS: Final = 8
+# A person's or room's page on the timetables site, as the MCP links it.
+_TIMETABLE_PAGE = re.compile(
+    r"https://timetables\.finki-hub\.com/\?view=(teacher|classroom)&entity=[A-Za-z0-9_%.~-]+",
+)
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # The timetable label ends with its period, e.g. "(10/10/2026 - 15/1/2027)".
 _PERIOD = re.compile(
@@ -151,6 +155,7 @@ class _StaffMember(BaseModel):
     staff: _Staff
     institute: str | None = None
     consultations: _StaffConsultations | None = None
+    timetable_url: str | None = None
 
 
 class _Room(BaseModel):
@@ -161,6 +166,7 @@ class _Room(BaseModel):
     floor: str | None = None
     capacity: str | None = None
     mrbs: str | None = None
+    timetable_url: str | None = None
 
 
 class _Rooms(BaseModel):
@@ -387,6 +393,10 @@ def _meeting_link(url: str | None) -> str | None:
     return url if parts.scheme == "https" and known else None
 
 
+def _timetable_page(url: str | None) -> str | None:
+    return url if url and _TIMETABLE_PAGE.fullmatch(url) else None
+
+
 def _photo(url: str | None) -> str | None:
     """Only the uploads folder the web app's image optimizer may fetch from."""
     if not url:
@@ -436,6 +446,7 @@ def _contact(member: _StaffMember) -> Widget:
             photo=_photo(staff.photo),
             profile=_link(staff.profile),
             consultations=_link(staff.consultations),
+            timetable=_timetable_page(member.timetable_url),
         ),
     }
 
@@ -522,6 +533,7 @@ def _rooms(text: str) -> Widget | None:
                 ),
                 directions=_clean(room.description, 300),
                 booking=_link(room.mrbs),
+                timetable=_timetable_page(room.timetable_url),
             ),
         }
         for room in _Rooms.model_validate_json(text).rooms[:_MAX_ROOMS]

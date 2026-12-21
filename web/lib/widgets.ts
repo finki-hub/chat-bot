@@ -80,6 +80,8 @@ export type Room = {
   floor?: string;
   kind?: string;
   name: string;
+  // The classes held in the room, on the timetables site.
+  timetable?: string;
 };
 
 export type RoomsWidget = {
@@ -110,6 +112,8 @@ export type StaffWidget = {
   photo?: string;
   position?: string;
   profile?: string;
+  // The person's classes, on the timetables site.
+  timetable?: string;
   title?: string;
   type: 'staff';
 };
@@ -180,6 +184,14 @@ const date = (value: unknown): string | undefined => {
     ? value
     : undefined;
 };
+
+const TIMETABLE_PAGE_RE =
+  /^https:\/\/timetables\.finki-hub\.com\/\?view=(?:classroom|teacher)&entity=[\w%.~-]+$/u;
+
+const timetablePage = (value: unknown): string | undefined =>
+  typeof value === 'string' && TIMETABLE_PAGE_RE.test(value)
+    ? value
+    : undefined;
 
 const finkiUrl = (value: unknown): string | undefined => {
   if (typeof value !== 'string') {
@@ -340,6 +352,7 @@ const toStaff = (value: Record<string, unknown>): null | StaffWidget => {
     photo: photoUrl(value['photo']),
     position: text(value['position'], 80),
     profile: finkiUrl(value['profile']),
+    timetable: timetablePage(value['timetable']),
     title: text(value['title'], 40),
   };
 
@@ -434,6 +447,7 @@ const toRoom = (value: unknown): null | Room => {
     directions: text(value['directions'], 300),
     floor: text(value['floor'], 10),
     kind: text(value['kind'], 40),
+    timetable: timetablePage(value['timetable']),
   };
 
   return {
