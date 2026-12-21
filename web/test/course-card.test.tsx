@@ -192,7 +192,7 @@ describe('course widgets', () => {
     const url = 'https://recordings.finki-hub.com/courses/semester-5/veb';
     render(
       <ChatWidgets
-        answer={`${WEB} носи 6 кредити и е во 5. семестар. [Снимки](${url}/)`}
+        answer={`${WEB} носи 6 кредити и е во семестар 5. [Снимки](${url}/)`}
         widgets={[{ ...course, recordings: { count: 3, url } }]}
       />,
     );

@@ -163,10 +163,15 @@ describe('selectAnnouncements', () => {
     ).toStrictEqual([20, 1]);
   });
 
-  it('leaves a single cited announcement to the answer’s own link', () => {
+  it('leaves a single linked announcement to the answer’s own link', () => {
     expect(
-      selectAnnouncements([search(1, 2)], 'Види https://finki.ukim.mk/?p=1'),
+      selectAnnouncements([search(1, 2)], 'Види https://finki.ukim.mk/?p=1.'),
     ).toStrictEqual([]);
+    expect(
+      selectAnnouncements([search(1, 2)], 'Види го „Оглас 1“.').map(
+        (a) => a.id,
+      ),
+    ).toStrictEqual([1]);
   });
 
   it('shows nothing when the answer mentions no announcement', () => {

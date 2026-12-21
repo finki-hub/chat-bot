@@ -188,7 +188,7 @@ const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
 
 const CREDITS_RE = /(?<![\d,.])(?<count>\d+)\s*(?:ЕКТС|кредит)/giu;
 const SEMESTER_RE =
-  /(?<![\d,.])(?<before>\d+)\.?\s*семестар|семестар\s*(?<after>\d+)(?![\d,.])/giu;
+  /(?<![\d,.])(?<before>\d+)\.?\s*семестар|семестар\s*(?<after>\d+)(?!\d|[,.]\d)/giu;
 
 // The answer already gives the credits ("6 кредити", "6 ЕКТС") or the
 // semester ("4. семестар", "семестар 4"), so the card leaves them out.

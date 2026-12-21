@@ -2,6 +2,7 @@
 // before sending, and they are checked again here because stored conversations
 // and shared links replay whatever metadata was saved.
 
+import { linksIn, normalizeLink } from '@/lib/answer-links';
 import { meetingUrl, offsetTime } from '@/lib/consultation-fields';
 import {
   type CourseTopicsWidget,
@@ -628,9 +629,12 @@ export const selectAnnouncements = (
     }
   }
 
-  // One announcement the answer cites is already there as its link; the cards
-  // are for answers that go through several.
-  return mentioned.size < 2 ? [] : byMention(mentioned, MAX_SHOWN);
+  // One announcement the answer links is already there; the cards are for
+  // answers that go through several, or name one without its link.
+  const [only] = mentioned.size === 1 ? mentioned.values().toArray() : [];
+  return only !== undefined && linksIn(answer).has(normalizeLink(only.item.url))
+    ? []
+    : byMention(mentioned, MAX_SHOWN);
 };
 
 // The agent sometimes repeats the same lookup; each timetable is shown once.
