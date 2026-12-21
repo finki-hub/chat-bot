@@ -49,6 +49,7 @@ export type ChatWidget =
   | ConsultationsWidget
   | CourseTopicsWidget
   | CourseWidget
+  | PaymentsWidget
   | RoomsWidget
   | SemesterWidget
   | StaffWidget
@@ -72,6 +73,33 @@ export type ConsultationsWidget = {
   // these are the last ones read.
   updatedAt?: string;
 };
+
+export type Payment = {
+  // Where the budget user's account is ("ФИНКИ: 160016170078813").
+  account?: string;
+  amount?: number;
+  // How the amount is worked out, when there is no fixed one.
+  amountNote?: string;
+  group?: string;
+  // "1000 ден. × Број на испити": the amount is per item.
+  perItem?: string;
+  programme?: string;
+  purposeCode?: string;
+  revenueCode: string;
+  title: string;
+  // The fee's page on payments.finki-hub.com, which fills in the order.
+  url: string;
+  variants?: readonly PaymentVariant[];
+  when?: string;
+};
+
+export type PaymentsWidget = {
+  items: readonly Payment[];
+  payee: string;
+  type: 'payments';
+};
+
+export type PaymentVariant = { amount?: number; label: string };
 
 export type Room = {
   booking?: string;
@@ -457,6 +485,88 @@ const toRoom = (value: unknown): null | Room => {
   };
 };
 
+const PAYMENT_PAGE_RE = /^https:\/\/payments\.finki-hub\.com\/[\da-z-]+\/$/u;
+const PAYMENT_CODE_RE = /^[\dA-Z]{2,8}$/u;
+const MAX_PAYMENTS = 20;
+const MAX_VARIANTS = 6;
+
+const amountOf = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+
+const paymentCode = (value: unknown): string | undefined =>
+  typeof value === 'string' && PAYMENT_CODE_RE.test(value) ? value : undefined;
+
+const toPaymentVariant = (value: unknown): null | PaymentVariant => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const label = text(value['label'], 60);
+
+  return label === undefined
+    ? null
+    : { label, ...defined({ amount: amountOf(value['amount']) }) };
+};
+
+const toPayment = (value: unknown): null | Payment => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const title = text(value['title'], 80);
+  const revenueCode = paymentCode(value['revenueCode']);
+  const url = value['url'];
+
+  if (
+    title === undefined ||
+    revenueCode === undefined ||
+    typeof url !== 'string' ||
+    !PAYMENT_PAGE_RE.test(url)
+  ) {
+    return null;
+  }
+
+  const variants = Array.isArray(value['variants'])
+    ? value['variants']
+        .slice(0, MAX_VARIANTS)
+        .map(toPaymentVariant)
+        .filter((variant) => variant !== null)
+    : [];
+
+  return {
+    revenueCode,
+    title,
+    url,
+    ...defined({
+      account: text(value['account'], 80),
+      amount: amountOf(value['amount']),
+      amountNote: text(value['amountNote'], 200),
+      group: text(value['group'], 60),
+      perItem: text(value['perItem'], 80),
+      programme: paymentCode(value['programme']),
+      purposeCode: text(value['purposeCode'], 20),
+      variants: variants.length > 0 ? variants : undefined,
+      when: text(value['when'], 60),
+    }),
+  };
+};
+
+const toPayments = (value: Record<string, unknown>): null | PaymentsWidget => {
+  const payee = text(value['payee'], 120);
+  const items = Array.isArray(value['items'])
+    ? value['items']
+        .slice(0, MAX_PAYMENTS)
+        .map(toPayment)
+        .filter((payment) => payment !== null)
+    : [];
+
+  return payee === undefined || items.length === 0
+    ? null
+    : { items, payee, type: 'payments' };
+};
+
 const toRooms = (value: Record<string, unknown>): null | RoomsWidget => {
   const rawRooms = value['rooms'];
 
@@ -537,6 +647,8 @@ export const parseWidget = (value: unknown): ChatWidget | null => {
       return toCourse(value);
     case 'courseTopics':
       return toCourseTopics(value);
+    case 'payments':
+      return toPayments(value);
     case 'rooms':
       return toRooms(value);
     case 'semester':
@@ -906,6 +1018,82 @@ export const selectRooms = (
   }
 
   return byMention(found, MAX_SHOWN_ROOMS);
+};
+
+export type ShownPayment = Payment & { payee: string };
+
+const MAX_SHOWN_PAYMENTS = 3;
+const STEM_LENGTH = 5;
+const MIN_NAME_WORD = 3;
+
+const wordStartIndex = (haystack: string, stem: string): number => {
+  for (
+    let index = haystack.indexOf(stem);
+    index !== -1;
+    index = haystack.indexOf(stem, index + 1)
+  ) {
+    if (index === 0 || !WORD_CHAR.test(haystack.charAt(index - 1))) {
+      return index;
+    }
+  }
+
+  return -1;
+};
+
+// Where the answer names the fee, its words inflected as they may be:
+// "мирувањето на студиите" names "Мирување на студиите". Every word of three
+// letters or more must start a word of the answer.
+const paymentNameIndex = (answer: string, name: string): number => {
+  const words = name
+    .toLocaleLowerCase('mk')
+    .split(WHITESPACE)
+    .filter((word) => word.length >= MIN_NAME_WORD);
+  let first = -1;
+
+  for (const word of words) {
+    const stem = word.slice(0, STEM_LENGTH);
+    const index = wordStartIndex(answer.toLocaleLowerCase('mk'), stem);
+
+    if (index === -1) {
+      return -1;
+    }
+
+    first = first === -1 ? index : Math.min(first, index);
+  }
+
+  return first;
+};
+
+// The fees the answer names, by their title or one of their variants.
+export const selectPayments = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+): ShownPayment[] => {
+  const found = new Map<string, { index: number; item: ShownPayment }>();
+
+  for (const widget of widgets) {
+    if (widget.type !== 'payments') {
+      continue;
+    }
+
+    for (const payment of widget.items) {
+      const indexes = [
+        payment.title,
+        ...(payment.variants ?? []).map((variant) => variant.label),
+      ]
+        .map((name) => paymentNameIndex(answer, name))
+        .filter((index) => index !== -1);
+
+      if (indexes.length > 0 && !found.has(payment.url)) {
+        found.set(payment.url, {
+          index: Math.min(...indexes),
+          item: { ...payment, payee: widget.payee },
+        });
+      }
+    }
+  }
+
+  return byMention(found, MAX_SHOWN_PAYMENTS);
 };
 
 const MONTHS = [

@@ -30,6 +30,10 @@ _MEETING_HOSTS: Final = frozenset(
 _MEETING_HOST_SUFFIXES: Final = (".finki.ukim.mk", ".zoom.us")
 _MAX_LINK_CHARS: Final = 1_000
 _MAX_ROOMS: Final = 10
+_MAX_PAYMENTS: Final = 20
+_MAX_VARIANTS: Final = 6
+_PAYMENT_PAGE: Final = re.compile(r"https://payments\.finki-hub\.com/[a-z0-9-]+/")
+_DIGITS_CODE: Final = re.compile(r"^[0-9A-Z]{2,8}$")
 _BOARDS: Final = frozenset({"огласи", "настани", "работа и пракса"})
 _DAYS: Final = frozenset(
     {"Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"},
@@ -171,6 +175,33 @@ class _Room(BaseModel):
 
 class _Rooms(BaseModel):
     rooms: list[_Room] = Field(default_factory=list)
+
+
+class _PaymentVariant(BaseModel):
+    label: str = Field(min_length=1)
+    amount: float | None = None
+
+
+class _Payment(BaseModel):
+    title: str = Field(min_length=1)
+    group: str | None = None
+    amount: float | None = None
+    amount_note: str | None = None
+    per_item: str | None = None
+    variants: list[_PaymentVariant] = Field(default_factory=list)
+    when: str | None = None
+    budget_account: str | None = None
+    revenue_code: str
+    programme: str
+    purpose_code: str | None = None
+    url: str
+
+
+class _PaymentList(BaseModel):
+    payee: str = Field(min_length=1)
+    purpose_code: str | None = None
+    # Checked one by one, so one bad fee does not drop the others.
+    payments: list[object] = Field(default_factory=list)
 
 
 class _Curriculum(BaseModel):
@@ -542,6 +573,65 @@ def _rooms(text: str) -> Widget | None:
     return {"type": "rooms", "rooms": rooms} if rooms else None
 
 
+def _amount(value: float | None) -> int | float | None:
+    if value is None or not 0 < value < 1_000_000:
+        return None
+    return int(value) if float(value).is_integer() else round(value, 2)
+
+
+def _code(value: str | None) -> str | None:
+    return value if value and _DIGITS_CODE.fullmatch(value) else None
+
+
+def _payment(payment: _Payment, purpose_code: str | None) -> dict[str, object] | None:
+    title = _clean(payment.title, 80)
+    revenue_code = _code(payment.revenue_code)
+    if (
+        title is None
+        or revenue_code is None
+        or not _PAYMENT_PAGE.fullmatch(payment.url)
+    ):
+        return None
+    variants = [
+        {"label": label, **_present(amount=_amount(variant.amount))}
+        for variant in payment.variants[:_MAX_VARIANTS]
+        if (label := _clean(variant.label, 60)) is not None
+    ]
+    return {
+        "title": title,
+        "revenueCode": revenue_code,
+        "url": payment.url,
+        **_present(
+            group=_clean(payment.group, 60),
+            amount=_amount(payment.amount),
+            amountNote=_clean(payment.amount_note, 200),
+            perItem=_clean(payment.per_item, 80),
+            variants=variants or None,
+            when=_clean(payment.when, 60),
+            account=_clean(payment.budget_account, 80),
+            programme=_code(payment.programme),
+            # A fee's own code ("без шифра" too) replaces the usual one.
+            purposeCode=_clean(payment.purpose_code, 20) or _clean(purpose_code, 20),
+        ),
+    }
+
+
+def _payments(text: str) -> Widget | None:
+    listing = _PaymentList.model_validate_json(text)
+    payee = _clean(listing.payee, 120)
+    items = []
+    for value in listing.payments[:_MAX_PAYMENTS]:
+        try:
+            payment = _Payment.model_validate(value)
+        except ValidationError:
+            continue
+        if (item := _payment(payment, listing.purpose_code)) is not None:
+            items.append(item)
+    if payee is None or not items:
+        return None
+    return {"type": "payments", "payee": payee, "items": items}
+
+
 def _programs(programs: dict[str, str | None]) -> dict[str, object]:
     """Program codes by status; the status reads "задолжителен (сем. 5)"."""
     mandatory: list[str] = []
@@ -663,6 +753,8 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
                 card = _rooms(text)
             case "get_course":
                 card = _course(text)
+            case "list_payments":
+                card = _payments(text)
             case _:
                 card = _announcements(
                     text,
@@ -684,5 +776,6 @@ _WIDGET_TOOLS: Final = frozenset(
         "get_staff",
         "get_room_data",
         "get_course",
+        "list_payments",
     },
 )

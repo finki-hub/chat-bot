@@ -23,6 +23,7 @@ import {
   SectionTitle,
   SemesterCard,
 } from '@/components/chat/info-cards';
+import { PaymentCards } from '@/components/chat/payment-card';
 import { Button } from '@/components/ui/button';
 import { linksIn } from '@/lib/answer-links';
 import { selectBuildings } from '@/lib/buildings';
@@ -43,6 +44,7 @@ import {
   type ChatWidget,
   parseWidgets,
   selectAnnouncements,
+  selectPayments,
   selectPeople,
   selectRooms,
   selectSemesters,
@@ -412,6 +414,7 @@ export const ChatWidgets = ({
   const semesters =
     today === null ? [] : selectSemesters(checked, answer, question);
   const courses = selectCourses(checked, { answer, question });
+  const payments = selectPayments(checked, answer);
 
   if (
     courses.length === 0 &&
@@ -420,7 +423,8 @@ export const ChatWidgets = ({
     people.length === 0 &&
     rooms.length === 0 &&
     buildings.length === 0 &&
-    semesters.length === 0
+    semesters.length === 0 &&
+    payments.length === 0
   ) {
     return null;
   }
@@ -445,6 +449,7 @@ export const ChatWidgets = ({
             today={today ?? ''}
           />
         ))}
+        {payments.length > 0 ? <PaymentCards payments={payments} /> : null}
         {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
         {buildings.length > 0 ? <BuildingCards buildings={buildings} /> : null}
         {semesters.map((semester) => (
