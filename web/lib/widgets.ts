@@ -186,7 +186,7 @@ const date = (value: unknown): string | undefined => {
 };
 
 const TIMETABLE_PAGE_RE =
-  /^https:\/\/timetables\.finki-hub\.com\/\?view=(?:classroom|teacher)&entity=[^&\s]+$/u;
+  /^https:\/\/timetables\.finki-hub\.com\/\?view=(?:classroom|teacher)&entity=[\w%.~-]+$/u;
 
 const timetablePage = (value: unknown): string | undefined =>
   typeof value === 'string' && TIMETABLE_PAGE_RE.test(value)

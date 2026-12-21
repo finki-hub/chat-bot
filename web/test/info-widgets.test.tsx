@@ -486,7 +486,7 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     expect(section).toHaveTextContent('Места60');
     expect(section).toHaveTextContent('Нагоре по скалите, па десно');
     expect(
-      within(section).getByRole('link', { name: 'Распоред на просторијата' }),
+      within(section).getByRole('link', { name: 'Резервации на просторијата' }),
     ).toHaveAttribute('href', 'https://mrbs.finki.ukim.mk/index.php?room=13');
     expect(
       within(section).getByRole('link', { name: 'Часови во просторијата' }),

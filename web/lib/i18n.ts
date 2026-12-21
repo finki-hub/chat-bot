@@ -447,7 +447,7 @@ export const messages = {
   'widgets.openInGoogleMaps': 'Отвори во Google Maps',
   'widgets.profile': 'Профил на ФИНКИ',
   'widgets.room': 'Просторија',
-  'widgets.roomBookings': 'Распоред на просторијата',
+  'widgets.roomBookings': 'Резервации на просторијата',
   'widgets.rooms': 'Простории',
   'widgets.roomTimetable': 'Часови во просторијата',
   'widgets.semester.days': 'дена',

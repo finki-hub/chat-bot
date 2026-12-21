@@ -50,7 +50,7 @@ _MAX_PROGRAMS: Final = 16
 _MAX_TEACHERS: Final = 8
 # A person's or room's page on the timetables site, as the MCP links it.
 _TIMETABLE_PAGE = re.compile(
-    r"https://timetables\.finki-hub\.com/\?view=(teacher|classroom)&entity=[^&\s]+",
+    r"https://timetables\.finki-hub\.com/\?view=(teacher|classroom)&entity=[A-Za-z0-9_%.~-]+",
 )
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 # The timetable label ends with its period, e.g. "(10/10/2026 - 15/1/2027)".
