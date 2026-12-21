@@ -460,6 +460,80 @@ def test_room_card_has_directions_and_booking_link() -> None:
     }
 
 
+def test_payment_card_keeps_checked_fees_and_their_order_pages() -> None:
+    widget = build_widget(
+        "list_payments",
+        {"query": "индекс"},
+        _mcp(
+            {
+                "payee": "Трезор на Министерството за финансии, 100000000063095",
+                "purpose_code": "STDY",
+                "credit_prices": ["Државна квота: 205 ден."],
+                "payments": [
+                    {
+                        "title": "Индекс",
+                        "group": "Документи",
+                        "amount": 300,
+                        "variants": [
+                            {"label": "Индекс-продолжение", "amount": 300},
+                            {"label": "Дупликат индекс", "amount": 300.5},
+                        ],
+                        "budget_account": "ФИНКИ: 160016170078813",
+                        "revenue_code": "723012",
+                        "programme": "41",
+                        "url": "https://payments.finki-hub.com/index/",
+                    },
+                    {
+                        "title": "Административна такса",
+                        "amount": 50,
+                        "revenue_code": "722315",
+                        "programme": "41",
+                        "purpose_code": "без шифра",
+                        "url": "https://payments.finki-hub.com/administrative-fee/",
+                    },
+                    {
+                        "title": "Лажна",
+                        "amount": 1,
+                        "revenue_code": "1",
+                        "programme": "41",
+                        "url": "https://evil.example/fee/",
+                    },
+                ],
+                "url": "https://payments.finki-hub.com/",
+            },
+        ),
+    )
+
+    assert widget == {
+        "type": "payments",
+        "payee": "Трезор на Министерството за финансии, 100000000063095",
+        "items": [
+            {
+                "title": "Индекс",
+                "revenueCode": "723012",
+                "url": "https://payments.finki-hub.com/index/",
+                "group": "Документи",
+                "amount": 300,
+                "variants": [
+                    {"label": "Индекс-продолжение", "amount": 300},
+                    {"label": "Дупликат индекс", "amount": 300.5},
+                ],
+                "account": "ФИНКИ: 160016170078813",
+                "programme": "41",
+                "purposeCode": "STDY",
+            },
+            {
+                "title": "Административна такса",
+                "revenueCode": "722315",
+                "url": "https://payments.finki-hub.com/administrative-fee/",
+                "amount": 50,
+                "programme": "41",
+                "purposeCode": "без шифра",
+            },
+        ],
+    }
+
+
 def test_unusual_digits_are_dropped() -> None:
     rooms = build_widget(
         "get_room_data",
