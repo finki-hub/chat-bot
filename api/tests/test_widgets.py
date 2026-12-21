@@ -491,6 +491,7 @@ def test_payment_card_keeps_checked_fees_and_their_order_pages() -> None:
                         "purpose_code": "без шифра",
                         "url": "https://payments.finki-hub.com/administrative-fee/",
                     },
+                    {"title": "Без шифра", "programme": "41"},
                     {
                         "title": "Лажна",
                         "amount": 1,

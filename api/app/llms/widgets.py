@@ -200,7 +200,8 @@ class _Payment(BaseModel):
 class _PaymentList(BaseModel):
     payee: str = Field(min_length=1)
     purpose_code: str | None = None
-    payments: list[_Payment] = Field(default_factory=list)
+    # Checked one by one, so one bad fee does not drop the others.
+    payments: list[object] = Field(default_factory=list)
 
 
 class _Curriculum(BaseModel):
@@ -618,11 +619,14 @@ def _payment(payment: _Payment, purpose_code: str | None) -> dict[str, object] |
 def _payments(text: str) -> Widget | None:
     listing = _PaymentList.model_validate_json(text)
     payee = _clean(listing.payee, 120)
-    items = [
-        item
-        for payment in listing.payments[:_MAX_PAYMENTS]
-        if (item := _payment(payment, listing.purpose_code)) is not None
-    ]
+    items = []
+    for value in listing.payments[:_MAX_PAYMENTS]:
+        try:
+            payment = _Payment.model_validate(value)
+        except ValidationError:
+            continue
+        if (item := _payment(payment, listing.purpose_code)) is not None:
+            items.append(item)
     if payee is None or not items:
         return None
     return {"type": "payments", "payee": payee, "items": items}
