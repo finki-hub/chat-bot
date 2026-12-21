@@ -832,3 +832,55 @@ def test_ambiguous_course_name_has_no_card() -> None:
     }
 
     assert build_widget("get_course", {"name": "веб"}, _mcp(payload)) is None
+
+
+def test_exam_session_card_keeps_checked_dates_and_schedules() -> None:
+    widget = build_widget(
+        "list_exam_session_schedules",
+        {"query": "Јануари"},
+        _mcp(
+            {
+                "total": 1,
+                "items": [{"session": "2025/2026 Јануари", "download_url": "x"}],
+                "coming": [
+                    {
+                        "session": "2026/2027 Јануари",
+                        "starts": "2027-01-18",
+                        "ends": "2027-02-12",
+                        "download_url": "https://data.finki-hub.com/exam-sessions/2026-2027-januari",
+                    },
+                    {
+                        "session": "2026/2027 Јуни",
+                        "starts": "2027-06-02",
+                        "ends": "2027-07-02",
+                        "download_url": "https://evil.example/exam-sessions/x",
+                    },
+                    {"session": "Лоша", "starts": "2027-13-45", "ends": "2027-07-02"},
+                ],
+            },
+        ),
+    )
+
+    assert widget == {
+        "type": "examSessions",
+        "items": [
+            {
+                "session": "2026/2027 Јануари",
+                "starts": "2027-01-18",
+                "ends": "2027-02-12",
+                "url": "https://data.finki-hub.com/exam-sessions/2026-2027-januari",
+            },
+            {
+                "session": "2026/2027 Јуни",
+                "starts": "2027-06-02",
+                "ends": "2027-07-02",
+            },
+        ],
+    }
+
+
+def test_exam_schedules_without_coming_sessions_have_no_card() -> None:
+    assert (
+        build_widget("list_exam_session_schedules", {}, _mcp({"total": 0, "items": []}))
+        is None
+    )

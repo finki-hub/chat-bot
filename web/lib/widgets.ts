@@ -49,6 +49,7 @@ export type ChatWidget =
   | ConsultationsWidget
   | CourseTopicsWidget
   | CourseWidget
+  | ExamSessionsWidget
   | PaymentsWidget
   | RoomsWidget
   | SemesterWidget
@@ -72,6 +73,20 @@ export type ConsultationsWidget = {
   // When the slots were read, only when the consultations page was down and
   // these are the last ones read.
   updatedAt?: string;
+};
+
+export type ExamSession = {
+  ends: string;
+  // The session as its schedule names it, "2026/2027 Јануари".
+  session: string;
+  starts: string;
+  // The schedule, once it is published.
+  url?: string;
+};
+
+export type ExamSessionsWidget = {
+  items: readonly ExamSession[];
+  type: 'examSessions';
 };
 
 export type Payment = {
@@ -567,6 +582,51 @@ const toPayments = (value: Record<string, unknown>): null | PaymentsWidget => {
     : { items, payee, type: 'payments' };
 };
 
+const MAX_EXAM_SESSIONS = 8;
+const EXAM_SCHEDULE_RE =
+  /^https:\/\/data\.finki-hub\.com\/exam-sessions\/[\da-z-]+$/u;
+
+const toExamSession = (value: unknown): ExamSession | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const session = text(value['session'], 60);
+  const starts = date(value['starts']);
+  const ends = date(value['ends']);
+
+  if (
+    session === undefined ||
+    starts === undefined ||
+    ends === undefined ||
+    starts > ends
+  ) {
+    return null;
+  }
+
+  const url = value['url'];
+
+  return {
+    ends,
+    session,
+    starts,
+    ...(typeof url === 'string' && EXAM_SCHEDULE_RE.test(url) && { url }),
+  };
+};
+
+const toExamSessions = (
+  value: Record<string, unknown>,
+): ExamSessionsWidget | null => {
+  const items = Array.isArray(value['items'])
+    ? value['items']
+        .slice(0, MAX_EXAM_SESSIONS)
+        .map(toExamSession)
+        .filter((item) => item !== null)
+    : [];
+
+  return items.length > 0 ? { items, type: 'examSessions' } : null;
+};
+
 const toRooms = (value: Record<string, unknown>): null | RoomsWidget => {
   const rawRooms = value['rooms'];
 
@@ -647,6 +707,8 @@ export const parseWidget = (value: unknown): ChatWidget | null => {
       return toCourse(value);
     case 'courseTopics':
       return toCourseTopics(value);
+    case 'examSessions':
+      return toExamSessions(value);
     case 'payments':
       return toPayments(value);
     case 'rooms':
@@ -1145,6 +1207,35 @@ const mentionsDate = (
   return (
     answer.includes(isoDate) || days.has(`${String(day)}.${String(month)}`)
   );
+};
+
+const MAX_SHOWN_EXAM_SESSIONS = 2;
+
+// The sessions whose first or last day the answer gives, so an answer about a
+// past session alone gets no card of a coming one.
+export const selectExamSessions = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+): ExamSession[] => {
+  const days = answerDays(answer);
+  const found = new Map<string, ExamSession>();
+
+  for (const widget of widgets) {
+    if (widget.type !== 'examSessions') {
+      continue;
+    }
+
+    for (const item of widget.items) {
+      if (
+        mentionsDate(answer, days, item.starts) ||
+        mentionsDate(answer, days, item.ends)
+      ) {
+        found.set(item.session, item);
+      }
+    }
+  }
+
+  return found.values().take(MAX_SHOWN_EXAM_SESSIONS).toArray();
 };
 
 const SEMESTER_WORD = /семест|semest/iu;

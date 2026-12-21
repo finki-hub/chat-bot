@@ -38,7 +38,9 @@ _ERROR_MSG = "Се случи грешка при обработката на б
 SPONSORED_UNAVAILABLE_MSG = "Бесплатниот пристап моментално не е достапен."
 # The provider refuses the sponsored key: its plan or rate limit is used up.
 _PROVIDER_LIMIT_STATUS_CODES = frozenset({402, 429})
-_BROAD_LOOKUP_WIDGETS = frozenset({"announcements", "course", "payments"})
+_BROAD_LOOKUP_WIDGETS = frozenset(
+    {"announcements", "course", "examSessions", "payments"},
+)
 
 
 def _sse(event: str, payload: dict[str, object]) -> str:
