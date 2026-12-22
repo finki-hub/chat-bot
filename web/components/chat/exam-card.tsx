@@ -33,9 +33,9 @@ const countdown = (date: string, today: string): string => {
 const listsRooms = (answer: string, rooms: string): boolean =>
   rooms
     .split(',')
-    .every(
-      (room) => wordIndex(answer, room.trim().replace(LAB_PREFIX, '')) !== -1,
-    );
+    .map((room) => room.trim().replace(LAB_PREFIX, ''))
+    .filter((room) => room !== '')
+    .every((room) => wordIndex(answer, room) !== -1);
 
 const ExamPlace = ({ exam }: { exam: Exam }) => {
   const { answer } = useAnswer();

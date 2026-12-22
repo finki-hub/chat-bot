@@ -66,6 +66,7 @@ const MESSAGE_ENTRANCE =
 // Appears as one short fade, suggestions included, so a fresh load is never
 // briefly blank or half-built.
 const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
+  // Until the browser's date is known, hidden questions keep the place.
   const now = useNow();
 
   return (
@@ -83,9 +84,11 @@ const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
         </h2>
         <p className="text-muted-foreground">{t('thread.emptyDescription')}</p>
       </div>
-      {onPick && now !== null ? (
-        <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {starterQuestions(now.slice(0, 10)).map((s) => (
+      {onPick ? (
+        <div
+          className={`grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 ${now === null ? 'invisible' : ''}`}
+        >
+          {starterQuestions(now?.slice(0, 10) ?? '').map((s) => (
             <button
               aria-label={s.replaceAll(NON_BREAKING_SPACE, ' ')}
               className={CHIP}

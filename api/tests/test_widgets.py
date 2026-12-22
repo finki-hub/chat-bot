@@ -944,6 +944,35 @@ def test_exam_card_keeps_checked_exams_still_to_come(
     }
 
 
+def test_an_exam_card_names_its_courses(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(widgets, "_today", lambda: date(2027, 1, 20))
+    exam = {
+        "session": "Јануари",
+        "title": "Калкулус/ Математика 1",
+        "courses": ["Калкулус", "Математика 1"],
+        "date": "2027-01-21",
+    }
+
+    assert build_widget("list_exams", {}, _mcp({"total": 1, "items": [exam]})) == {
+        "type": "exams",
+        "items": [exam],
+    }
+
+
+def test_past_exams_do_not_crowd_out_coming_ones(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(widgets, "_today", lambda: date(2027, 1, 20))
+    days = ["2027-01-19"] * 40 + ["2027-01-21"] * 40
+    items = [{"session": "Јануари", "title": "Мрежи", "date": day} for day in days]
+
+    widget = build_widget("list_exams", {}, _mcp({"total": 80, "items": items}))
+
+    assert widget is not None
+    shown = cast("list[dict]", widget["items"])
+    assert [item["date"] for item in shown] == ["2027-01-21"] * 30
+
+
 def test_past_exams_have_no_card(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(widgets, "_today", lambda: date(2026, 12, 23))
     exam = {

@@ -28,6 +28,8 @@ const all: ExamsWidget = { items: [web, math], type: 'exams' };
 const at = (instant: string): number =>
   Temporal.Instant.from(instant).epochMilliseconds;
 
+const EXAM_ID = /UID:exam-.+/u;
+
 describe('exam cards', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: at('2027-01-18T10:00:00Z') });
@@ -65,6 +67,29 @@ describe('exam cards', () => {
     expect(
       selectExams([all], 'На 20 јануари е.', 'кога е веб програмирање'),
     ).toStrictEqual([web]);
+
+    const calculus = {
+      ...web,
+      courses: ['Калкулус', 'Математика 1'],
+      title: 'Калкулус/ Математика 1',
+    };
+
+    expect(
+      selectExams(
+        [{ items: [calculus, web], type: 'exams' }],
+        'Математика 1 е на 20.01.2027.',
+      ),
+    ).toStrictEqual([calculus]);
+
+    const statistics = { ...web, title: 'Статистика' };
+    const probability = { ...web, title: 'Веројатност и статистика' };
+
+    expect(
+      selectExams(
+        [{ items: [statistics, probability], type: 'exams' }],
+        'Веројатност и статистика е на 20.01.2027.',
+      ),
+    ).toStrictEqual([probability]);
     expect(
       selectExams([all, one], '20.01.: Математика 3 и Веб програмирање'),
     ).toStrictEqual([web, math]);
@@ -103,6 +128,23 @@ describe('exam cards', () => {
 
     expect(screen.queryByText('315, лаб. 138, Б1')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Бараки' })).toBeInTheDocument();
+  });
+
+  it('gives an exam the same calendar ID in every file', () => {
+    expect(EXAM_ID.exec(examsCalendar([web, math]))?.[0]).toBe(
+      EXAM_ID.exec(examsCalendar([web]))?.[0],
+    );
+  });
+
+  it('copes with a room list that has an empty entry', () => {
+    render(
+      <ChatWidgets
+        answer="Испитот е на 20 јануари"
+        widgets={[{ ...one, items: [{ ...math, rooms: '315,' }] }]}
+      />,
+    );
+
+    expect(screen.getByText('315,')).toBeInTheDocument();
   });
 
   it('says a past exam passed, with nothing to add to a calendar', () => {

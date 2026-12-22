@@ -100,15 +100,23 @@ const firstDate = (start: string, day: Weekday): string => {
 const stamp = (now: Date): string =>
   `${now.toISOString().replaceAll(/[-:]/gu, '').slice(0, 15)}Z`;
 
-const uid = (key: string, index: number): string => {
+const keyHash = (key: string): string => {
   let hash = 0;
 
   for (const char of key) {
     hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 2_147_483_647;
   }
 
-  return `${index}-${hash.toString(36)}@finki-hub.com`;
+  return hash.toString(36);
 };
+
+const uid = (key: string, index: number): string =>
+  `${index}-${keyHash(key)}@finki-hub.com`;
+
+// The same exam or session keeps its UID in every file, so adding it again
+// updates the event instead of repeating it.
+const examUid = (parts: readonly string[]): string =>
+  `exam-${keyHash(parts.join('|'))}@finki-hub.com`;
 
 const EVENT_START = 'BEGIN:VEVENT';
 const EVENT_END = 'END:VEVENT';
@@ -241,7 +249,7 @@ export const examsCalendar = (
   now: Date = new Date(),
 ): string =>
   calendarFile(
-    exams.flatMap((exam, index) => {
+    exams.flatMap((exam) => {
       const kind = MIDTERM_RE.test(exam.session) ? 'Колоквиум' : 'Испит';
       const summary = `${kind}: ${exam.title}`;
       const place = [exam.rooms, exam.buildings?.join(', ')]
@@ -250,7 +258,7 @@ export const examsCalendar = (
 
       return [
         EVENT_START,
-        `UID:${uid([exam.title, exam.date, exam.starts ?? ''].join('|'), index)}`,
+        `UID:${examUid([exam.title, exam.date, exam.starts ?? ''])}`,
         `DTSTAMP:${stamp(now)}`,
         ...examTimes(exam),
         `SUMMARY:${escapeText(summary)}`,
@@ -268,13 +276,13 @@ export const examSessionsCalendar = (
   now: Date = new Date(),
 ): string =>
   calendarFile(
-    sessions.flatMap(({ ends, session, starts }, index) => [
+    sessions.flatMap(({ ends, session, starts }) => [
       EVENT_START,
-      `UID:${uid([session, starts].join('|'), index)}`,
+      `UID:${examUid([session, starts])}`,
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;VALUE=DATE:${compactDate(starts)}`,
       `DTEND;VALUE=DATE:${compactDate(nextDay(ends))}`,
-      `SUMMARY:Испити: ${escapeText(session)}`,
+      `SUMMARY:${MIDTERM_RE.test(session) ? 'Колоквиуми' : 'Испити'}: ${escapeText(session)}`,
       EVENT_END,
     ]),
   );

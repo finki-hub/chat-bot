@@ -37,6 +37,7 @@ _PAYMENT_PAGE: Final = re.compile(r"https://payments\.finki-hub\.com/[a-z0-9-]+/
 _MAX_EXAM_SESSIONS: Final = 8
 _MAX_EXAMS: Final = 30
 _MAX_BUILDINGS: Final = 6
+_MAX_EXAM_COURSES: Final = 8
 _EXAM_SCHEDULE: Final = re.compile(
     r"https://data\.finki-hub\.com/exam-sessions/[a-z0-9-]+",
 )
@@ -241,6 +242,7 @@ class _ExamRoom(BaseModel):
 class _Exam(BaseModel):
     session: str
     title: str
+    courses: list[str] | None = None
     date: str | None = None
     starts: str | None = None
     ends: str | None = None
@@ -762,11 +764,19 @@ def _exam(exam: _Exam) -> dict[str, object] | None:
         for room in exam.matched_rooms or []
         if (name := _clean(room.location, 40))
     }
+    # Schedules write "Калкулус/ Математика 1" or "Дискретна математика (КИ)",
+    # so the clients also look for the names of the courses.
+    courses = [
+        name
+        for course in (exam.courses or [])[:_MAX_EXAM_COURSES]
+        if (name := _clean(course, 120)) and name != title
+    ]
     return {
         "title": title,
         "session": session,
         "date": exam.date,
         **_present(
+            courses=courses or None,
             starts=starts,
             ends=ends if starts and ends and starts < ends else None,
             rooms=_clean(exam.rooms, 200),
@@ -781,9 +791,9 @@ def _exams(text: str) -> Widget | None:
     today = _today().isoformat()
     items = [
         item
-        for exam in page.items[:_MAX_EXAMS]
+        for exam in page.items
         if (item := _exam(exam)) is not None and str(item["date"]) >= today
-    ]
+    ][:_MAX_EXAMS]
     if not items:
         return None
     return {

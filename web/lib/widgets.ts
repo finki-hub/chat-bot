@@ -79,6 +79,8 @@ export type ConsultationsWidget = {
 export type Exam = {
   // The codes of the buildings its rooms are in ("ТМФ").
   buildings?: readonly string[];
+  // The names of its courses, when the title is not just the one name.
+  courses?: readonly string[];
   date: string;
   ends?: string;
   // As the schedule lists them ("лаб. 138, 117").
@@ -649,6 +651,7 @@ const toExamSessions = (
 
 const MAX_EXAMS = 30;
 const MAX_EXAM_BUILDINGS = 6;
+const MAX_EXAM_COURSES = 8;
 
 const time = (value: unknown): string | undefined =>
   typeof value === 'string' && TIME_RE.test(value) ? value : undefined;
@@ -668,19 +671,24 @@ const toExam = (value: unknown): Exam | null => {
 
   const starts = time(value['starts']);
   const ends = time(value['ends']);
-  const buildings = Array.isArray(value['buildings'])
-    ? value['buildings']
-        .slice(0, MAX_EXAM_BUILDINGS)
-        .map((building) => text(building, 40))
-        .filter((building) => building !== undefined)
-    : [];
+  const list = (entries: unknown, count: number, length: number) => {
+    const found = Array.isArray(entries)
+      ? entries
+          .slice(0, count)
+          .map((entry) => text(entry, length))
+          .filter((entry) => entry !== undefined)
+      : [];
+
+    return found.length > 0 ? found : undefined;
+  };
 
   return {
     date: day,
     session,
     title,
     ...defined({
-      buildings: buildings.length > 0 ? buildings : undefined,
+      buildings: list(value['buildings'], MAX_EXAM_BUILDINGS, 40),
+      courses: list(value['courses'], MAX_EXAM_COURSES, 120),
       ends:
         starts !== undefined && ends !== undefined && starts < ends
           ? ends
@@ -1346,9 +1354,39 @@ export const selectExamSessions = (
   return byMention(found, MAX_SHOWN_EXAM_SESSIONS);
 };
 
-const MAX_SHOWN_EXAMS = 6;
+const MAX_SHOWN_EXAMS = 12;
 
 const examOrder = (exam: Exam): string => `${exam.date} ${exam.starts ?? ''}`;
+
+// The names a text mentions, in lowercase. A longer one hides a shorter one
+// inside it, so „Веројатност и статистика“ is not also „Статистика“.
+const mentionedNames = (
+  answer: string,
+  names: readonly string[],
+): Set<string> => {
+  const longestFirst = [
+    ...new Set(names.map((name) => name.toLocaleLowerCase('mk'))),
+  ].toSorted((a, b) => b.length - a.length);
+  const mentioned = new Set<string>();
+  let rest = answer.toLocaleLowerCase('mk');
+
+  for (const name of longestFirst) {
+    if (wordIndex(rest, name) === -1) {
+      continue;
+    }
+
+    mentioned.add(name);
+    rest = rest.replaceAll(name, '|');
+  }
+
+  return mentioned;
+};
+
+// Schedules write "Калкулус/ Математика 1", so its courses' names count too.
+const examNames = ({ courses, title }: Exam): string[] => [
+  title,
+  ...(courses ?? []),
+];
 
 // The exams whose day the answer gives, soonest first. Many exams share a day,
 // so one from a list of several courses must also be named.
@@ -1365,11 +1403,17 @@ export const selectExams = (
       continue;
     }
 
+    const names = widget.items.flatMap(examNames);
+    const inAnswer = mentionedNames(answer, names);
+    const inQuestion = mentionedNames(question, names);
+
     for (const exam of widget.items) {
       const named =
         widget.course !== undefined ||
-        wordIndex(answer, exam.title) !== -1 ||
-        wordIndex(question, exam.title) !== -1;
+        examNames(exam).some((name) => {
+          const key = name.toLocaleLowerCase('mk');
+          return inAnswer.has(key) || inQuestion.has(key);
+        });
 
       if (named && dayMentions(dates, exam.date).length > 0) {
         found.set(`${exam.title}|${examOrder(exam)}`, exam);
