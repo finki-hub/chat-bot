@@ -223,6 +223,12 @@ export const selectBuildings = (
     .map(({ item }) => item);
 };
 
+export const buildingByCode = (code: string): Building | undefined => {
+  const entry = BUILDINGS.find((building) => building.code === code);
+
+  return entry === undefined ? undefined : toBuilding(entry);
+};
+
 export const googleMapsUrl = (building: Building): string =>
   `https://maps.google.com/?cid=${building.googleCid}`;
 

@@ -20,6 +20,8 @@ import {
   hasToolCalls,
   lastText,
 } from '@/lib/message-parts';
+import { starterQuestions } from '@/lib/starter-questions';
+import { useNow } from '@/lib/use-today';
 
 // The question the assistant message at `index` answers.
 const questionBefore = (
@@ -53,13 +55,6 @@ export type ThreadProps = {
   status: 'error' | 'ready' | 'streaming' | 'submitted';
 };
 
-const SUGGESTIONS = [
-  'Колку кредити ми требаат за\u{A0}да\u{A0}се\u{A0}запишам во наредна година?',
-  'Колку изнесува школарината за\u{A0}една\u{A0}учебна\u{A0}година?',
-  'Колку пати можам да полагам еден испит?',
-  'Кои се условите за дипломирање?',
-] as const;
-
 const NON_BREAKING_SPACE = '\u{A0}';
 const JUMP_TIMEOUT_MS = 2_000;
 
@@ -70,40 +65,44 @@ const MESSAGE_ENTRANCE =
 
 // Appears as one short fade, suggestions included, so a fresh load is never
 // briefly blank or half-built.
-const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => (
-  <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 py-12 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-3">
-    <img
-      alt="ФИНКИ Хаб"
-      className="h-16 w-16 object-contain drop-shadow-sm [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12"
-      height={64}
-      src="/logo.png"
-      width={64}
-    />
-    <div className="space-y-2">
-      <h2 className="text-2xl font-bold tracking-tight">
-        {t('thread.emptyTitle')}
-      </h2>
-      <p className="text-muted-foreground">{t('thread.emptyDescription')}</p>
-    </div>
-    {onPick ? (
-      <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {SUGGESTIONS.map((s) => (
-          <button
-            aria-label={s.replaceAll(NON_BREAKING_SPACE, ' ')}
-            className={CHIP}
-            key={s}
-            onClick={() => {
-              onPick(s.replaceAll(NON_BREAKING_SPACE, ' '));
-            }}
-            type="button"
-          >
-            {s}
-          </button>
-        ))}
+const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
+  const now = useNow();
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 py-12 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-3">
+      <img
+        alt="ФИНКИ Хаб"
+        className="h-16 w-16 object-contain drop-shadow-sm [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12"
+        height={64}
+        src="/logo.png"
+        width={64}
+      />
+      <div className="space-y-2">
+        <h2 className="text-2xl font-bold tracking-tight">
+          {t('thread.emptyTitle')}
+        </h2>
+        <p className="text-muted-foreground">{t('thread.emptyDescription')}</p>
       </div>
-    ) : null}
-  </div>
-);
+      {onPick && now !== null ? (
+        <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {starterQuestions(now.slice(0, 10)).map((s) => (
+            <button
+              aria-label={s.replaceAll(NON_BREAKING_SPACE, ' ')}
+              className={CHIP}
+              key={s}
+              onClick={() => {
+                onPick(s.replaceAll(NON_BREAKING_SPACE, ' '));
+              }}
+              type="button"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 type ThreadEmptyStateProps = Pick<
   ThreadProps,

@@ -26,6 +26,8 @@ import type { ConversationRow } from '@/lib/conversation-types';
 import { ChatScreen } from '@/components/chat/chat-screen';
 import { ConversationList } from '@/components/shell/conversation-list';
 import { Sidebar } from '@/components/shell/sidebar';
+import { localToday } from '@/lib/calendar';
+import { starterQuestions } from '@/lib/starter-questions';
 import { useUiStore } from '@/lib/ui-store';
 import {
   createMediaQueryList,
@@ -432,8 +434,10 @@ const respondTo = (
 };
 
 const SPONSORED = 'gpt-6-luna';
-const SUGGESTION =
-  'Колку кредити ми требаат за да се запишам во наредна година?';
+const SUGGESTION = (starterQuestions(localToday())[0] ?? '').replaceAll(
+  '\u{A0}',
+  ' ',
+);
 
 const mockKeylessCatalog = (sponsoredAvailability: string) => {
   vi.mocked(fetch).mockImplementation((input: RequestInfo | URL, init) => {

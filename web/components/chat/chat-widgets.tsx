@@ -16,6 +16,7 @@ import { useId, useMemo, useState } from 'react';
 
 import { AnswerContext } from '@/components/chat/answer-context';
 import { CourseCard } from '@/components/chat/course-card';
+import { ExamCards } from '@/components/chat/exam-card';
 import { ExamSessionCards } from '@/components/chat/exam-session-card';
 import {
   BuildingCards,
@@ -45,6 +46,7 @@ import {
   type ChatWidget,
   parseWidgets,
   selectAnnouncements,
+  selectExams,
   selectExamSessions,
   selectPayments,
   selectPeople,
@@ -416,20 +418,24 @@ export const ChatWidgets = ({
   const semesters =
     today === null ? [] : selectSemesters(checked, answer, question);
   const examSessions = selectExamSessions(checked, answer);
+  const exams = today === null ? [] : selectExams(checked, answer, question);
   const courses = selectCourses(checked, { answer, question });
   const payments = selectPayments(checked, answer);
 
-  if (
-    courses.length === 0 &&
-    announcements.length === 0 &&
-    timetables.length === 0 &&
-    people.length === 0 &&
-    rooms.length === 0 &&
-    buildings.length === 0 &&
-    semesters.length === 0 &&
-    examSessions.length === 0 &&
-    payments.length === 0
-  ) {
+  const cards = [
+    courses,
+    announcements,
+    timetables,
+    people,
+    rooms,
+    buildings,
+    semesters,
+    examSessions,
+    exams,
+    payments,
+  ];
+
+  if (cards.every((list) => list.length === 0)) {
     return null;
   }
 
@@ -463,6 +469,12 @@ export const ChatWidgets = ({
             today={today ?? ''}
           />
         ))}
+        {exams.length > 0 ? (
+          <ExamCards
+            exams={exams}
+            today={today ?? ''}
+          />
+        ) : null}
         {examSessions.length > 0 ? (
           <ExamSessionCards
             sessions={examSessions}

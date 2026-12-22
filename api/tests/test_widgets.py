@@ -1,9 +1,11 @@
 import json
+from datetime import date
 from typing import cast
 
 import pytest
 from langchain_core.messages import ToolMessage
 
+from app.llms import widgets
 from app.llms.widgets import Widget, build_widgets
 from tests.test_agent_tool_events import _run
 
@@ -877,6 +879,82 @@ def test_exam_session_card_keeps_checked_dates_and_schedules() -> None:
             },
         ],
     }
+
+
+def test_exam_card_keeps_checked_exams_still_to_come(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(widgets, "_today", lambda: date(2027, 1, 20))
+
+    def exam(day: str | None, **fields: object) -> dict:
+        return {
+            "session": "2026/2027 Јануари",
+            "title": "Математика 3",
+            "date": day,
+            "by_arrangement": day is None,
+            **fields,
+        }
+
+    rooms = [
+        {"name": "315", "location": "ТМФ", "floor": "2"},
+        {"name": "117", "location": "ТМФ", "floor": "0"},
+        {"name": "Б1", "location": "Бараки", "floor": "0"},
+    ]
+    widget = build_widget(
+        "list_exams",
+        {"course": "мат 3"},
+        _mcp(
+            {
+                "total": 6,
+                "course": "Математика 3",
+                "items": [
+                    exam(
+                        "2027-01-20",
+                        starts="12:00",
+                        ends="15:00",
+                        rooms="315, 117, Б1",
+                        matched_rooms=rooms,
+                    ),
+                    exam("2027-01-25", starts="12:00", ends="11:00", rooms="online"),
+                    exam("2027-01-26", starts="25:00", ends="26:00"),
+                    exam("2027-01-19", starts="12:00", ends="15:00"),
+                    exam("2027-02-30", starts="12:00", ends="15:00"),
+                    exam(None),
+                ],
+            },
+        ),
+    )
+
+    common = {"title": "Математика 3", "session": "2026/2027 Јануари"}
+    assert widget == {
+        "type": "exams",
+        "course": "Математика 3",
+        "items": [
+            {
+                **common,
+                "date": "2027-01-20",
+                "starts": "12:00",
+                "ends": "15:00",
+                "rooms": "315, 117, Б1",
+                "buildings": ["ТМФ", "Бараки"],
+            },
+            {**common, "date": "2027-01-25", "starts": "12:00", "rooms": "online"},
+            {**common, "date": "2027-01-26"},
+        ],
+    }
+
+
+def test_past_exams_have_no_card(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(widgets, "_today", lambda: date(2026, 12, 23))
+    exam = {
+        "session": "2026/2027 Зимски - Прв Колоквиум",
+        "title": "Математика 3",
+        "date": "2026-11-19",
+        "starts": "12:00",
+        "ends": "15:00",
+    }
+
+    assert build_widget("list_exams", {}, _mcp({"total": 1, "items": [exam]})) is None
 
 
 def test_exam_schedules_without_coming_sessions_have_no_card() -> None:

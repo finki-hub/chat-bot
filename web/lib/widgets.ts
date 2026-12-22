@@ -50,6 +50,7 @@ export type ChatWidget =
   | CourseTopicsWidget
   | CourseWidget
   | ExamSessionsWidget
+  | ExamsWidget
   | PaymentsWidget
   | RoomsWidget
   | SemesterWidget
@@ -75,6 +76,18 @@ export type ConsultationsWidget = {
   updatedAt?: string;
 };
 
+export type Exam = {
+  // The codes of the buildings its rooms are in ("ТМФ").
+  buildings?: readonly string[];
+  date: string;
+  ends?: string;
+  // As the schedule lists them ("лаб. 138, 117").
+  rooms?: string;
+  session: string;
+  starts?: string;
+  title: string;
+};
+
 export type ExamSession = {
   ends: string;
   // The session as its schedule names it, "2026/2027 Јануари".
@@ -87,6 +100,13 @@ export type ExamSession = {
 export type ExamSessionsWidget = {
   items: readonly ExamSession[];
   type: 'examSessions';
+};
+
+export type ExamsWidget = {
+  // The course the exams were looked up for, when it was one course.
+  course?: string;
+  items: readonly Exam[];
+  type: 'exams';
 };
 
 export type Payment = {
@@ -627,6 +647,67 @@ const toExamSessions = (
   return items.length > 0 ? { items, type: 'examSessions' } : null;
 };
 
+const MAX_EXAMS = 30;
+const MAX_EXAM_BUILDINGS = 6;
+
+const time = (value: unknown): string | undefined =>
+  typeof value === 'string' && TIME_RE.test(value) ? value : undefined;
+
+const toExam = (value: unknown): Exam | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const day = date(value['date']);
+  const session = text(value['session'], 60);
+  const title = text(value['title'], 120);
+
+  if (day === undefined || session === undefined || title === undefined) {
+    return null;
+  }
+
+  const starts = time(value['starts']);
+  const ends = time(value['ends']);
+  const buildings = Array.isArray(value['buildings'])
+    ? value['buildings']
+        .slice(0, MAX_EXAM_BUILDINGS)
+        .map((building) => text(building, 40))
+        .filter((building) => building !== undefined)
+    : [];
+
+  return {
+    date: day,
+    session,
+    title,
+    ...defined({
+      buildings: buildings.length > 0 ? buildings : undefined,
+      ends:
+        starts !== undefined && ends !== undefined && starts < ends
+          ? ends
+          : undefined,
+      rooms: text(value['rooms'], 200),
+      starts,
+    }),
+  };
+};
+
+const toExams = (value: Record<string, unknown>): ExamsWidget | null => {
+  const items = Array.isArray(value['items'])
+    ? value['items']
+        .slice(0, MAX_EXAMS)
+        .map(toExam)
+        .filter((item) => item !== null)
+    : [];
+
+  return items.length > 0
+    ? {
+        items,
+        type: 'exams',
+        ...defined({ course: text(value['course'], 120) }),
+      }
+    : null;
+};
+
 const toRooms = (value: Record<string, unknown>): null | RoomsWidget => {
   const rawRooms = value['rooms'];
 
@@ -707,6 +788,8 @@ export const parseWidget = (value: unknown): ChatWidget | null => {
       return toCourse(value);
     case 'courseTopics':
       return toCourseTopics(value);
+    case 'exams':
+      return toExams(value);
     case 'examSessions':
       return toExamSessions(value);
     case 'payments':
@@ -1215,6 +1298,23 @@ const mentionsDate = (
   );
 };
 
+// Where the answer writes the day; a date of another year is another day.
+const dayMentions = (
+  dates: readonly AnswerDate[],
+  isoDate: string,
+): number[] => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const wanted = `${String(day)}.${String(month)}`;
+
+  return dates
+    .filter(
+      (written) =>
+        written.day === wanted &&
+        (written.year === undefined || written.year === String(year)),
+    )
+    .map(({ index }) => index);
+};
+
 const MAX_SHOWN_EXAM_SESSIONS = 2;
 
 // The sessions whose first or last day the answer gives, in its order. A date
@@ -1225,18 +1325,6 @@ export const selectExamSessions = (
   answer: string,
 ): ExamSession[] => {
   const dates = answerDates(answer);
-  const firstMention = (isoDate: string): number[] => {
-    const [year, month, day] = isoDate.split('-').map(Number);
-    const wanted = `${String(day)}.${String(month)}`;
-
-    return dates
-      .filter(
-        (written) =>
-          written.day === wanted &&
-          (written.year === undefined || written.year === String(year)),
-      )
-      .map(({ index }) => index);
-  };
   const found = new Map<string, { index: number; item: ExamSession }>();
 
   for (const widget of widgets) {
@@ -1245,7 +1333,9 @@ export const selectExamSessions = (
     }
 
     for (const item of widget.items) {
-      const indexes = [item.starts, item.ends].flatMap(firstMention);
+      const indexes = [item.starts, item.ends].flatMap((day) =>
+        dayMentions(dates, day),
+      );
 
       if (indexes.length > 0) {
         found.set(item.session, { index: Math.min(...indexes), item });
@@ -1254,6 +1344,44 @@ export const selectExamSessions = (
   }
 
   return byMention(found, MAX_SHOWN_EXAM_SESSIONS);
+};
+
+const MAX_SHOWN_EXAMS = 6;
+
+const examOrder = (exam: Exam): string => `${exam.date} ${exam.starts ?? ''}`;
+
+// The exams whose day the answer gives, soonest first. Many exams share a day,
+// so one from a list of several courses must also be named.
+export const selectExams = (
+  widgets: readonly ChatWidget[],
+  answer: string,
+  question = '',
+): Exam[] => {
+  const dates = answerDates(answer);
+  const found = new Map<string, Exam>();
+
+  for (const widget of widgets) {
+    if (widget.type !== 'exams') {
+      continue;
+    }
+
+    for (const exam of widget.items) {
+      const named =
+        widget.course !== undefined ||
+        wordIndex(answer, exam.title) !== -1 ||
+        wordIndex(question, exam.title) !== -1;
+
+      if (named && dayMentions(dates, exam.date).length > 0) {
+        found.set(`${exam.title}|${examOrder(exam)}`, exam);
+      }
+    }
+  }
+
+  return found
+    .values()
+    .toArray()
+    .toSorted((a, b) => (examOrder(a) < examOrder(b) ? -1 : 1))
+    .slice(0, MAX_SHOWN_EXAMS);
 };
 
 const SEMESTER_WORD = /семест|semest/iu;

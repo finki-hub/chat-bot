@@ -1,5 +1,7 @@
 import type {
   ConsultationsWidget,
+  Exam,
+  ExamSession,
   Semester,
   TimetableEntry,
   TimetableWidget,
@@ -108,6 +110,9 @@ const uid = (key: string, index: number): string => {
   return `${index}-${hash.toString(36)}@finki-hub.com`;
 };
 
+const EVENT_START = 'BEGIN:VEVENT';
+const EVENT_END = 'END:VEVENT';
+
 type EventInput = {
   entry: TimetableEntry;
   index: number;
@@ -126,7 +131,7 @@ const eventLines = ({ entry, index, now, period }: EventInput): string[] => {
   ].filter((line) => line !== undefined);
 
   return [
-    'BEGIN:VEVENT',
+    EVENT_START,
     `UID:${uid([entry.course, entry.day, entry.starts, entry.room ?? ''].join('|'), index)}`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART;TZID=Europe/Skopje:${day}T${compactTime(entry.starts)}`,
@@ -138,7 +143,7 @@ const eventLines = ({ entry, index, now, period }: EventInput): string[] => {
     ...(description.length === 0
       ? []
       : [`DESCRIPTION:${escapeText(description.join('\n'))}`]),
-    'END:VEVENT',
+    EVENT_END,
   ];
 };
 
@@ -183,7 +188,7 @@ export const consultationsCalendar = (
 
   return calendarFile(
     widget.slots.flatMap((slot, index) => [
-      'BEGIN:VEVENT',
+      EVENT_START,
       `UID:${uid([widget.name, slot.date, slot.starts].join('|'), index)}`,
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;TZID=Europe/Skopje:${compactDate(slot.date)}T${compactTime(slot.starts)}`,
@@ -192,7 +197,7 @@ export const consultationsCalendar = (
       ...(slot.place === undefined
         ? []
         : [`LOCATION:${escapeText(slot.place)}`]),
-      'END:VEVENT',
+      EVENT_END,
     ]),
   );
 };
@@ -203,6 +208,76 @@ const nextDay = (isoDate: string): string => {
   date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0, 10);
 };
+
+const MIDTERM_RE = /колоквиум/iu;
+
+// A reminder the day before, for the calendars that keep it.
+const dayBeforeAlarm = (summary: string): string[] => [
+  'BEGIN:VALARM',
+  'ACTION:DISPLAY',
+  `DESCRIPTION:${escapeText(summary)}`,
+  'TRIGGER:-P1D',
+  'END:VALARM',
+];
+
+// An exam's hours, or its whole day when the schedule gives none.
+const examTimes = ({ date, ends, starts }: Exam): string[] =>
+  starts === undefined
+    ? [
+        `DTSTART;VALUE=DATE:${compactDate(date)}`,
+        `DTEND;VALUE=DATE:${compactDate(nextDay(date))}`,
+      ]
+    : [
+        `DTSTART;TZID=Europe/Skopje:${compactDate(date)}T${compactTime(starts)}`,
+        ...(ends === undefined
+          ? []
+          : [
+              `DTEND;TZID=Europe/Skopje:${compactDate(date)}T${compactTime(ends)}`,
+            ]),
+      ];
+
+export const examsCalendar = (
+  exams: readonly Exam[],
+  now: Date = new Date(),
+): string =>
+  calendarFile(
+    exams.flatMap((exam, index) => {
+      const kind = MIDTERM_RE.test(exam.session) ? 'Колоквиум' : 'Испит';
+      const summary = `${kind}: ${exam.title}`;
+      const place = [exam.rooms, exam.buildings?.join(', ')]
+        .filter((part) => part !== undefined)
+        .join(' · ');
+
+      return [
+        EVENT_START,
+        `UID:${uid([exam.title, exam.date, exam.starts ?? ''].join('|'), index)}`,
+        `DTSTAMP:${stamp(now)}`,
+        ...examTimes(exam),
+        `SUMMARY:${escapeText(summary)}`,
+        ...(place === '' ? [] : [`LOCATION:${escapeText(place)}`]),
+        `DESCRIPTION:${escapeText(exam.session)}`,
+        ...dayBeforeAlarm(summary),
+        EVENT_END,
+      ];
+    }),
+  );
+
+// Each session as one all-day event from its first to its last day.
+export const examSessionsCalendar = (
+  sessions: readonly ExamSession[],
+  now: Date = new Date(),
+): string =>
+  calendarFile(
+    sessions.flatMap(({ ends, session, starts }, index) => [
+      EVENT_START,
+      `UID:${uid([session, starts].join('|'), index)}`,
+      `DTSTAMP:${stamp(now)}`,
+      `DTSTART;VALUE=DATE:${compactDate(starts)}`,
+      `DTEND;VALUE=DATE:${compactDate(nextDay(ends))}`,
+      `SUMMARY:Испити: ${escapeText(session)}`,
+      EVENT_END,
+    ]),
+  );
 
 export const semesterLabel = (semester: Semester): string => {
   const kind =
@@ -240,14 +315,14 @@ export const semesterCalendar = (
 
   return calendarFile(
     events.flatMap((event, index) => [
-      'BEGIN:VEVENT',
+      EVENT_START,
       `UID:${uid([event.summary, event.first].join('|'), index)}`,
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;VALUE=DATE:${compactDate(event.first)}`,
       // An all-day event ends on the day after its last day.
       `DTEND;VALUE=DATE:${compactDate(nextDay(event.last))}`,
       `SUMMARY:${escapeText(event.summary)}`,
-      'END:VEVENT',
+      EVENT_END,
     ]),
   );
 };

@@ -39,7 +39,7 @@ SPONSORED_UNAVAILABLE_MSG = "Бесплатниот пристап момент�
 # The provider refuses the sponsored key: its plan or rate limit is used up.
 _PROVIDER_LIMIT_STATUS_CODES = frozenset({402, 429})
 _BROAD_LOOKUP_WIDGETS = frozenset(
-    {"announcements", "course", "examSessions", "payments"},
+    {"announcements", "course", "examSessions", "exams", "payments"},
 )
 
 

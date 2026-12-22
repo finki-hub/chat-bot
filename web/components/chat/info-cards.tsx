@@ -32,6 +32,7 @@ import {
   shortDate,
 } from '@/lib/calendar';
 import { readAt } from '@/lib/consultation-fields';
+import { relativeDay } from '@/lib/day-text';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
 
@@ -58,7 +59,13 @@ export const SectionTitle = ({
   </h3>
 );
 
-const ExternalLinkText = ({ href, label }: { href: string; label: string }) =>
+export const ExternalLinkText = ({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}) =>
   useInAnswer()(href) ? null : (
     <a
       className={LINK}
@@ -101,7 +108,7 @@ const CardLinks = ({
   );
 };
 
-const CalendarButton = ({
+export const CalendarButton = ({
   onClick,
   title,
 }: {
@@ -128,14 +135,6 @@ const initials = (name: string): string =>
     .map((part) => part.charAt(0))
     .join('')
     .toLocaleUpperCase('mk');
-
-const relativeDay = (daysAway: number): string | undefined => {
-  if (daysAway === 0) {
-    return t('widgets.today');
-  }
-
-  return daysAway === 1 ? t('widgets.tomorrow') : undefined;
-};
 
 const SlotRow = ({
   slot,

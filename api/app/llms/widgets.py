@@ -9,6 +9,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
@@ -34,6 +35,8 @@ _MAX_PAYMENTS: Final = 20
 _MAX_VARIANTS: Final = 6
 _PAYMENT_PAGE: Final = re.compile(r"https://payments\.finki-hub\.com/[a-z0-9-]+/")
 _MAX_EXAM_SESSIONS: Final = 8
+_MAX_EXAMS: Final = 30
+_MAX_BUILDINGS: Final = 6
 _EXAM_SCHEDULE: Final = re.compile(
     r"https://data\.finki-hub\.com/exam-sessions/[a-z0-9-]+",
 )
@@ -229,6 +232,25 @@ class _CalendarEvent(BaseModel):
 
 class _Calendar(BaseModel):
     events: list[_CalendarEvent] = Field(default_factory=list)
+
+
+class _ExamRoom(BaseModel):
+    location: str | None = None
+
+
+class _Exam(BaseModel):
+    session: str
+    title: str
+    date: str | None = None
+    starts: str | None = None
+    ends: str | None = None
+    rooms: str | None = None
+    matched_rooms: list[_ExamRoom] | None = None
+
+
+class _Exams(BaseModel):
+    course: str | None = None
+    items: list[_Exam] = Field(default_factory=list)
 
 
 class _ExamSessions(BaseModel):
@@ -720,6 +742,57 @@ def _exam_sessions(coming: list[_ComingSession]) -> Widget | None:
     return {"type": "examSessions", "items": items} if items else None
 
 
+def _today() -> date:
+    return datetime.now(ZoneInfo("Europe/Skopje")).date()
+
+
+def _exam_time(value: str | None) -> str | None:
+    return value if value and _TIME.match(value) else None
+
+
+def _exam(exam: _Exam) -> dict[str, object] | None:
+    title = _clean(exam.title, 120)
+    session = _clean(exam.session, 60)
+    if title is None or session is None or not exam.date or not _is_date(exam.date):
+        return None
+    starts = _exam_time(exam.starts)
+    ends = _exam_time(exam.ends)
+    buildings = {
+        name: None
+        for room in exam.matched_rooms or []
+        if (name := _clean(room.location, 40))
+    }
+    return {
+        "title": title,
+        "session": session,
+        "date": exam.date,
+        **_present(
+            starts=starts,
+            ends=ends if starts and ends and starts < ends else None,
+            rooms=_clean(exam.rooms, 200),
+            buildings=list(buildings)[:_MAX_BUILDINGS] or None,
+        ),
+    }
+
+
+def _exams(text: str) -> Widget | None:
+    """The exams still to come; a past one needs no countdown or calendar."""
+    page = _Exams.model_validate_json(text)
+    today = _today().isoformat()
+    items = [
+        item
+        for exam in page.items[:_MAX_EXAMS]
+        if (item := _exam(exam)) is not None and str(item["date"]) >= today
+    ]
+    if not items:
+        return None
+    return {
+        "type": "exams",
+        **_present(course=_clean(page.course, 120)),
+        "items": items,
+    }
+
+
 def _programs(programs: dict[str, str | None]) -> dict[str, object]:
     """Program codes by status; the status reads "задолжителен (сем. 5)"."""
     mandatory: list[str] = []
@@ -845,6 +918,8 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
                 card = _payments(text)
             case "list_exam_session_schedules":
                 card = _exam_sessions(_ExamSessions.model_validate_json(text).coming)
+            case "list_exams":
+                card = _exams(text)
             case "academic_calendar":
                 card = _calendar_sessions(text)
             case _:
@@ -870,6 +945,7 @@ _WIDGET_TOOLS: Final = frozenset(
         "get_course",
         "list_payments",
         "list_exam_session_schedules",
+        "list_exams",
         "academic_calendar",
     },
 )
