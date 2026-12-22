@@ -1323,7 +1323,7 @@ const dayMentions = (
     .map(({ index }) => index);
 };
 
-const MAX_SHOWN_EXAM_SESSIONS = 2;
+const MAX_SHOWN_EXAM_SESSIONS = 4;
 
 // The sessions whose first or last day the answer gives, in its order. A date
 // of another year is another session's, so an answer about a past one gets no

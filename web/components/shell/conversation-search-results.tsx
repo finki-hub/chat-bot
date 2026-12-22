@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { ChatSearchResult } from '@/lib/conversation-types';
 
 import { t } from '@/lib/i18n';
+import { serverTime } from '@/lib/server-time';
 
 const HIGHLIGHT_START = '\u{1}';
 const HIGHLIGHT_END = '\u{2}';
@@ -45,7 +46,7 @@ const renderSnippet = (snippet: string): ReactNode[] => {
 // Numeric on purpose: browsers often lack Macedonian month names.
 const formatMatchDate = (value: string): null | string => {
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
-  const date = new Date(value);
+  const date = new Date(serverTime(value));
   if (Number.isNaN(date.getTime())) return null;
 
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
