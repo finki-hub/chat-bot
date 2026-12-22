@@ -2,14 +2,15 @@ import { CalendarClock, ExternalLink } from 'lucide-react';
 
 import type { ExamSession } from '@/lib/widgets';
 
-import { SectionTitle } from '@/components/chat/info-cards';
-import { dayNumber } from '@/lib/calendar';
+import { CalendarButton, SectionTitle } from '@/components/chat/info-cards';
+import {
+  dayNumber,
+  downloadCalendar,
+  examSessionsCalendar,
+} from '@/lib/calendar';
+import { daysText } from '@/lib/day-text';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
-
-// "1 ден", "21 ден", but "11 дена".
-const daysText = (days: number): string =>
-  `${String(days)} ${t(days % 10 === 1 && days % 100 !== 11 ? 'widgets.examSession.day' : 'widgets.semester.days')}`;
 
 const progressText = ({ ends, starts }: ExamSession, today: string): string => {
   if (today > ends) {
@@ -65,23 +66,43 @@ export const ExamSessionCards = ({
 }: {
   sessions: readonly ExamSession[];
   today: null | string;
-}) => (
-  <section
-    aria-label={t('widgets.examSessions')}
-    data-testid="widget-exam-sessions"
-  >
-    <SectionTitle
-      icon={CalendarClock}
-      label={t('widgets.examSessions')}
-    />
-    <ul className={`grid gap-2 ${sessions.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-      {sessions.map((session) => (
-        <ExamSessionCard
-          key={session.session}
-          session={session}
-          today={today}
+}) => {
+  const open =
+    today === null ? [] : sessions.filter(({ ends }) => ends >= today);
+
+  return (
+    <section
+      aria-label={t('widgets.examSessions')}
+      data-testid="widget-exam-sessions"
+    >
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 [&>h3]:mb-0">
+        <SectionTitle
+          icon={CalendarClock}
+          label={t('widgets.examSessions')}
         />
-      ))}
-    </ul>
-  </section>
-);
+        {open.length > 0 ? (
+          <CalendarButton
+            onClick={() => {
+              downloadCalendar(
+                examSessionsCalendar(open),
+                'ispitni-sesii-finki.ics',
+              );
+            }}
+            title={t('widgets.examSessionsCalendarHint')}
+          />
+        ) : null}
+      </div>
+      <ul
+        className={`grid gap-2 ${sessions.length > 1 ? 'sm:grid-cols-2' : ''}`}
+      >
+        {sessions.map((session) => (
+          <ExamSessionCard
+            key={session.session}
+            session={session}
+            today={today}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+};

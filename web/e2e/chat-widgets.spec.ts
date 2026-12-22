@@ -31,6 +31,7 @@ const CLASSES = `
 `;
 
 const LINE_BREAK = /\r?\n/u;
+const DAYS_LEFT = /за [456] дена/u;
 const PF_MARKER = /marker=42\.000141,21\.405417/u;
 
 const entries = (table: string): TimetableEntry[] =>
@@ -213,6 +214,46 @@ const COURSE_WIDGETS = [
         week: 3,
       },
     ],
+  },
+] satisfies ChatWidget[];
+
+const examDay = (days: number): string =>
+  isoDaysAgo(-days).split('-').toReversed().join('.');
+
+const EXAM_ANSWER = [
+  'Во јануарската сесија:',
+  '| Предмет | Датум | Време |\n| --- | --- | --- |',
+  `| Математика 3 | ${examDay(5)} | 12:00 |\n| Веб програмирање | ${examDay(9)} | по договор |`,
+  `Сесијата трае од ${examDay(3)} до ${examDay(28)}.`,
+]
+  .join('\n\n')
+  .replace('| --- |\n\n', '| --- |\n');
+
+const EXAM_WIDGETS = [
+  {
+    items: [
+      {
+        buildings: ['ТМФ', 'Бараки'],
+        date: isoDaysAgo(-5),
+        ends: '15:00',
+        rooms: '117, 138, 200аб, 215, Б1, Б2.2',
+        session: 'Јануари',
+        starts: '12:00',
+        title: 'Математика 3',
+      },
+      {
+        date: isoDaysAgo(-9),
+        session: 'Јануари',
+        title: 'Веб програмирање',
+      },
+    ],
+    type: 'exams',
+  },
+  {
+    items: [
+      { ends: isoDaysAgo(-28), session: 'Јануари', starts: isoDaysAgo(-3) },
+    ],
+    type: 'examSessions',
   },
 ] satisfies ChatWidget[];
 
@@ -412,6 +453,51 @@ test.describe('chat widgets', () => {
       const download = await downloadEvent;
 
       expect(download.suggestedFilename()).toBe('konsultacii-finki.ics');
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('shows the exams the answer dates and adds them to a calendar', async ({
+    page,
+  }) => {
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(EXAM_ANSWER, EXAM_WIDGETS),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url, { expected: 'Математика 3' });
+      const exams = page.getByTestId('widget-exams');
+
+      await expect(exams).toContainText(DAYS_LEFT);
+      await expect(exams.getByRole('link', { name: 'ТМФ' })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Преземи ја табелата' }),
+      ).toBeVisible();
+      await shoot(page, 'exams-desktop');
+
+      for (const [card, file] of [
+        [exams, 'ispiti-finki.ics'],
+        [page.getByTestId('widget-exam-sessions'), 'ispitni-sesii-finki.ics'],
+      ] as const) {
+        const downloadEvent = page.waitForEvent('download');
+        await card.getByRole('button', { name: 'Додај во календар' }).click();
+        const download = await downloadEvent;
+
+        expect(download.suggestedFilename()).toBe(file);
+      }
+
+      await page.setViewportSize({ height: 900, width: 390 });
+      await page.getByRole('button', { name: 'Промени тема' }).click();
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      await shootWidgets(page, 'exams-mobile-dark');
     } finally {
       await server.close();
     }

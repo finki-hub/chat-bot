@@ -6,6 +6,10 @@ export const wordIndex = (text: string, needle: string): number => {
   const haystack = text.toLocaleLowerCase('mk');
   const word = needle.toLocaleLowerCase('mk');
 
+  if (word === '') {
+    return -1;
+  }
+
   for (
     let index = haystack.indexOf(word);
     index !== -1;
