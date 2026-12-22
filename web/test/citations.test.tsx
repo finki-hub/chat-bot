@@ -48,7 +48,12 @@ describe('inline citations', () => {
 
     const chips = screen.getAllByTestId('citation');
 
-    expect(chips.map((chip) => chip.textContent)).toStrictEqual(['1', '2']);
+    expect(chips.map((chip) => chip.dataset['number'])).toStrictEqual([
+      '1',
+      '2',
+    ]);
+    // Exported table cells take the text, which must not hold the number.
+    expect(chips[0]).toBeEmptyDOMElement();
     expect(chips[0]).toHaveAccessibleName(`Извор 1: ${FEES}`);
     // A number the panel cannot show is dropped rather than left dangling.
     expect(screen.getByTestId('answer-text')).not.toHaveTextContent('[9]');

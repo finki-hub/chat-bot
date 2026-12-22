@@ -7,6 +7,7 @@ import type { MyUIMessage } from '@/lib/api-types';
 import { Thread } from '@/components/chat/thread';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
+import { serverTime } from '@/lib/server-time';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('mk-MK', {
   day: 'numeric',
@@ -21,7 +22,7 @@ const formatUpdated = (value: string | undefined): null | string => {
   }
 
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
-  const date = new Date(value);
+  const date = new Date(serverTime(value));
 
   return Number.isNaN(date.getTime()) ? null : DATE_FORMAT.format(date);
 };

@@ -1,6 +1,7 @@
 import type { ConversationRow } from '@/lib/conversation-types';
 
 import { t, type TKey } from '@/lib/i18n';
+import { serverTime } from '@/lib/server-time';
 
 const PERIODS = [
   'pinned',
@@ -36,7 +37,7 @@ const startOfDay = (date: Date): number =>
 
 // Calendar days in the viewer's time zone, so "yesterday" means the previous date.
 const periodOf = (updatedAt: string | undefined, now: Date): Period => {
-  const time = updatedAt === undefined ? NaN : Date.parse(updatedAt);
+  const time = updatedAt === undefined ? NaN : serverTime(updatedAt);
 
   // A conversation started in this session has no server timestamp yet.
   if (Number.isNaN(time)) {
