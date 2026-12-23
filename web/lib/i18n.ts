@@ -365,7 +365,7 @@ export const messages = {
   'thread.emptyDescription': 'Прашај нешто за студиите на\u{A0}ФИНКИ.',
   'thread.emptyTitle': 'Започни разговор',
   'thread.firstToken': 'почеток за',
-  'thread.followUps': 'Следни прашања',
+  'thread.followUps': 'Предлози за следна порака',
   'thread.reasoning': 'Размислување',
   'thread.thinking': 'Размислување…',
   'thread.unanswered': 'Одговорот не е завршен.',

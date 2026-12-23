@@ -57,7 +57,9 @@ describe('/api/chat/suggestions', () => {
 
   it('forwards the answer with the signed-in user and conversation', async () => {
     fetchMock.mockResolvedValue(
-      Response.json({ suggestions: ['Прво?', '', 'Второ?', 'Трето?', 'Ч?'] }),
+      Response.json({
+        suggestions: ['Прво?', '', 'Второ?', 'Трето?', 'Ч?', 'П?'],
+      }),
     );
 
     const response = await post(
@@ -70,7 +72,7 @@ describe('/api/chat/suggestions', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toStrictEqual({
-      suggestions: ['Прво?', 'Второ?', 'Трето?'],
+      suggestions: ['Прво?', 'Второ?', 'Трето?', 'Ч?'],
     });
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];

@@ -41,16 +41,16 @@ def test_parse_drops_markers_quotes_duplicates_and_the_question() -> None:
         + "Д" * 101
     )
 
-    assert chat_suggestions.parse_suggestions(raw, "колку чини уписот") == [
-        "Како се плаќа уписот?",
-        "Кој е рокот за упис?",
-    ]
+    assert chat_suggestions.parse_suggestions(raw, "колку чини уписот") == (
+        [],
+        ["Како се плаќа уписот?", "Кој е рокот за упис?"],
+    )
 
 
 def test_parse_keeps_at_most_five_candidates() -> None:
     raw = "\n".join(f"Прашање {n}?" for n in range(8))
 
-    assert len(chat_suggestions.parse_suggestions(raw, "q")) == 5
+    assert len(chat_suggestions.parse_suggestions(raw, "q")[1]) == 5
 
 
 def _mock(
@@ -84,6 +84,53 @@ def _mock(
         lambda _id, _event, props: captured.append(props),
     )
     return captured
+
+
+@pytest.mark.anyio
+async def test_offers_the_choices_the_answer_asked_for_without_a_search(
+    monkeypatch,
+) -> None:
+    captured = _mock(
+        monkeypatch,
+        output="Избор: Мобилни информациски системи\n- Избор: „Моделирање и симулација“",
+    )
+
+    response = await chat_suggestions.generate_chat_suggestions(
+        _PAYLOAD,
+        _DB,
+        _REQUEST,
+    )
+
+    assert response.suggestions == [
+        "Мобилни информациски системи",
+        "Моделирање и симулација",
+    ]
+    assert captured[0]["reply_count"] == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("replies", "expected"), [(1, 3), (4, 4), (6, 4)])
+async def test_questions_only_fill_the_places_replies_leave(
+    monkeypatch,
+    replies: int,
+    expected: int,
+) -> None:
+    choices = [f"Избор: Предмет {n}" for n in range(replies)]
+    questions = [f"Прашање {n}?" for n in range(3)]
+    _mock(
+        monkeypatch,
+        output="\n".join([*choices, *questions]),
+        retrieved={question: _strong() for question in questions},
+    )
+
+    response = await chat_suggestions.generate_chat_suggestions(
+        _PAYLOAD,
+        _DB,
+        _REQUEST,
+    )
+
+    assert response.suggestions[0] == "Предмет 0"
+    assert len(response.suggestions) == expected
 
 
 def _strong(text: str = "блок") -> RetrievedContext:
@@ -137,10 +184,23 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
 
 
 def test_parse_strips_markdown_emphasis() -> None:
-    assert chat_suggestions.parse_suggestions("**Кој е рокот?**\n_Каде?_", "q") == [
-        "Кој е рокот?",
-        "Каде?",
-    ]
+    raw = "**Кој е рокот?**\n_Каде?_"
+
+    assert chat_suggestions.parse_suggestions(raw, "q")[1] == ["Кој е рокот?", "Каде?"]
+
+
+def test_parse_reads_replies_however_the_model_writes_them() -> None:
+    raw = """Избор: 1. година
+- „Избор: 2. година“
+избор: **бази на податоци**
+Избор: МИС
+Бази на податоци
+Кој е рокот?"""
+
+    assert chat_suggestions.parse_suggestions(raw, "мис") == (
+        ["1. година", "2. година", "Бази на податоци"],
+        ["Кој е рокот?"],
+    )
 
 
 @pytest.mark.anyio

@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 
-import { PanelLeft } from 'lucide-react';
+import { PanelLeft, Plus } from 'lucide-react';
 
 import type { ConversationSharing } from '@/components/chat/use-conversation-sharing';
 import type { MyUIMessage } from '@/lib/api-types';
@@ -20,6 +20,7 @@ export type HeaderProps = {
     readonly sharing: ConversationSharing;
     readonly title: string;
   };
+  onNewChat?: () => void;
   onToggleSidebar: () => void;
   sidebarOpen?: boolean;
   sidebarTriggerRef?: Ref<HTMLButtonElement>;
@@ -38,6 +39,7 @@ const GitHubIcon = () => (
 
 export const Header = ({
   conversation,
+  onNewChat,
   onToggleSidebar,
   sidebarOpen,
   sidebarTriggerRef,
@@ -97,9 +99,24 @@ export const Header = ({
               conversationId={conversation.id}
               sharing={conversation.sharing}
             />
+            {onNewChat === undefined ? null : (
+              <IconButton
+                aria-label={t('sidebar.new')}
+                onClick={onNewChat}
+                title={t('sidebar.new')}
+              >
+                <Plus
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                />
+              </IconButton>
+            )}
           </div>
         )}
-        <ThemeToggle />
+        {/* On phones the open conversation's controls take its place. */}
+        <div className={conversation === undefined ? '' : 'max-sm:hidden'}>
+          <ThemeToggle />
+        </div>
       </div>
     </div>
   </header>

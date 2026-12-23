@@ -267,6 +267,7 @@ export const ChatScreen = () => {
               }
             : undefined
         }
+        onNewChat={handleNewChat}
         onToggleSidebar={toggleSidebar}
         sidebarOpen={sidebarSynced && sidebarOpen}
         sidebarTriggerRef={sidebarTriggerRef}
