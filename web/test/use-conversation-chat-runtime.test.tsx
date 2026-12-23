@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MyUIMessage } from '@/lib/api-types';
 
+import { AnswerNoLongerStreamingError } from '@/lib/resume-dropped-stream';
 import { useConversationChatRuntime } from '@/lib/use-conversation-chat-runtime';
 
+const CONVERSATION_ID = 'conversation-1';
 const SPONSORED_MODEL_ID = 'gpt-6-luna';
 
 type MessageUpdate =
@@ -23,7 +25,7 @@ type RuntimeFinish = {
 
 type RuntimeOptions = {
   readonly onData?: (part: RuntimeDataPart) => void;
-  readonly onError?: () => void;
+  readonly onError?: (error: Error) => void;
   readonly onFinish?: (result: RuntimeFinish) => void;
 };
 
@@ -51,8 +53,9 @@ const regenerateMessage =
       metadata?: Record<string, unknown>;
     }) => Promise<void>
   >();
-const { getChatExtras, refetchModels } = vi.hoisted(() => ({
+const { getChatExtras, loadHistory, refetchModels } = vi.hoisted(() => ({
   getChatExtras: vi.fn<() => { model: string; reasoning: boolean }>(),
+  loadHistory: vi.fn<() => Promise<unknown>>(),
   refetchModels: vi.fn<() => Promise<void>>(),
 }));
 
@@ -79,6 +82,7 @@ vi.mock('@/lib/transport', () => ({
     getChatExtras.mockImplementation(getExtras);
     return { kind: 'transport' };
   }),
+  loadChatConversationHistory: loadHistory,
 }));
 
 vi.mock('@/lib/use-models', () => ({
@@ -99,6 +103,12 @@ vi.mock('@/lib/use-conversation-hydration', () => ({
     retryHydration: vi.fn<() => void>(),
   })),
 }));
+
+const loseAnswer = () => {
+  act(() => {
+    useChatOptions.at(-1)?.onError?.(new AnswerNoLongerStreamingError());
+  });
+};
 
 describe('useConversationChatRuntime sponsored errors', () => {
   beforeEach(() => {
@@ -156,7 +166,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
   it('refreshes the model catalog and preserves the prior conversation on terminal quota errors', async () => {
     const { result } = renderHook(() =>
       useConversationChatRuntime({
-        activeId: 'conversation-1',
+        activeId: CONVERSATION_ID,
         model: SPONSORED_MODEL_ID,
         preserveEmptyHydrationIdRef: { current: null },
         reasoning: false,
@@ -211,7 +221,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
   it('keeps ordinary error handling from refreshing the sponsored catalog', async () => {
     renderHook(() =>
       useConversationChatRuntime({
-        activeId: 'conversation-1',
+        activeId: CONVERSATION_ID,
         model: SPONSORED_MODEL_ID,
         preserveEmptyHydrationIdRef: { current: null },
         reasoning: false,
@@ -240,7 +250,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
   it('ignores malformed streamed data parts', () => {
     const { result } = renderHook(() =>
       useConversationChatRuntime({
-        activeId: 'conversation-1',
+        activeId: CONVERSATION_ID,
         model: SPONSORED_MODEL_ID,
         preserveEmptyHydrationIdRef: { current: null },
         reasoning: false,
@@ -271,7 +281,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000);
     renderHook(() =>
       useConversationChatRuntime({
-        activeId: 'conversation-1',
+        activeId: CONVERSATION_ID,
         model: SPONSORED_MODEL_ID,
         preserveEmptyHydrationIdRef: { current: null },
         reasoning: false,
@@ -310,6 +320,34 @@ describe('useConversationChatRuntime sponsored errors', () => {
     expect(updated.at(1)?.metadata?.timing).toStrictEqual({
       totalMs: 800,
       ttftMs: 0,
+    });
+  });
+
+  it('loads an answer that finished while the connection was down', async () => {
+    const { result } = renderHook(() =>
+      useConversationChatRuntime({
+        activeId: CONVERSATION_ID,
+        model: SPONSORED_MODEL_ID,
+        preserveEmptyHydrationIdRef: { current: null },
+        reasoning: false,
+        refreshConversations,
+        setActiveId: vi.fn<(id: null | string) => void>(),
+      }),
+    );
+    loadHistory.mockResolvedValueOnce({ messages: previousMessages });
+    loseAnswer();
+    await waitFor(() => {
+      expect(setMessages).toHaveBeenCalledWith(previousMessages);
+    });
+
+    expect(result.current.activeError).toBeUndefined();
+
+    loadHistory.mockResolvedValueOnce({
+      messages: previousMessages.slice(0, 1),
+    });
+    loseAnswer();
+    await waitFor(() => {
+      expect(result.current.activeError?.code).toBe('network');
     });
   });
 });

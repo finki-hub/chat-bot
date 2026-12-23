@@ -15,7 +15,11 @@ import {
 import { t } from '@/lib/i18n';
 import { hasText } from '@/lib/message-parts';
 import { isSponsoredModel } from '@/lib/model-catalog';
-import { buildChatTransport } from '@/lib/transport';
+import { AnswerNoLongerStreamingError } from '@/lib/resume-dropped-stream';
+import {
+  buildChatTransport,
+  loadChatConversationHistory,
+} from '@/lib/transport';
 import { useConversationHydration } from '@/lib/use-conversation-hydration';
 import { useModels } from '@/lib/use-models';
 import { useStreamTiming } from '@/lib/use-stream-timing';
@@ -79,6 +83,23 @@ const useInFlightStatus = <S extends string>(
   return { effectiveStatus, run };
 };
 
+// The saved conversation, once it ends with an answer.
+const loadSavedAnswer = async (
+  id: string,
+  refreshConversations: () => Promise<void>,
+): Promise<MyUIMessage[] | null> => {
+  try {
+    const history = await loadChatConversationHistory(id);
+    if (history?.messages.at(-1)?.role !== 'assistant') {
+      return null;
+    }
+    fireAndForget(refreshConversations());
+    return [...history.messages];
+  } catch {
+    return null;
+  }
+};
+
 export const useConversationChatRuntime = ({
   activeId,
   model,
@@ -139,6 +160,12 @@ export const useConversationChatRuntime = ({
     [activeRequest],
   );
 
+  const showNetworkError = () => {
+    setActiveError(
+      (prev) => prev ?? { code: 'network', message: t('error.description') },
+    );
+  };
+
   const { messages, regenerate, sendMessage, setMessages, status, stop } =
     useChat<MyUIMessage>({
       id: activeId ?? undefined,
@@ -165,14 +192,31 @@ export const useConversationChatRuntime = ({
             break;
         }
       },
-      onError: () => {
+      onError: (error) => {
         refreshSponsoredModels();
         regeneratingMessageIdRef.current = null;
         setRegeneratingMessageId(null);
-        setActiveError(
-          (prev) =>
-            prev ?? { code: 'network', message: t('error.description') },
-        );
+        const id = activeId;
+        // The answer finished while the connection was down, so it is loaded.
+        const loadFinishedAnswer = async (): Promise<void> => {
+          const saved =
+            id === null
+              ? null
+              : await loadSavedAnswer(id, refreshConversations);
+          if (convoIdRef.current !== id) {
+            return;
+          }
+          if (saved === null) {
+            showNetworkError();
+          } else {
+            setMessages(saved);
+          }
+        };
+        if (error instanceof AnswerNoLongerStreamingError) {
+          fireAndForget(loadFinishedAnswer());
+          return;
+        }
+        showNetworkError();
       },
       onFinish: ({ isAbort, isError, message }) => {
         if (!isAbort) {
