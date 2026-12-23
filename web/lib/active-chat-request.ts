@@ -21,6 +21,10 @@ class RequestEpoch {
 
 // Local to one conversation runtime. History and SDK message IDs never seed it.
 export class ActiveChatRequest {
+  get isActive(): boolean {
+    return this.current !== undefined;
+  }
+
   private current: RequestEpoch | undefined;
 
   constructor(readonly conversationId: null | string) {}
@@ -142,6 +146,7 @@ export class ActiveChatRequest {
       const reader = new ResumableReader({
         isStopped: () => signal?.aborted === true || this.current !== request,
         reconnect,
+        responseId: () => request.responseId,
         signal,
         stream,
       });

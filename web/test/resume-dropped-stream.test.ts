@@ -56,6 +56,9 @@ const read = async (
   return received;
 };
 
+const status = (statusCode: number) =>
+  Object.assign(new Error('failed'), { statusCode });
+
 const failure = async (result: Promise<unknown>): Promise<unknown> => {
   try {
     await result;
@@ -143,5 +146,54 @@ describe('a dropped answer', () => {
       failure(read(answer([text('a')], new Error('bad chunk')), reconnect)),
     ).resolves.toStrictEqual(new Error('bad chunk'));
     expect(reconnect).not.toHaveBeenCalled();
+  });
+
+  it('keeps trying while the server restarts, but not after a refusal', async () => {
+    const reconnect = vi
+      .fn<Reconnect>()
+      .mockRejectedValueOnce(status(502))
+      .mockResolvedValueOnce(answer([text('a'), text('b')]));
+    const result = read(answer([text('a')], dropped()), reconnect);
+    await vi.runAllTimersAsync();
+
+    await expect(result).resolves.toHaveLength(2);
+
+    const refused = vi.fn<Reconnect>().mockRejectedValue(status(404));
+    const error = failure(read(answer([text('a')], dropped()), refused));
+    await vi.runAllTimersAsync();
+
+    await expect(error).resolves.toStrictEqual(status(404));
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
+  it('never continues with another answer', async () => {
+    const error = failure(
+      read(answer([text('a')], dropped()), () =>
+        Promise.resolve(answer([text('x'), text('y')])),
+      ),
+    );
+    await vi.runAllTimersAsync();
+
+    await expect(error).resolves.toBeInstanceOf(AnswerNoLongerStreamingError);
+  });
+
+  it('ends normally when the connection drops after the answer', async () => {
+    const reconnect = vi.fn<Reconnect>();
+
+    await expect(
+      read(answer([text('a'), { type: 'finish' }], dropped()), reconnect),
+    ).resolves.toHaveLength(2);
+    expect(reconnect).not.toHaveBeenCalled();
+  });
+
+  it('stops when every replay drops without anything new', async () => {
+    const reconnect = vi.fn<Reconnect>(() =>
+      Promise.resolve(answer([text('a')], dropped())),
+    );
+    const error = failure(read(answer([text('a')], dropped()), reconnect));
+    await vi.runAllTimersAsync();
+
+    await expect(error).resolves.toStrictEqual(dropped());
+    expect(reconnect).toHaveBeenCalledTimes(6);
   });
 });

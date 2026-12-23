@@ -43,6 +43,7 @@ const previousMessages: MyUIMessage[] = [
 ];
 
 const useChatOptions: RuntimeOptions[] = [];
+const clearError = vi.fn<() => void>();
 const setMessages = vi.fn<(messages: MessageUpdate) => void>();
 const refreshConversations = vi.fn<() => Promise<void>>();
 const getChatStatus = vi.fn<() => 'ready' | 'submitted'>(() => 'ready');
@@ -63,6 +64,7 @@ vi.mock('@ai-sdk/react', () => ({
   useChat: (options: RuntimeOptions) => {
     useChatOptions.push(options);
     return {
+      clearError,
       messages: previousMessages,
       regenerate: regenerateMessage,
       sendMessage: vi.fn<() => Promise<void>>(),
@@ -106,7 +108,9 @@ vi.mock('@/lib/use-conversation-hydration', () => ({
 
 const loseAnswer = () => {
   act(() => {
-    useChatOptions.at(-1)?.onError?.(new AnswerNoLongerStreamingError());
+    useChatOptions
+      .at(-1)
+      ?.onError?.(new AnswerNoLongerStreamingError('response-1'));
   });
 };
 
@@ -334,16 +338,21 @@ describe('useConversationChatRuntime sponsored errors', () => {
         setActiveId: vi.fn<(id: null | string) => void>(),
       }),
     );
-    loadHistory.mockResolvedValueOnce({ messages: previousMessages });
+    const saved = previousMessages.map((message) => ({
+      ...message,
+      metadata: { responseId: 'response-1' },
+    }));
+    loadHistory.mockResolvedValueOnce({ messages: saved });
     loseAnswer();
     await waitFor(() => {
-      expect(setMessages).toHaveBeenCalledWith(previousMessages);
+      expect(setMessages).toHaveBeenCalledWith(saved);
     });
 
+    expect(clearError).toHaveBeenCalledOnce();
     expect(result.current.activeError).toBeUndefined();
 
     loadHistory.mockResolvedValueOnce({
-      messages: previousMessages.slice(0, 1),
+      messages: previousMessages,
     });
     loseAnswer();
     await waitFor(() => {
