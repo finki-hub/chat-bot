@@ -396,6 +396,7 @@ export const messages = {
   'toolLabel.exams': 'Проверка на распоредот на испити',
   'toolLabel.examSessions': 'Проверка на распоредите за испити',
   'toolLabel.fallback': 'Проверка на податоци',
+  'toolLabel.internships': 'Пребарување на огласите за пракса',
   'toolLabel.leadership': 'Проверка на управата и телата на факултетот',
   'toolLabel.masters': 'Проверка на магистерските работи',
   'toolLabel.partners': 'Проверка на партнерските компании',
