@@ -54,16 +54,10 @@ const splitText = (value: string): MarkdownNode[] | null => {
 
 const SKIPPED = new Set(['code', 'inlineCode', 'link', 'linkReference']);
 
-const isCitationOnly = (cell: MarkdownNode): boolean => {
-  const children = cell.children ?? [];
-
-  return (
-    children.some((child) => child.type === 'citation') &&
-    children.every(
-      (child) => child.type === 'citation' || child.value?.trim() === '',
-    )
-  );
-};
+const citationsIn = (node: MarkdownNode): MarkdownNode[] =>
+  node.type === 'citation'
+    ? [node]
+    : (node.children ?? []).flatMap(citationsIn);
 
 // Answers sometimes cite after a row's last cell ("| 998 | [1] |"). A cell
 // past the header's is never drawn, so its citations move into the last one.
@@ -74,15 +68,16 @@ const keepRowCitations = (table: MarkdownNode): void => {
   for (const row of rows) {
     const cells = row.children ?? [];
     const last = cells[columns - 1];
-    const extra = cells.slice(columns);
+    const extra = cells.slice(columns).flatMap(citationsIn);
 
-    if (last === undefined || !extra.every(isCitationOnly)) {
+    if (last === undefined || extra.length === 0) {
       continue;
     }
 
     last.children = [
       ...(last.children ?? []),
-      ...extra.flatMap((cell) => cell.children ?? []),
+      { type: 'text', value: ' ' },
+      ...extra,
     ];
     row.children = cells.slice(0, columns);
   }
