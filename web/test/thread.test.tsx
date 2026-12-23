@@ -17,6 +17,7 @@ const PREAMBLE = 'Дозволете да проверам во базата…'
 const ANSWER = 'Испитите се во јануари.';
 const ARIA_EXPANDED = 'aria-expanded';
 const ANSWER_TEXT_TESTID = 'answer-text';
+const ACTIVITY_LINE_TESTID = 'activity-line';
 const CHUNK_SOURCE_TITLE = 'Статут на ФИНКИ · Член 12';
 const CHUNK_SOURCE_TITLE_RE = /Статут на ФИНКИ · Член 12/u;
 const FIRST_SOURCE_TITLE = 'Прв извор';
@@ -182,6 +183,18 @@ describe('AssistantMessage', () => {
     );
 
     expect(screen.getByText('Пишување на одговорот…')).toBeInTheDocument();
+  });
+
+  it('does not claim to write the answer before any search', () => {
+    render(
+      <AssistantMessage
+        message={assistantWithParts([])}
+        pending
+      />,
+    );
+
+    expect(screen.queryByTestId('search-stepper')).not.toBeInTheDocument();
+    expect(screen.getByTestId(ACTIVITY_LINE_TESTID)).toBeInTheDocument();
   });
 
   it('streams the answer in the no-reset pipeline path (a stage status stays active)', () => {
@@ -900,7 +913,7 @@ describe('Thread', () => {
       />,
     );
 
-    expect(screen.getByTestId('activity-line')).toBeInTheDocument();
+    expect(screen.getByTestId(ACTIVITY_LINE_TESTID)).toBeInTheDocument();
   });
 
   it('keeps the activity line mounted when an empty assistant stream shell appears', () => {
@@ -916,7 +929,7 @@ describe('Thread', () => {
       />,
     );
 
-    expect(screen.getAllByTestId('activity-line')).toHaveLength(1);
+    expect(screen.getAllByTestId(ACTIVITY_LINE_TESTID)).toHaveLength(1);
     expect(screen.queryByTestId(ANSWER_TEXT_TESTID)).not.toBeInTheDocument();
   });
 
@@ -928,7 +941,7 @@ describe('Thread', () => {
       />,
     );
 
-    expect(screen.getByTestId('activity-line')).toBeInTheDocument();
+    expect(screen.getByTestId(ACTIVITY_LINE_TESTID)).toBeInTheDocument();
     expect(screen.queryByTestId('elapsed')).toBeNull();
   });
 
@@ -979,6 +992,6 @@ describe('Thread', () => {
     );
 
     expect(screen.getByTestId('acts')).toHaveTextContent('a1');
-    expect(screen.getAllByTestId('activity-line')).toHaveLength(1);
+    expect(screen.getAllByTestId(ACTIVITY_LINE_TESTID)).toHaveLength(1);
   });
 });

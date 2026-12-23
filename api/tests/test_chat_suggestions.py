@@ -197,6 +197,21 @@ def test_offers_choices_only_when_the_answer_asks(answer: str, *, asks: bool) ->
     assert ("Избор:" in prompt) is asks
 
 
+def test_an_english_answer_gets_english_suggestions() -> None:
+    english = "write every line in english"
+
+    assert english in chat_suggestions._system_prompt("It depends on you.").casefold()
+    assert (
+        english not in chat_suggestions._system_prompt("Зависи, see iKnow.").casefold()
+    )
+
+
+def test_kinds_of_things_are_not_choices() -> None:
+    raw = "Избор: Предмет\nИзбор: Група и програма\nИзбор: Предмети од 2018"
+
+    assert chat_suggestions.parse_suggestions(raw, "q") == (["Предмети од 2018"], [])
+
+
 def test_parse_strips_markdown_emphasis() -> None:
     raw = "**Кој е рокот?**\n_Каде?_"
 
@@ -207,12 +222,13 @@ def test_parse_reads_replies_however_the_model_writes_them() -> None:
     raw = """Избор: 1. година
 - „Избор: 2. година“
 избор: **бази на податоци**
+Choice: databases
 Избор: МИС
 Бази на податоци
 Кој е рокот?"""
 
     assert chat_suggestions.parse_suggestions(raw, "мис") == (
-        ["1. година", "2. година", "Бази на податоци"],
+        ["1. година", "2. година", "Бази на податоци", "Databases"],
         ["Кој е рокот?"],
     )
 

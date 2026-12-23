@@ -38,6 +38,8 @@ _MIN_MATCH_SCORE = 0.3
 _CONCURRENT_CHECKS = 3
 _CHECK_TIMEOUT_SECONDS = 4
 _REPLY_PREFIX = "Избор:"
+# The model sometimes translates the marker in an English conversation.
+_REPLY_LINE = re.compile(r"(?:избор|choice):", re.IGNORECASE)
 _LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 _SYSTEM_PROMPT = """Предложи што студентот најверојатно би напишал веднаш по овој одговор.
 
@@ -59,10 +61,34 @@ _REPLY_PROMPT = f"""
 
 Пред прашањата провери дали одговорот бара студентот да избере или да прецизира нешто (на пр. „За кој предмет мислиш?“ или „Ако си на акредитацијата од 2018, кажи ми“) и ги именува можностите:
 - Ако да, прво напиши ја секоја можност во посебен ред што почнува со „{_REPLY_PREFIX}“, најмногу {MAX_REPLIES}, како краток одговор на студентот (на пр. „{_REPLY_PREFIX} Бази на податоци“ или „{_REPLY_PREFIX} Акредитација 2018“). Прашањата пиши ги без „{_REPLY_PREFIX}“.
-- Користи само можности што одговорот ги именува, на јазикот на прашањето; ако прашањето е на англиски, на пр. „{_REPLY_PREFIX} 2018 accreditation“. Не нуди можност што одговорот веќе ја објаснил.
+- Користи само можности што одговорот ги именува. Не нуди можност што одговорот веќе ја објаснил.
 - Ако се прашува за две работи (на пр. акредитација и траење на студиите), понуди ги само можностите за првата.
 - Не нуди „друго“ ни вид податок што студентот допрва треба да го напише (на пр. „Група“, „Предмет“ или „Професор“).
 - Само ако одговорот е прашање што чека избор, не предлагај прашања."""
+# Macedonian instructions pull the output into Macedonian unless told otherwise.
+_ENGLISH_PROMPT = f"""
+
+The student writes in English. Write every line in English. If you list choices, each line still starts with the Macedonian marker "{_REPLY_PREFIX}", for example "{_REPLY_PREFIX} 2018 accreditation"."""
+_CYRILLIC = re.compile(r"[а-ш]", re.IGNORECASE)
+# Kinds of things to type in, not choices to tap.
+_NOT_CHOICES = frozenset(
+    {
+        "група",
+        "група и програма",
+        "друг",
+        "друго",
+        "индекс",
+        "име",
+        "некој друг",
+        "нешто друго",
+        "предмет",
+        "програма",
+        "просторија",
+        "професор",
+        "сала",
+        "семестар",
+    },
+)
 # A question mark that ends a phrase, not one inside a link, or a request to say more.
 _ASKS = re.compile(
     r"[^\s/]\?(?=[\s*_)“”»\"']|$)"
@@ -73,8 +99,13 @@ _ASKS = re.compile(
 
 
 def _system_prompt(answer: str) -> str:
-    asks = _ASKS.search(strip_citation_markers(answer))
-    return _SYSTEM_PROMPT + _REPLY_PROMPT if asks else _SYSTEM_PROMPT
+    text = strip_citation_markers(answer)
+    prompt = _SYSTEM_PROMPT
+    if _ASKS.search(text):
+        prompt += _REPLY_PROMPT
+    if not _CYRILLIC.search(text):
+        prompt += _ENGLISH_PROMPT
+    return prompt
 
 
 def _build_prompt(payload: ChatSuggestionsSchema) -> str:
@@ -116,9 +147,10 @@ def parse_suggestions(raw: str, question: str) -> tuple[list[str], list[str]]:
     questions: list[str] = []
     for line in raw.splitlines():
         text = _clean(_LIST_MARKER.sub("", line))
-        if text.casefold().startswith(_REPLY_PREFIX.casefold()):
-            reply = _clean(text[len(_REPLY_PREFIX) :])
-            replies.append(reply[:1].upper() + reply[1:])
+        if marker := _REPLY_LINE.match(text):
+            reply = _clean(text[marker.end() :])
+            if _normalize(reply) not in _NOT_CHOICES:
+                replies.append(reply[:1].upper() + reply[1:])
         else:
             questions.append(text)
     seen = {_normalize(question)}
