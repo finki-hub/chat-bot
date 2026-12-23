@@ -38,7 +38,7 @@ _SYSTEM_PROMPT = f"""Предложи што студентот најверој
 
 Прво провери дали одговорот бара студентот да избере или да прецизира нешто (на пр. „За кој предмет мислиш?“ или „Ако си на акредитацијата од 2018, кажи ми“) и ги именува можностите:
 - Ако да, напиши ја секоја можност во посебен ред што почнува со „{_REPLY_PREFIX}“, најмногу {MAX_REPLIES}, како краток одговор на студентот (на пр. „{_REPLY_PREFIX} Бази на податоци“ или „{_REPLY_PREFIX} Акредитација 2018“).
-- Користи само можности што одговорот ги именува. Не нуди можност што одговорот веќе ја објаснил.
+- Користи само можности што одговорот ги именува, на јазикот на прашањето; ако прашањето е на англиски, на пр. „{_REPLY_PREFIX} 2018 accreditation“. Не нуди можност што одговорот веќе ја објаснил.
 - Ако се прашува за две работи (на пр. акредитација и траење на студиите), понуди ги само можностите за првата.
 - Не нуди „друго“ ни вид податок што студентот допрва треба да го напише (на пр. „Група“, „Предмет“ или „Професор“).
 
@@ -69,35 +69,41 @@ def _normalize(text: str) -> str:
     return " ".join(text.casefold().strip(" ?.!").split())
 
 
-def parse_suggestions(raw: str, question: str) -> list[str]:
-    """The model's lines as clean, distinct questions, without the original one."""
-    seen = {_normalize(question)}
-    suggestions: list[str] = []
-    for line in raw.splitlines():
-        text = " ".join(
-            _LIST_MARKER.sub("", line).strip("'\"`“”‘’„*_# ").split(),
-        )
+def _clean(text: str) -> str:
+    return " ".join(text.strip("'\"`“”‘’„*_# ").split())
+
+
+def _distinct(texts: list[str], seen: set[str], limit: int) -> list[str]:
+    """The first texts not in `seen`, which gains the ones kept."""
+    kept: list[str] = []
+    for text in texts:
         key = _normalize(text)
         if not key or key in seen or len(text) > MAX_SUGGESTION_LENGTH:
             continue
         seen.add(key)
-        suggestions.append(text)
-        if len(suggestions) == _CANDIDATES:
+        kept.append(text)
+        if len(kept) == limit:
             break
-    return suggestions
+    return kept
 
 
-def split_replies(raw: str) -> tuple[list[str], str]:
-    """The replies to a question the answer asked, and the remaining lines."""
+def parse_suggestions(raw: str, question: str) -> tuple[list[str], list[str]]:
+    """The model's lines as clean, distinct replies to a question the answer asked
+    and follow-up questions, without the original question."""
     replies: list[str] = []
-    rest: list[str] = []
+    questions: list[str] = []
     for line in raw.splitlines():
-        text = _LIST_MARKER.sub("", line).strip("*_ ")
-        if text.startswith(_REPLY_PREFIX):
-            replies.append(text.removeprefix(_REPLY_PREFIX))
+        text = _clean(_LIST_MARKER.sub("", line))
+        if text.casefold().startswith(_REPLY_PREFIX.casefold()):
+            reply = _clean(text[len(_REPLY_PREFIX) :])
+            replies.append(reply[:1].upper() + reply[1:])
         else:
-            rest.append(line)
-    return parse_suggestions("\n".join(replies), "")[:MAX_REPLIES], "\n".join(rest)
+            questions.append(text)
+    seen = {_normalize(question)}
+    return (
+        _distinct(replies, seen, MAX_REPLIES),
+        _distinct(questions, seen, _CANDIDATES),
+    )
 
 
 async def _answerable(db: Database, suggestion: str) -> bool:
@@ -168,8 +174,9 @@ async def generate_chat_suggestions(
         credentials=credentials,
     )
     # transform_query hands the prompt back when the provider call fails.
-    replies, questions = ([], "") if raw == prompt else split_replies(raw)
-    candidates = parse_suggestions(questions, payload.question)
+    replies, candidates = (
+        ([], []) if raw == prompt else parse_suggestions(raw, payload.question)
+    )
     # A reply continues this answer, so it needs no search of its own.
     suggestions = replies + await _first_answerable(
         db,
@@ -195,8 +202,9 @@ async def generate_chat_suggestions(
     "/suggestions",
     summary="Suggest follow-up questions",
     description=(
-        "Suggest up to three follow-up questions for a finished answer, keeping "
-        "only those the knowledge base can answer."
+        "Suggest what the student may send next: up to four replies when the answer "
+        "asks them to choose, then follow-up questions the knowledge base can "
+        "answer, up to three in all."
     ),
     operation_id="suggestFollowUpQuestions",
     status_code=status.HTTP_200_OK,

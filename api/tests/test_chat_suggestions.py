@@ -41,16 +41,16 @@ def test_parse_drops_markers_quotes_duplicates_and_the_question() -> None:
         + "Д" * 101
     )
 
-    assert chat_suggestions.parse_suggestions(raw, "колку чини уписот") == [
-        "Како се плаќа уписот?",
-        "Кој е рокот за упис?",
-    ]
+    assert chat_suggestions.parse_suggestions(raw, "колку чини уписот") == (
+        [],
+        ["Како се плаќа уписот?", "Кој е рокот за упис?"],
+    )
 
 
 def test_parse_keeps_at_most_five_candidates() -> None:
     raw = "\n".join(f"Прашање {n}?" for n in range(8))
 
-    assert len(chat_suggestions.parse_suggestions(raw, "q")) == 5
+    assert len(chat_suggestions.parse_suggestions(raw, "q")[1]) == 5
 
 
 def _mock(
@@ -184,10 +184,23 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
 
 
 def test_parse_strips_markdown_emphasis() -> None:
-    assert chat_suggestions.parse_suggestions("**Кој е рокот?**\n_Каде?_", "q") == [
-        "Кој е рокот?",
-        "Каде?",
-    ]
+    raw = "**Кој е рокот?**\n_Каде?_"
+
+    assert chat_suggestions.parse_suggestions(raw, "q")[1] == ["Кој е рокот?", "Каде?"]
+
+
+def test_parse_reads_replies_however_the_model_writes_them() -> None:
+    raw = """Избор: 1. година
+- „Избор: 2. година“
+избор: **бази на податоци**
+Избор: МИС
+Бази на податоци
+Кој е рокот?"""
+
+    assert chat_suggestions.parse_suggestions(raw, "мис") == (
+        ["1. година", "2. година", "Бази на податоци"],
+        ["Кој е рокот?"],
+    )
 
 
 @pytest.mark.anyio

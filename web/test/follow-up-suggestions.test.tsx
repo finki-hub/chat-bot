@@ -189,7 +189,7 @@ describe('Thread follow-ups', () => {
     );
 
     expect(
-      screen.queryByRole('navigation', { name: 'Следни прашања' }),
+      screen.queryByRole('navigation', { name: 'Предлози за следна порака' }),
     ).not.toBeInTheDocument();
 
     rerender(
@@ -202,7 +202,7 @@ describe('Thread follow-ups', () => {
     );
 
     expect(
-      screen.queryByRole('navigation', { name: 'Следни прашања' }),
+      screen.queryByRole('navigation', { name: 'Предлози за следна порака' }),
     ).not.toBeInTheDocument();
   });
 });
