@@ -54,17 +54,10 @@ const splitText = (value: string): MarkdownNode[] | null => {
 
 const SKIPPED = new Set(['code', 'inlineCode', 'link', 'linkReference']);
 
-const PUNCTUATION_RE = /^[\s.,;]*$/u;
-
 const citationsIn = (node: MarkdownNode): MarkdownNode[] =>
   node.type === 'citation'
     ? [node]
     : (node.children ?? []).flatMap(citationsIn);
-
-// Holds no words of its own, so nothing but citations would be lost.
-const isWordless = (node: MarkdownNode): boolean =>
-  PUNCTUATION_RE.test(node.value ?? '') &&
-  (node.children ?? []).every(isWordless);
 
 // Answers sometimes cite after a row's last cell ("| 998 | [1] |"). A cell
 // past the header's is never drawn, so its citations move into the last one.
@@ -75,16 +68,16 @@ const keepRowCitations = (table: MarkdownNode): void => {
   for (const row of rows) {
     const cells = row.children ?? [];
     const last = cells[columns - 1];
-    const extra = cells.slice(columns);
+    const extra = cells.slice(columns).flatMap(citationsIn);
 
-    if (last === undefined || extra.length === 0 || !extra.every(isWordless)) {
+    if (last === undefined || extra.length === 0) {
       continue;
     }
 
     last.children = [
       ...(last.children ?? []),
       { type: 'text', value: ' ' },
-      ...extra.flatMap(citationsIn),
+      ...extra,
     ];
     row.children = cells.slice(0, columns);
   }

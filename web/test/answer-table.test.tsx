@@ -47,7 +47,7 @@ describe('tables of yearly numbers', () => {
   });
 
   it('keep a source cited after the last cell', async () => {
-    const rows = [...YEARS, '| 2018/19 | 998 | **[1]**, [3]. | |'];
+    const rows = [...YEARS, '| 2018/19 | 998 | (**[1]**), [3] | |'];
     render(<AnswerMarkdown>{rows.join('\n')}</AnswerMarkdown>);
 
     await expect(screen.findAllByTestId('year-bar')).resolves.toHaveLength(5);
