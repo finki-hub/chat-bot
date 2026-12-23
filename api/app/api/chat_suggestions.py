@@ -66,13 +66,24 @@ _REPLY_PROMPT = f"""
 - Не нуди „друго“ ни вид податок што студентот допрва треба да го напише (на пр. „Група“, „Предмет“ или „Професор“).
 - Само ако одговорот е прашање што чека избор, не предлагај прашања."""
 # Macedonian instructions pull the output into Macedonian unless told otherwise.
-_ENGLISH_PROMPT = f"""
+_FOREIGN_PROMPT = """
 
-The student writes in English. Write every line in English. If you list choices, each line still starts with the Macedonian marker "{_REPLY_PREFIX}", for example "{_REPLY_PREFIX} 2018 accreditation"."""
-_CYRILLIC = re.compile(r"[а-ш]", re.IGNORECASE)
+The answer is not in Macedonian. Write every line in the language of the answer, not in Macedonian."""
+_FOREIGN_REPLY_PROMPT = f"""
+Each choice still starts with the Macedonian marker, for example "{_REPLY_PREFIX} 2018 accreditation"."""
+_URL = re.compile(r"https?://\S+")
+_CYRILLIC = re.compile(r"[\u0400-\u04ff]")
+_LATIN = re.compile(r"[a-z\u00c0-\u024f]", re.IGNORECASE)
 # Kinds of things to type in, not choices to tap.
 _NOT_CHOICES = frozenset(
     {
+        "course",
+        "group",
+        "other",
+        "professor",
+        "programme",
+        "room",
+        "something else",
         "група",
         "група и програма",
         "друг",
@@ -99,12 +110,12 @@ _ASKS = re.compile(
 
 
 def _system_prompt(answer: str) -> str:
-    text = strip_citation_markers(answer)
-    prompt = _SYSTEM_PROMPT
-    if _ASKS.search(text):
-        prompt += _REPLY_PROMPT
-    if not _CYRILLIC.search(text):
-        prompt += _ENGLISH_PROMPT
+    text = _URL.sub("", strip_citation_markers(answer))
+    asks = _ASKS.search(text) is not None
+    prompt = _SYSTEM_PROMPT + _REPLY_PROMPT if asks else _SYSTEM_PROMPT
+    # A foreign answer may still name courses or offices in Cyrillic.
+    if len(_LATIN.findall(text)) > len(_CYRILLIC.findall(text)):
+        prompt += _FOREIGN_PROMPT + (_FOREIGN_REPLY_PROMPT if asks else "")
     return prompt
 
 

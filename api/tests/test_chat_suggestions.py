@@ -189,6 +189,7 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
         ("Акредитација 2023: 144 кредити.\nАкредитација 2018: нема услов.", False),
         ("Види на [распоред](https://finki.ukim.mk/?p=1) и /?", False),
         ("Избери ја улогата **ОС** во „Канали и улоги“.", False),
+        ("Exams are held in January.", False),
     ],
 )
 def test_offers_choices_only_when_the_answer_asks(answer: str, *, asks: bool) -> None:
@@ -197,13 +198,23 @@ def test_offers_choices_only_when_the_answer_asks(answer: str, *, asks: bool) ->
     assert ("Избор:" in prompt) is asks
 
 
-def test_an_english_answer_gets_english_suggestions() -> None:
-    english = "write every line in english"
+@pytest.mark.parametrize(
+    ("answer", "foreign"),
+    [
+        ("Exams are held in January.", True),
+        ("Do you mean the course Бази на податоци or another course?", True),
+        ("Испитите се пријавуваат во iKnow.", False),
+        ("Види https://finki.ukim.mk/mk/raspored/long/path/here", False),
+    ],
+)
+def test_suggestions_follow_the_language_of_the_answer(
+    answer: str,
+    *,
+    foreign: bool,
+) -> None:
+    prompt = chat_suggestions._system_prompt(answer)
 
-    assert english in chat_suggestions._system_prompt("It depends on you.").casefold()
-    assert (
-        english not in chat_suggestions._system_prompt("Зависи, see iKnow.").casefold()
-    )
+    assert ("not in Macedonian" in prompt) is foreign
 
 
 def test_kinds_of_things_are_not_choices() -> None:
