@@ -133,7 +133,7 @@
   }
 
   html {
-    accent-color: hsl(var(--primary));
+    accent-color: hsl(var(--primary-text));
     scroll-behavior: smooth;
   }
 

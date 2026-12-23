@@ -35,9 +35,9 @@ describe('Thread suggestions', () => {
       />,
     );
 
-    expect(
-      screen.getByRole('status', { name: 'Се вчитува разговорот…' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Се вчитува разговорот…',
+    );
     expect(screen.queryByText('Започни разговор')).not.toBeInTheDocument();
   });
 

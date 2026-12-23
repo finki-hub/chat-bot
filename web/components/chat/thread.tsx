@@ -121,10 +121,10 @@ type ThreadEmptyStateProps = Pick<
 // question and its answer, held back so a quick load shows nothing in between.
 const LoadingConversation = () => (
   <output
-    aria-label={t('thread.loading')}
-    className="mx-auto flex w-full max-w-3xl flex-col gap-6 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:fill-mode-backwards motion-safe:delay-200 motion-safe:duration-300"
+    className="mx-auto flex w-full max-w-3xl flex-col gap-6 animate-in fade-in-0 fill-mode-backwards delay-200 duration-300 motion-reduce:duration-1"
     data-testid="conversation-loading"
   >
+    <span className="sr-only">{t('thread.loading')}</span>
     <span className="h-10 w-3/5 self-end rounded-2xl bg-muted motion-safe:animate-pulse" />
     <span className="flex flex-col gap-3 motion-safe:animate-pulse">
       <span className="h-4 w-11/12 rounded bg-muted" />
