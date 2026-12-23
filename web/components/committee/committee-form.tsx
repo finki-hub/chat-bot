@@ -131,7 +131,7 @@ export const CommitteeForm = ({
     >
       <div className="space-y-1.5">
         <label
-          className="text-sm font-medium text-foreground"
+          className="block text-sm font-medium text-foreground"
           htmlFor={titleId}
         >
           {t('committee.titleField')}
@@ -359,7 +359,7 @@ export const CommitteeForm = ({
       {form.hasMentor ? (
         <div className="space-y-1.5">
           <label
-            className="text-sm font-medium text-foreground"
+            className="block text-sm font-medium text-foreground"
             htmlFor={mentorFieldsetId}
           >
             {t('committee.mentorPicker')}

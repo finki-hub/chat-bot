@@ -366,6 +366,7 @@ export const messages = {
   'thread.emptyTitle': 'Започни разговор',
   'thread.firstToken': 'почеток за',
   'thread.followUps': 'Предлози за следна порака',
+  'thread.loading': 'Се вчитува разговорот…',
   'thread.reasoning': 'Размислување',
   'thread.thinking': 'Размислување…',
   'thread.unanswered': 'Одговорот не е завршен.',

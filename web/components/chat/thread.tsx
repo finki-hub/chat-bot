@@ -110,22 +110,47 @@ const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
 type ThreadEmptyStateProps = Pick<
   ThreadProps,
   | 'activeError'
+  | 'hydrating'
   | 'onManageCredentials'
   | 'onPickSuggestion'
   | 'onRetry'
   | 'retryPending'
 >;
 
+// An opened conversation whose messages are on their way: the outline of a
+// question and its answer, held back so a quick load shows nothing in between.
+const LoadingConversation = () => (
+  <output
+    aria-label={t('thread.loading')}
+    className="mx-auto flex w-full max-w-3xl flex-col gap-6 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:fill-mode-backwards motion-safe:delay-200 motion-safe:duration-300"
+    data-testid="conversation-loading"
+  >
+    <span className="h-10 w-3/5 self-end rounded-2xl bg-muted motion-safe:animate-pulse" />
+    <span className="flex flex-col gap-3 motion-safe:animate-pulse">
+      <span className="h-4 w-11/12 rounded bg-muted" />
+      <span className="h-4 w-full rounded bg-muted" />
+      <span className="h-4 w-2/3 rounded bg-muted" />
+    </span>
+  </output>
+);
+
 const ThreadEmptyState = ({
   activeError,
+  hydrating = false,
   onManageCredentials,
   onPickSuggestion,
   onRetry,
   retryPending,
-}: ThreadEmptyStateProps) =>
-  activeError === undefined ? (
-    <Welcome onPick={onPickSuggestion} />
-  ) : (
+}: ThreadEmptyStateProps) => {
+  if (activeError === undefined) {
+    return hydrating ? (
+      <LoadingConversation />
+    ) : (
+      <Welcome onPick={onPickSuggestion} />
+    );
+  }
+
+  return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 items-center px-4 py-8 sm:px-6">
       <div className="w-full">
         <MessageError
@@ -137,6 +162,7 @@ const ThreadEmptyState = ({
       </div>
     </div>
   );
+};
 
 const isBlank = (message: MyUIMessage): boolean =>
   !hasText(message) && !hasReasoning(message) && !hasToolCalls(message);
@@ -338,6 +364,7 @@ export const Thread = ({
         {messages.length === 0 ? (
           <ThreadEmptyState
             activeError={activeError}
+            hydrating={hydrating}
             onManageCredentials={onManageCredentials}
             onPickSuggestion={onPickSuggestion}
             onRetry={onRetry}
