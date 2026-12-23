@@ -173,6 +173,25 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
     assert response.suggestions == lines[:3]
 
 
+@pytest.mark.parametrize(
+    ("answer", "asks"),
+    [
+        ("За кој од нив сакаш информации?", True),
+        ("Дали мислиш на **Марјан Гушев**? Можеби е друг.", True),
+        ("Ако студираш по акредитацијата од **2018**, кажи ми.", True),
+        ("Напиши ми го целото име.", True),
+        ("Which one do you mean?", True),
+        ("Акредитација 2023: 144 кредити.\nАкредитација 2018: нема услов.", False),
+        ("Види на [распоред](https://finki.ukim.mk/?p=1) и /?", False),
+        ("Избери ја улогата **ОС** во „Канали и улоги“.", False),
+    ],
+)
+def test_offers_choices_only_when_the_answer_asks(answer: str, *, asks: bool) -> None:
+    prompt = chat_suggestions._system_prompt(answer)
+
+    assert ("Избор:" in prompt) is asks
+
+
 def test_parse_strips_markdown_emphasis() -> None:
     raw = "**Кој е рокот?**\n_Каде?_"
 
