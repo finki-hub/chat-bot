@@ -17,8 +17,8 @@ export type UseSearchStageArgs = {
 // Returns the pipeline stages to reveal, in canonical order, with the last entry
 // being the in-progress one. Retrieval stages are tracked by the furthest reached
 // (reaching one implies the earlier ones ran, even when several status events land
-// in a single render), while generation is tracked separately so a reasoning-only
-// turn shows just `generate` and never fabricates retrieval steps that never ran.
+// in a single render). Generation counts only after retrieval: before any, the model
+// may still be about to search, so there are no stages to show yet.
 export const useSearchStage = ({
   pending,
   reasoningActive,
@@ -43,11 +43,16 @@ export const useSearchStage = ({
           setGenerating(true);
         }
       }
-    } else if (pending === true && statusActive !== true && text === null) {
+    } else if (
+      pending === true &&
+      statusActive !== true &&
+      text === null &&
+      maxRetrieval >= 0
+    ) {
       // A reset cleared the status; the model is now generating the answer.
       setGenerating(true);
     }
-  }, [stage, pending, reasoningActive, statusActive, text]);
+  }, [maxRetrieval, stage, pending, reasoningActive, statusActive, text]);
 
   return useMemo<SearchStage[]>(() => {
     const stages: SearchStage[] =

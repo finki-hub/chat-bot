@@ -189,12 +189,38 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
         ("Акредитација 2023: 144 кредити.\nАкредитација 2018: нема услов.", False),
         ("Види на [распоред](https://finki.ukim.mk/?p=1) и /?", False),
         ("Избери ја улогата **ОС** во „Канали и улоги“.", False),
+        ("Exams are held in January.", False),
     ],
 )
 def test_offers_choices_only_when_the_answer_asks(answer: str, *, asks: bool) -> None:
     prompt = chat_suggestions._system_prompt(answer)
 
     assert ("Избор:" in prompt) is asks
+
+
+@pytest.mark.parametrize(
+    ("answer", "foreign"),
+    [
+        ("Exams are held in January.", True),
+        ("Do you mean the course Бази на податоци or another course?", True),
+        ("Испитите се пријавуваат во iKnow.", False),
+        ("Види https://finki.ukim.mk/mk/raspored/long/path/here", False),
+    ],
+)
+def test_suggestions_follow_the_language_of_the_answer(
+    answer: str,
+    *,
+    foreign: bool,
+) -> None:
+    prompt = chat_suggestions._system_prompt(answer)
+
+    assert ("not in Macedonian" in prompt) is foreign
+
+
+def test_kinds_of_things_are_not_choices() -> None:
+    raw = "Избор: Предмет\nИзбор: Група и програма\nИзбор: Предмети од 2018"
+
+    assert chat_suggestions.parse_suggestions(raw, "q") == (["Предмети од 2018"], [])
 
 
 def test_parse_strips_markdown_emphasis() -> None:
@@ -207,12 +233,13 @@ def test_parse_reads_replies_however_the_model_writes_them() -> None:
     raw = """Избор: 1. година
 - „Избор: 2. година“
 избор: **бази на податоци**
+Choice: databases
 Избор: МИС
 Бази на податоци
 Кој е рокот?"""
 
     assert chat_suggestions.parse_suggestions(raw, "мис") == (
-        ["1. година", "2. година", "Бази на податоци"],
+        ["1. година", "2. година", "Бази на податоци", "Databases"],
         ["Кој е рокот?"],
     )
 
