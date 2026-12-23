@@ -54,6 +54,40 @@ const splitText = (value: string): MarkdownNode[] | null => {
 
 const SKIPPED = new Set(['code', 'inlineCode', 'link', 'linkReference']);
 
+const isCitationOnly = (cell: MarkdownNode): boolean => {
+  const children = cell.children ?? [];
+
+  return (
+    children.some((child) => child.type === 'citation') &&
+    children.every(
+      (child) => child.type === 'citation' || child.value?.trim() === '',
+    )
+  );
+};
+
+// Answers sometimes cite after a row's last cell ("| 998 | [1] |"). A cell
+// past the header's is never drawn, so its citations move into the last one.
+const keepRowCitations = (table: MarkdownNode): void => {
+  const [header, ...rows] = table.children ?? [];
+  const columns = header?.children?.length ?? 0;
+
+  for (const row of rows) {
+    const cells = row.children ?? [];
+    const last = cells[columns - 1];
+    const extra = cells.slice(columns);
+
+    if (last === undefined || !extra.every(isCitationOnly)) {
+      continue;
+    }
+
+    last.children = [
+      ...(last.children ?? []),
+      ...extra.flatMap((cell) => cell.children ?? []),
+    ];
+    row.children = cells.slice(0, columns);
+  }
+};
+
 const transform = (node: MarkdownNode): void => {
   if (node.children === undefined || SKIPPED.has(node.type)) {
     return;
@@ -67,6 +101,10 @@ const transform = (node: MarkdownNode): void => {
     transform(child);
     return [child];
   });
+
+  if (node.type === 'table') {
+    keepRowCitations(node);
+  }
 };
 
 export const remarkCitations = () => transform;
