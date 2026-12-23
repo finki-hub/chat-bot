@@ -3,16 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { MyUIMessage } from '@/lib/api-types';
 
-import {
-  Message,
-  MessageContent,
-  MessageResponse,
-} from '@/components/ai-elements/message';
+import { Message, MessageContent } from '@/components/ai-elements/message';
+import { LengthNotice } from '@/components/chat/length-notice';
 import { Button } from '@/components/ui/button';
 import { ControlTooltip } from '@/components/ui/icon-controls';
 import { Textarea } from '@/components/ui/textarea';
 import { t } from '@/lib/i18n';
 import { joinText } from '@/lib/message-parts';
+import { questionTooLong } from '@/lib/question-length';
 
 // A sent question. With `onEdit` it can be changed and resent, which replaces
 // everything after it; the control shows on hover or focus.
@@ -30,7 +28,7 @@ export const UserMessage = ({
   const text = joinText(message);
   const [draft, setDraft] = useState<null | string>(null);
   const next = draft?.trim() ?? '';
-  const canSend = next !== '' && next !== text.trim();
+  const canSend = next !== '' && next !== text.trim() && !questionTooLong(next);
   const editing = draft !== null;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const anchorClassName = highlighted
@@ -86,6 +84,7 @@ export const UserMessage = ({
             ref={inputRef}
             value={draft}
           />
+          <LengthNotice question={next} />
           <div className="flex justify-end gap-2">
             <Button
               onClick={() => {
@@ -139,7 +138,8 @@ export const UserMessage = ({
           </ControlTooltip>
         )}
         <MessageContent>
-          <MessageResponse className="text-balance">{text}</MessageResponse>
+          {/* Shown as typed: as Markdown, "vector<int>" would lose "<int>". */}
+          <p className="wrap-anywhere whitespace-pre-wrap">{text}</p>
         </MessageContent>
       </div>
     </Message>

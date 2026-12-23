@@ -72,6 +72,22 @@ const setup = (overrides: Partial<ComponentProps<typeof Composer>> = {}) => {
 };
 
 describe('Composer', () => {
+  it('says when the question is too long instead of cutting it', () => {
+    const { onSubmit } = setup();
+    const textarea = screen.getByRole('textbox');
+    fireEvent.change(textarea, { target: { value: 'а'.repeat(4_001) } });
+    fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Прашањето е предолго');
+    expect(screen.getByText('(4001/4000)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Испрати' })).toBeDisabled();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(textarea, { target: { value: 'а'.repeat(4_000) } });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('submits trimmed text on Enter (no Shift)', async () => {
     const { onSubmit } = setup();
     const textarea = screen.getByRole('textbox');

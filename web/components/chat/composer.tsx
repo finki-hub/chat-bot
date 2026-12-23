@@ -13,12 +13,14 @@ import {
   ComposerActions,
   type ComposerStatus,
 } from '@/components/chat/composer-actions';
+import { LengthNotice } from '@/components/chat/length-notice';
 import { t } from '@/lib/i18n';
 import {
   groupModelsByProvider,
   isModelAvailable,
   isSponsoredModel,
 } from '@/lib/model-catalog';
+import { questionTooLong } from '@/lib/question-length';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
@@ -103,6 +105,7 @@ export const Composer = ({
   const [value, setValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;
@@ -183,20 +186,20 @@ export const Composer = ({
     };
   }, []);
 
+  const submitBlocked = [
+    submitting,
+    disabled ?? false,
+    !selectedModelAvailable,
+    !sendable,
+  ].some(Boolean);
+
   const submit = async (): Promise<void> => {
-    const trimmed = value.trim();
-    if (
-      !trimmed ||
-      isBusy ||
-      submitting ||
-      disabled ||
-      !selectedModelAvailable
-    ) {
+    if (isBusy || submitBlocked) {
       return;
     }
     setSubmitting(true);
     try {
-      const accepted = await onSubmit(trimmed);
+      const accepted = await onSubmit(value.trim());
       if (accepted) {
         setValue('');
         focusInput();
@@ -243,6 +246,7 @@ export const Composer = ({
             rows={1}
             value={value}
           />
+          <LengthNotice question={value.trim()} />
           <ComposerActions
             availableProviders={availableProviders}
             disabled={disabled}
@@ -262,14 +266,7 @@ export const Composer = ({
               (credentialsError === true && !hasSponsoredAccess)
             }
             status={status}
-            submitDisabled={
-              isBusy
-                ? false
-                : submitting ||
-                  (disabled ?? false) ||
-                  !selectedModelAvailable ||
-                  value.trim().length === 0
-            }
+            submitDisabled={!isBusy && submitBlocked}
           />
         </div>
         <Disclaimer shown={showDisclaimer} />

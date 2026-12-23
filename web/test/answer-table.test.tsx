@@ -22,3 +22,16 @@ describe('tables in answers', () => {
     }
   });
 });
+
+describe('images in answers', () => {
+  it('are never loaded', () => {
+    const { container } = render(
+      <AnswerMarkdown>
+        {'Пред ![слика](https://x.mk/a.png) <img src="https://x.mk/b.png"> по'}
+      </AnswerMarkdown>,
+    );
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(container).toHaveTextContent('Пред слика по');
+  });
+});

@@ -87,14 +87,14 @@ describe('POST /api/chat boundary regressions', () => {
   });
 
   it('caps and truncates persisted history before forwarding to the Python API', async () => {
-    // Given: persisted state exceeds the API's 10-turn / 2000-char contract.
+    // Given: persisted state exceeds the API's 10-turn / 4000-char contract.
     routeMocks.stateClient.loadConversation.mockResolvedValueOnce(
       loadedConversation(
         Array.from({ length: 12 }, (_, index) =>
           persistedMessage(
             `stored-${index}`,
             index % 2 === 0 ? 'user' : 'assistant',
-            `stored-${index}-${'x'.repeat(2_100)}`,
+            `stored-${index}-${'x'.repeat(4_100)}`,
           ),
         ),
       ),
@@ -140,9 +140,9 @@ describe('POST /api/chat boundary regressions', () => {
         const persistedIndex = index + 3;
 
         return {
-          content: `stored-${persistedIndex}-${'x'.repeat(2_100)}`.slice(
+          content: `stored-${persistedIndex}-${'x'.repeat(4_100)}`.slice(
             0,
-            2_000,
+            4_000,
           ),
           role: persistedIndex % 2 === 0 ? 'user' : 'assistant',
         };
