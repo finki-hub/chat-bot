@@ -78,9 +78,8 @@ describe('Composer', () => {
     fireEvent.change(textarea, { target: { value: 'а'.repeat(4_001) } });
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Прашањето е предолго (4001/4000)',
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Прашањето е предолго');
+    expect(screen.getByText('(4001/4000)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Испрати' })).toBeDisabled();
     expect(onSubmit).not.toHaveBeenCalled();
 

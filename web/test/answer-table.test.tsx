@@ -32,7 +32,6 @@ describe('images in answers', () => {
     );
 
     expect(container.querySelector('img')).toBeNull();
-    expect(container).toHaveTextContent('Пред');
-    expect(container).toHaveTextContent('по');
+    expect(container).toHaveTextContent('Пред слика по');
   });
 });

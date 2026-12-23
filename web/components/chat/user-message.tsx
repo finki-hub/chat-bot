@@ -28,8 +28,7 @@ export const UserMessage = ({
   const text = joinText(message);
   const [draft, setDraft] = useState<null | string>(null);
   const next = draft?.trim() ?? '';
-  const tooLong = questionTooLong(next);
-  const canSend = next !== '' && next !== text.trim() && tooLong === null;
+  const canSend = next !== '' && next !== text.trim() && !questionTooLong(next);
   const editing = draft !== null;
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const anchorClassName = highlighted
@@ -85,7 +84,7 @@ export const UserMessage = ({
             ref={inputRef}
             value={draft}
           />
-          <LengthNotice text={tooLong} />
+          <LengthNotice question={next} />
           <div className="flex justify-end gap-2">
             <Button
               onClick={() => {

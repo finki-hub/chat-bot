@@ -10,7 +10,7 @@ import { math } from "@streamdown/math";
 import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
 import type { ComponentProps, HTMLAttributes } from "react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import {
   type LinkSafetyConfig,
   type LinkSafetyModalProps,
@@ -142,23 +142,32 @@ const linkSafety: LinkSafetyConfig = {
   renderModal: (props: LinkSafetyModalProps) => <LinkSafetyModal {...props} />,
 };
 
-const disallowedElements = ["img", "picture", "source"] as const;
+// A web page or a shared chat could use an image to track the reader, so only
+// its description is shown.
+const imageText = ({ alt }: { alt?: string | undefined }) => <>{alt}</>;
 
 export const MessageResponse = memo(
-  ({ className, ...props }: MessageResponseProps) => (
+  ({ className, components, ...props }: MessageResponseProps) => {
+    // Kept between renders, so a streaming answer redraws only its new blocks.
+    const allComponents = useMemo(
+      () => ({ img: imageText, ...components }),
+      [components]
+    );
+
+    return (
     <Streamdown
       className={cn(
         "size-full [overflow-wrap:anywhere] text-pretty [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className
       )}
       plugins={streamdownPlugins}
-      // A web page or a shared chat could use an image to track the reader.
-      disallowedElements={disallowedElements}
+      components={allComponents}
       linkSafety={linkSafety}
       remarkPlugins={messageRemarkPlugins}
       {...props}
     />
-  ),
+    );
+  },
   (prevProps, nextProps) =>
     prevProps.children === nextProps.children &&
     nextProps.isAnimating === prevProps.isAnimating

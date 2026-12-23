@@ -39,16 +39,12 @@ export const fetchChatSuggestions = async ({
   providerModel,
   question,
 }: FetchSuggestionsInput): Promise<readonly string[]> => {
-  if (question.length > MAX_SUGGESTION_QUESTION_LENGTH) {
-    return [];
-  }
-
   try {
     const response = await fetch('/api/chat/suggestions', {
       body: JSON.stringify({
-        // A long answer is cut: its start carries the topic.
+        // Long texts are cut: their start carries the topic.
         answer: answer.slice(0, MAX_SUGGESTION_ANSWER_LENGTH),
-        question,
+        question: question.slice(0, MAX_SUGGESTION_QUESTION_LENGTH),
         ...(providerModel !== undefined && { providerModel }),
       }),
       headers: {

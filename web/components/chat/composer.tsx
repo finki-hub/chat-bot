@@ -105,8 +105,7 @@ export const Composer = ({
   const [value, setValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const tooLong = questionTooLong(value.trim());
-  const sendable = value.trim() !== '' && tooLong === null;
+  const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;
@@ -247,7 +246,7 @@ export const Composer = ({
             rows={1}
             value={value}
           />
-          <LengthNotice text={tooLong} />
+          <LengthNotice question={value.trim()} />
           <ComposerActions
             availableProviders={availableProviders}
             disabled={disabled}

@@ -2,7 +2,7 @@ import {
   type ChatRequestBody,
   type ConversationTurn,
   type ErrorNotice,
-  MAX_QUESTION_CHARS,
+  MAX_CHARS_PER_TURN,
   type MessageDiagnostics,
   type MyUIMessage,
   type RetrievedSource,
@@ -118,7 +118,7 @@ export const toChatRequestBody = (body: ChatClientBody): ChatRequestBody => {
   const messages: ConversationTurn[] = trimmed.map((message) => {
     const content = joinText(message);
 
-    return { content: content.slice(0, MAX_QUESTION_CHARS), role: 'user' };
+    return { content: content.slice(0, MAX_CHARS_PER_TURN), role: 'user' };
   });
 
   return {

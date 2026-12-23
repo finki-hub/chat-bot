@@ -8,7 +8,6 @@ import {
   type ConversationTurn,
   MAX_CHARS_PER_TURN,
   MAX_MESSAGES,
-  MAX_QUESTION_CHARS,
   type MyUIMessage,
 } from '@/lib/api-types';
 import { joinText } from '@/lib/message-parts';
@@ -135,7 +134,7 @@ export const lastUserMessageForState = (
     return null;
   }
 
-  const content = joinText(message).trim().slice(0, MAX_QUESTION_CHARS);
+  const content = joinText(message).trim();
 
   return content.length === 0 ? null : { content, id: message.id };
 };

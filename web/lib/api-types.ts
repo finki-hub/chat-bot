@@ -103,10 +103,8 @@ export type SponsoredQuota = {
 };
 
 export const MAX_MESSAGES = 10;
-// The chat API refuses longer turns.
-export const MAX_CHARS_PER_TURN = 8_000;
-// Enough for a pasted e-mail or announcement; the page refuses longer ones.
-export const MAX_QUESTION_CHARS = 4_000;
+// The chat API refuses longer turns. Enough for a pasted e-mail or announcement.
+export const MAX_CHARS_PER_TURN = 4_000;
 
 export type ChatErrorCode =
   | 'agent_error'
