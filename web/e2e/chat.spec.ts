@@ -533,6 +533,7 @@ test.describe('chat streaming (mocked BFF)', () => {
         streamUrl: chatServer.url,
       });
       await page.goto('/');
+      await page.getByRole('button', { name: 'Промени тема' }).click();
       await page
         .getByRole('button', { name: 'Прикажи/сокриј странична лента' })
         .click();
@@ -563,7 +564,6 @@ test.describe('chat streaming (mocked BFF)', () => {
         page.getByRole('button', { name: 'Почекај до ресетирањето' }),
       ).toHaveCount(0);
       await expect(page.getByText('Претходен одговор')).toBeVisible();
-      await page.getByRole('button', { name: 'Промени тема' }).click();
       for (const viewport of [
         { height: 812, label: 'mobile', width: 375 },
         { height: 900, label: 'tablet', width: 768 },
