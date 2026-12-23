@@ -63,6 +63,16 @@ describe('tables of yearly numbers', () => {
   it.each([
     ['too few years', YEARS.slice(0, 5)],
     ['a number that can be read two ways', [...YEARS, '| 2018/19 | 1,410 |']],
+    [
+      'years as the values',
+      [
+        ...YEARS.slice(0, 2),
+        '| 2021 | 2018 |',
+        '| 2022 | 2018 |',
+        '| 2023 | 2023 |',
+        '| 2024 | 2023 |',
+      ],
+    ],
     ['a value that is not a number', [...YEARS, '| 2018/19 | нема |']],
     [
       'rows that are not years',

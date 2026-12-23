@@ -49,7 +49,12 @@ const addBars = (table: MarkdownNode): void => {
   const cells = rows.flatMap(([, cell]) => (cell === undefined ? [] : [cell]));
   const values = cells.map(numberOf);
 
-  if (cells.length !== rows.length || values.includes(null)) {
+  if (
+    cells.length !== rows.length ||
+    values.includes(null) ||
+    // Years such as an accreditation's are not amounts.
+    cells.every((cell) => YEAR_RE.test(textOf(cell).trim()))
+  ) {
     return;
   }
 
