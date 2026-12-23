@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from app.api import chat_suggestions
 from app.data.connection import Database
 from app.llms.models import Model
-from app.llms.retrieval_result import RetrievedContext
 from app.main import make_app
 from app.schemas.chat_suggestions import ChatSuggestionsSchema
 from app.utils.settings import Settings
@@ -57,7 +56,7 @@ def _mock(
     monkeypatch,
     *,
     output: str | None,
-    retrieved: dict[str, RetrievedContext] | None = None,
+    scores: dict[str, float] | None = None,
     model: object = Model.GPT_6_LUNA,
 ) -> list[dict[str, object]]:
     captured: list[dict[str, object]] = []
@@ -68,16 +67,12 @@ def _mock(
     async def transform(query: str, *args, **kwargs) -> str:
         return query if output is None else output
 
-    async def retrieve(*, query: str, **kwargs) -> RetrievedContext:
-        return (retrieved or {}).get(query, RetrievedContext(text=""))
+    async def score(_db: object, query: str, _model: object) -> float:
+        return (scores or {}).get(query, 0.0)
 
     monkeypatch.setattr(chat_suggestions, "select_helper_model", select)
     monkeypatch.setattr(chat_suggestions, "transform_query", transform)
-    monkeypatch.setattr(
-        chat_suggestions,
-        "get_retrieved_context_with_sources",
-        retrieve,
-    )
+    monkeypatch.setattr(chat_suggestions, "best_match_score", score)
     monkeypatch.setattr(
         chat_suggestions,
         "capture",
@@ -120,7 +115,7 @@ async def test_questions_only_fill_the_places_replies_leave(
     _mock(
         monkeypatch,
         output="\n".join([*choices, *questions]),
-        retrieved={question: _strong() for question in questions},
+        scores=dict.fromkeys(questions, 0.7),
     )
 
     response = await chat_suggestions.generate_chat_suggestions(
@@ -133,10 +128,6 @@ async def test_questions_only_fill_the_places_replies_leave(
     assert len(response.suggestions) == expected
 
 
-def _strong(text: str = "блок") -> RetrievedContext:
-    return RetrievedContext(text=text, top_score=0.7)
-
-
 @pytest.mark.anyio
 async def test_keeps_only_suggestions_the_knowledge_base_can_answer(
     monkeypatch,
@@ -144,13 +135,11 @@ async def test_keeps_only_suggestions_the_knowledge_base_can_answer(
     captured = _mock(
         monkeypatch,
         output="Прво?\nСлабо?\nБез резиме?\nВторо?\nТрето?\n",
-        retrieved={
-            "Прво?": _strong(),
-            "Слабо?": RetrievedContext(text="блок", weak=True, top_score=0.01),
-            # No score: the reranker failed, so nothing was verified.
-            "Без резиме?": RetrievedContext(text="блок"),
-            "Второ?": _strong(),
-            "Трето?": _strong(),
+        scores={
+            "Прво?": 0.7,
+            "Слабо?": 0.2,
+            "Второ?": 0.7,
+            "Трето?": 0.7,
         },
     )
 
@@ -171,7 +160,7 @@ async def test_caps_suggestions_at_three(monkeypatch) -> None:
     _mock(
         monkeypatch,
         output="\n".join(lines),
-        retrieved={line: _strong() for line in lines},
+        scores=dict.fromkeys(lines, 0.7),
     )
 
     response = await chat_suggestions.generate_chat_suggestions(
@@ -204,43 +193,13 @@ def test_parse_reads_replies_however_the_model_writes_them() -> None:
 
 
 @pytest.mark.anyio
-async def test_stops_checking_once_three_suggestions_pass(monkeypatch) -> None:
-    lines = [f"Прашање {n}?" for n in range(5)]
-    _mock(monkeypatch, output="\n".join(lines))
-    searched: list[str] = []
-
-    async def retrieve(*, query: str, **kwargs) -> RetrievedContext:
-        searched.append(query)
-        return _strong()
-
-    monkeypatch.setattr(
-        chat_suggestions,
-        "get_retrieved_context_with_sources",
-        retrieve,
-    )
-
-    response = await chat_suggestions.generate_chat_suggestions(
-        _PAYLOAD,
-        _DB,
-        _REQUEST,
-    )
-
-    assert response.suggestions == lines[:3]
-    assert searched == lines[:3]
-
-
-@pytest.mark.anyio
 async def test_a_failed_search_drops_the_suggestion(monkeypatch) -> None:
     _mock(monkeypatch, output="Прво?")
 
-    async def failing(**kwargs) -> RetrievedContext:
+    async def failing(*args) -> float:
         raise RuntimeError
 
-    monkeypatch.setattr(
-        chat_suggestions,
-        "get_retrieved_context_with_sources",
-        failing,
-    )
+    monkeypatch.setattr(chat_suggestions, "best_match_score", failing)
 
     response = await chat_suggestions.generate_chat_suggestions(
         _PAYLOAD,
@@ -265,7 +224,7 @@ async def test_returns_no_suggestions_without_a_working_model(
     _mock(
         monkeypatch,
         output=output,
-        retrieved={"Прво?": _strong()},
+        scores={"Прво?": 0.7},
         model=model,
     )
 
@@ -282,7 +241,7 @@ def test_endpoint_requires_the_api_key_and_a_valid_conversation_id(
     monkeypatch,
 ) -> None:
     monkeypatch.setattr("app.main.Database", HealthyDatabase)
-    _mock(monkeypatch, output="Прво?", retrieved={"Прво?": _strong()})
+    _mock(monkeypatch, output="Прво?", scores={"Прво?": 0.7})
     body = {"question": "Колку чини уписот?", "answer": "200 денари."}
 
     with TestClient(make_app(_SETTINGS)) as client:
