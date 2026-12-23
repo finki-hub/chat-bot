@@ -10,7 +10,7 @@ from app.api.chat_title import select_helper_model
 from app.constants.defaults import DEFAULT_EMBEDDINGS_MODEL
 from app.data.connection import Database
 from app.data.db import get_db
-from app.llms.context import get_retrieved_context_with_sources
+from app.llms.context import best_match_score
 from app.llms.models import Model
 from app.llms.query_transform import QUERY_TRANSFORM_MAX_TOKENS, transform_query
 from app.llms.retrieval_result import strip_citation_markers
@@ -32,6 +32,11 @@ api_key_dep = Depends(verify_api_key)
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 _CANDIDATES = 5
+# Well above the reranker floor: a loosely related source rarely answers the question.
+_MIN_MATCH_SCORE = 0.3
+# Leaves database connections for answers; a slow check drops only its suggestion.
+_CONCURRENT_CHECKS = 3
+_CHECK_TIMEOUT_SECONDS = 4
 _REPLY_PREFIX = "Избор:"
 _LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 _SYSTEM_PROMPT = f"""Предложи што студентот најверојатно би напишал веднаш по овој одговор.
@@ -49,6 +54,7 @@ _SYSTEM_PROMPT = f"""Предложи што студентот најверој
 - Секое прашање е за ФИНКИ или студирањето на ФИНКИ и продолжува од темата на разговорот: следен чекор, поврзан услов, рок, цена или исклучок.
 - Не повторувај го прашањето и не прашувај нешто на што одговорот веќе одговара.
 - Поимите и кратенките користи ги со значењето што им го дава одговорот; кратенката напиши ја цела само ако без тоа прашањето може да се сфати поинаку.
+- Четботот знае правила, постапки, цени, рокови, распоред, професори и основни податоци за предметите (семестар, кредити, предуслови). Не прашувај за оценување, лабораториски вежби, снимки од одреден предмет, што е најлесно, најкорисно или најчесто, ни колку трае обработка.
 - Не прашувај за лични податоци, статус или записи на корисникот.
 - Пиши го секое прашање од гледна точка на студентот, кратко (најмногу 12 зборови), на јазикот на прашањето; за македонски користи кирилица.
 - Врати до 5 прашања, секое во посебен ред, без нумерација, наводници или објаснување, и без „{_REPLY_PREFIX}“.
@@ -106,15 +112,16 @@ def parse_suggestions(raw: str, question: str) -> tuple[list[str], list[str]]:
     )
 
 
-async def _answerable(db: Database, suggestion: str) -> bool:
-    """Whether a search finds a source above the reranker floor, so a suggestion
-    never leads the student to a question the bot cannot answer."""
+async def _answerable(
+    db: Database,
+    suggestion: str,
+    slots: asyncio.Semaphore,
+) -> bool:
+    """Whether a source clearly matches, so a suggestion never leads the student to a
+    question the bot cannot answer."""
     try:
-        retrieved = await get_retrieved_context_with_sources(
-            db=db,
-            query=suggestion,
-            embedding_model=DEFAULT_EMBEDDINGS_MODEL,
-        )
+        async with slots, asyncio.timeout(_CHECK_TIMEOUT_SECONDS):
+            score = await best_match_score(db, suggestion, DEFAULT_EMBEDDINGS_MODEL)
     # ruff: ignore[BLE001] -- an unverifiable suggestion is dropped, never an error
     except Exception as exc:
         logger.warning(
@@ -122,10 +129,7 @@ async def _answerable(db: Database, suggestion: str) -> bool:
             type(exc).__name__,
         )
         return False
-    # top_score is None when the reranker failed: nothing was verified.
-    return (
-        bool(retrieved.text) and not retrieved.weak and retrieved.top_score is not None
-    )
+    return score >= _MIN_MATCH_SCORE
 
 
 async def _first_answerable(
@@ -133,16 +137,12 @@ async def _first_answerable(
     candidates: list[str],
     limit: int,
 ) -> list[str]:
-    """The first answerable candidates, in order, checking only as many at once as
-    are still needed, so the usual cost is `limit` searches."""
-    kept: list[str] = []
-    remaining = candidates
-    while remaining and len(kept) < limit:
-        needed = limit - len(kept)
-        batch, remaining = remaining[:needed], remaining[needed:]
-        checks = await asyncio.gather(*(_answerable(db, c) for c in batch))
-        kept.extend(c for c, ok in zip(batch, checks, strict=True) if ok)
-    return kept
+    """The first answerable candidates, in order."""
+    if limit <= 0:
+        return []
+    slots = asyncio.Semaphore(_CONCURRENT_CHECKS)
+    checks = await asyncio.gather(*(_answerable(db, c, slots) for c in candidates))
+    return [c for c, ok in zip(candidates, checks, strict=True) if ok][:limit]
 
 
 async def generate_chat_suggestions(

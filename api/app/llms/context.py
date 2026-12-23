@@ -381,6 +381,37 @@ def _valid_rerank_results(
     return valid, invalid_count
 
 
+async def best_match_score(
+    db: Database,
+    query: str,
+    embedding_model: Model,
+    *,
+    per_source_k: int = 6,
+) -> float:
+    """How well the best source matches the query, from only its nearest candidates:
+    a fraction of a full search's reranking when just the score is needed."""
+    embedding = await _embed_variant(query, embedding_model, is_document=False)
+    questions, chunks = await _search_both(
+        db,
+        embedding,
+        embedding_model,
+        per_source_k,
+    )
+    documents = [
+        candidate.rerank_text
+        for candidate in (
+            *map(_question_candidate, questions),
+            *map(_chunk_candidate, chunks),
+        )
+    ]
+    if not documents:
+        return 0.0
+    response = await _post_rerank({"query": query, "documents": documents})
+    ranked, _ = _valid_rerank_results(response.json(), len(documents))
+    # Raises when nothing was ranked: a broken reranker is not a missing source.
+    return max(score for _, score in ranked)
+
+
 async def get_retrieved_context_with_sources(
     db: Database,
     query: str,
