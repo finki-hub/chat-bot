@@ -2,7 +2,18 @@ import type { ChatTransport, UIMessageChunk } from 'ai';
 
 import type { MyUIMessage } from '@/lib/api-types';
 
+import { ResumableReader } from '@/lib/resume-dropped-stream';
+
 const RESPONSE_ID_PATTERN = /^[\w-]{1,64}$/u;
+
+type OpenStream = () => Promise<null | ReadableStream<UIMessageChunk>>;
+
+type TrackOptions = {
+  readonly open: OpenStream;
+  // Opens the same answer again after the connection drops.
+  readonly reconnect: OpenStream;
+  readonly signal: AbortSignal | undefined;
+};
 
 class RequestEpoch {
   responseId: string | undefined;
@@ -10,6 +21,10 @@ class RequestEpoch {
 
 // Local to one conversation runtime. History and SDK message IDs never seed it.
 export class ActiveChatRequest {
+  get isActive(): boolean {
+    return this.current !== undefined;
+  }
+
   private current: RequestEpoch | undefined;
 
   constructor(readonly conversationId: null | string) {}
@@ -46,12 +61,14 @@ export class ActiveChatRequest {
 
   transport(base: ChatTransport<MyUIMessage>): ChatTransport<MyUIMessage> {
     return {
-      reconnectToStream: (options) =>
-        this.track(
-          this.begin(),
-          () => base.reconnectToStream(options),
-          options.abortSignal,
-        ),
+      reconnectToStream: (options) => {
+        const open: OpenStream = () => base.reconnectToStream(options);
+        return this.track(this.begin(), {
+          open,
+          reconnect: open,
+          signal: options.abortSignal,
+        });
+      },
       sendMessages: async (options) => {
         const request =
           options.metadata instanceof RequestEpoch
@@ -66,11 +83,12 @@ export class ActiveChatRequest {
             'AbortError',
           );
         }
-        const stream = await this.track(
-          request,
-          () => base.sendMessages(options),
-          options.abortSignal,
-        );
+        const { abortSignal, chatId } = options;
+        const stream = await this.track(request, {
+          open: () => base.sendMessages(options),
+          reconnect: () => base.reconnectToStream({ abortSignal, chatId }),
+          signal: abortSignal,
+        });
         if (stream === null) {
           throw new Error('Missing chat response stream');
         }
@@ -109,8 +127,7 @@ export class ActiveChatRequest {
 
   private async track(
     request: RequestEpoch,
-    open: () => Promise<null | ReadableStream<UIMessageChunk>>,
-    signal?: AbortSignal,
+    { open, reconnect, signal }: TrackOptions,
   ): Promise<null | ReadableStream<UIMessageChunk>> {
     const finish = (): void => {
       this.finish(request);
@@ -126,7 +143,13 @@ export class ActiveChatRequest {
         finish();
         return null;
       }
-      const reader = stream.getReader();
+      const reader = new ResumableReader({
+        isStopped: () => signal?.aborted === true || this.current !== request,
+        reconnect,
+        responseId: () => request.responseId,
+        signal,
+        stream,
+      });
       return new ReadableStream<UIMessageChunk>({
         cancel: async () => {
           finish();

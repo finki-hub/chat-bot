@@ -15,7 +15,11 @@ import {
 import { t } from '@/lib/i18n';
 import { hasText } from '@/lib/message-parts';
 import { isSponsoredModel } from '@/lib/model-catalog';
-import { buildChatTransport } from '@/lib/transport';
+import { AnswerNoLongerStreamingError } from '@/lib/resume-dropped-stream';
+import {
+  buildChatTransport,
+  loadChatConversationHistory,
+} from '@/lib/transport';
 import { useConversationHydration } from '@/lib/use-conversation-hydration';
 import { useModels } from '@/lib/use-models';
 import { useStreamTiming } from '@/lib/use-stream-timing';
@@ -79,6 +83,21 @@ const useInFlightStatus = <S extends string>(
   return { effectiveStatus, run };
 };
 
+// The saved conversation, once it ends with this answer.
+const loadSavedAnswer = async (
+  id: string,
+  responseId: string,
+): Promise<MyUIMessage[] | null> => {
+  try {
+    const history = await loadChatConversationHistory(id);
+    return history?.messages.at(-1)?.metadata?.responseId === responseId
+      ? [...history.messages]
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 export const useConversationChatRuntime = ({
   activeId,
   model,
@@ -139,101 +158,137 @@ export const useConversationChatRuntime = ({
     [activeRequest],
   );
 
-  const { messages, regenerate, sendMessage, setMessages, status, stop } =
-    useChat<MyUIMessage>({
-      id: activeId ?? undefined,
-      onData: (part) => {
-        switch (part.type) {
-          case 'data-error':
-            if (isErrorNotice(part.data)) {
-              setActiveError(part.data);
-              activeErrorRef.current = part.data;
-            }
-            break;
+  const showNetworkError = () => {
+    setActiveError(
+      (prev) => prev ?? { code: 'network', message: t('error.description') },
+    );
+  };
 
-          case 'data-reset':
-            setActiveStatus(undefined);
-            break;
+  const {
+    clearError,
+    messages,
+    regenerate,
+    sendMessage,
+    setMessages,
+    status,
+    stop,
+  } = useChat<MyUIMessage>({
+    id: activeId ?? undefined,
+    onData: (part) => {
+      switch (part.type) {
+        case 'data-error':
+          if (isErrorNotice(part.data)) {
+            setActiveError(part.data);
+            activeErrorRef.current = part.data;
+          }
+          break;
 
-          case 'data-status':
-            if (isStatusPart(part.data)) {
-              setActiveStatus(part.data);
-            }
-            break;
+        case 'data-reset':
+          setActiveStatus(undefined);
+          break;
 
-          default:
-            break;
+        case 'data-status':
+          if (isStatusPart(part.data)) {
+            setActiveStatus(part.data);
+          }
+          break;
+
+        default:
+          break;
+      }
+    },
+    onError: (error) => {
+      refreshSponsoredModels();
+      regeneratingMessageIdRef.current = null;
+      setRegeneratingMessageId(null);
+      // The answer finished while the connection was down, so it is loaded.
+      const loadFinishedAnswer = async (
+        id: string,
+        responseId: string,
+      ): Promise<void> => {
+        const saved = await loadSavedAnswer(id, responseId);
+        // The user may have moved on in the meantime.
+        if (convoIdRef.current !== id || activeRequest.isActive) {
+          return;
         }
-      },
-      onError: () => {
+        if (saved === null) {
+          showNetworkError();
+          return;
+        }
+        setMessages(saved);
+        clearError();
+        fireAndForget(refreshConversations());
+      };
+      if (
+        activeId !== null &&
+        error instanceof AnswerNoLongerStreamingError &&
+        error.responseId !== undefined
+      ) {
+        fireAndForget(loadFinishedAnswer(activeId, error.responseId));
+        return;
+      }
+      showNetworkError();
+    },
+    onFinish: ({ isAbort, isError, message }) => {
+      if (!isAbort) {
         refreshSponsoredModels();
+      }
+      const finishedConversationId = activeId;
+      setActiveStatus(undefined);
+      const replacementId =
+        regeneratingMessageIdRef.current ??
+        message.metadata?.replacementMessageId ??
+        null;
+      const error = activeErrorRef.current;
+      activeErrorRef.current = undefined;
+      const original = regeneratedOriginalRef.current;
+      regeneratedOriginalRef.current = null;
+      if (
+        isAbort &&
+        original?.conversationId === convoIdRef.current &&
+        !hasText(message)
+      ) {
+        setMessages(restoreRegeneratedOriginal(original.message));
+      }
+      if (isAbort || isError) {
         regeneratingMessageIdRef.current = null;
         setRegeneratingMessageId(null);
-        setActiveError(
-          (prev) =>
-            prev ?? { code: 'network', message: t('error.description') },
-        );
-      },
-      onFinish: ({ isAbort, isError, message }) => {
-        if (!isAbort) {
-          refreshSponsoredModels();
-        }
-        const finishedConversationId = activeId;
-        setActiveStatus(undefined);
-        const replacementId =
-          regeneratingMessageIdRef.current ??
-          message.metadata?.replacementMessageId ??
-          null;
-        const error = activeErrorRef.current;
-        activeErrorRef.current = undefined;
-        const original = regeneratedOriginalRef.current;
-        regeneratedOriginalRef.current = null;
-        if (
-          isAbort &&
-          original?.conversationId === convoIdRef.current &&
-          !hasText(message)
-        ) {
-          setMessages(restoreRegeneratedOriginal(original.message));
-        }
-        if (isAbort || isError) {
-          regeneratingMessageIdRef.current = null;
-          setRegeneratingMessageId(null);
-          return;
-        }
-        if (finishedConversationId === null) {
-          return;
-        }
-        regeneratingMessageIdRef.current = null;
-        setRegeneratingMessageId(null);
-        const finalizedBase = finalizeMessage(
-          message,
-          startedAtRef.current,
-          firstTokenAtRef.current,
-        );
-        const withError =
-          error === undefined
-            ? finalizedBase
-            : {
-                ...finalizedBase,
-                metadata: { ...finalizedBase.metadata, error },
-              };
-        const finalized =
-          replacementId === null
-            ? withError
-            : { ...withError, id: replacementId };
-        setMessages((prev) => {
-          const next = replaceFinishedMessage({
-            pruneAfterReplacement: replacementId !== null,
-            replacement: finalized,
-            streamMessageId: message.id,
-          })(prev);
-          fireAndForget(refreshConversations());
-          return next;
-        });
-      },
-      resume: activeId !== null,
-      transport,
-    });
+        return;
+      }
+      if (finishedConversationId === null) {
+        return;
+      }
+      regeneratingMessageIdRef.current = null;
+      setRegeneratingMessageId(null);
+      const finalizedBase = finalizeMessage(
+        message,
+        startedAtRef.current,
+        firstTokenAtRef.current,
+      );
+      const withError =
+        error === undefined
+          ? finalizedBase
+          : {
+              ...finalizedBase,
+              metadata: { ...finalizedBase.metadata, error },
+            };
+      const finalized =
+        replacementId === null
+          ? withError
+          : { ...withError, id: replacementId };
+      setMessages((prev) => {
+        const next = replaceFinishedMessage({
+          pruneAfterReplacement: replacementId !== null,
+          replacement: finalized,
+          streamMessageId: message.id,
+        })(prev);
+        fireAndForget(refreshConversations());
+        return next;
+      });
+    },
+    resume: activeId !== null,
+    transport,
+  });
   useEffect(() => {
     if (status === 'submitted' || status === 'streaming') {
       sponsoredRefreshHandledRef.current = false;
