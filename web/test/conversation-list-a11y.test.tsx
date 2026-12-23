@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ConversationRow } from '@/lib/conversation-types';
 
 import { ConversationList } from '@/components/shell/conversation-list';
+import { shortDateTime } from '@/lib/server-time';
+
+const LAST_ACTIVITY = '2025-03-14T10:05:00';
 
 const conversations: ConversationRow[] = [
   {
@@ -16,12 +19,31 @@ const conversations: ConversationRow[] = [
     id: 'c2',
     model: 'gpt-5.4-mini',
     title: 'Втор разговор',
+    updatedAt: LAST_ACTIVITY,
   },
 ];
 
 const noop = vi.fn<() => void>;
 
 describe('ConversationList accessibility', () => {
+  it('tells the full title and last activity on hover', () => {
+    render(
+      <ConversationList
+        activeId={null}
+        conversations={conversations}
+        onDelete={noop()}
+        onRename={noop()}
+        onSelect={noop()}
+      />,
+    );
+
+    // Not saved yet, so there is no time to tell.
+    expect(screen.getByTitle('Прв разговор')).toBeInTheDocument();
+    expect(screen.getByTestId('conversation-c2').title).toBe(
+      `Втор разговор\n${String(shortDateTime(LAST_ACTIVITY))}`,
+    );
+  });
+
   it('uses the whole row as the conversation selection target', () => {
     render(
       <ConversationList

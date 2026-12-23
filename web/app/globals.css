@@ -163,6 +163,22 @@
 }
 
 
+/* Copy, download and full screen above a table: 22px icons, too small to tap. */
+@media (pointer: coarse) {
+  [data-streamdown='table-wrapper']
+    > div:first-child:not(:last-child)
+    button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  [data-streamdown='table-wrapper']
+    > div:first-child:not(:last-child)
+    button > svg {
+    margin-inline: auto;
+  }
+}
+
 /* Brand text selection */
 ::selection {
   background-color: hsl(var(--primary) / 0.24);

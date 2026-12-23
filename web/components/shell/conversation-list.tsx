@@ -22,6 +22,15 @@ import {
   groupConversationsByDate,
 } from '@/lib/conversation-groups';
 import { t } from '@/lib/i18n';
+import { shortDateTime } from '@/lib/server-time';
+
+// The full title, which the row cuts off, and the last activity, which tells
+// apart chats that asked the same thing.
+const rowTooltip = ({ title, updatedAt }: ConversationRow): string => {
+  const time = updatedAt === undefined ? null : shortDateTime(updatedAt);
+
+  return time === null ? title : `${title}\n${time}`;
+};
 
 // Saved chats sit in a tinted card with a bookmark, apart from the date groups.
 const ConversationGroupSection = ({
@@ -128,6 +137,8 @@ export const ConversationList = ({
       }`}
       data-testid={`conversation-${c.id}`}
       key={c.id}
+      // On the row: on the button, screen readers would read the title twice.
+      title={rowTooltip(c)}
     >
       {/* With a mouse the menu overlays the title and only takes room from it
           while shown, so idle titles use the full row. */}
