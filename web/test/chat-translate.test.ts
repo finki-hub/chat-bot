@@ -72,12 +72,12 @@ describe('toChatRequestBody', () => {
     ]);
   });
 
-  it('truncates each turn to 2000 chars', () => {
+  it('truncates the question to 4000 chars', () => {
     const out = toChatRequestBody({
-      messages: [msg('user', 'я'.repeat(3_000))],
+      messages: [msg('user', 'я'.repeat(5_000))],
     });
 
-    expect(out.messages[0]?.content).toHaveLength(2_000);
+    expect(out.messages[0]?.content).toHaveLength(4_000);
   });
 
   it('omits undefined sampling params', () => {

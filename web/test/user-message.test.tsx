@@ -16,6 +16,21 @@ const question: MyUIMessage = {
   role: 'user',
 };
 
+describe('UserMessage text', () => {
+  it('shows the question exactly as typed', () => {
+    const typed =
+      'Што е vector<int> a;\n2) a*b*c <img src="https://x.mk/a.png">';
+    const { container } = render(
+      <UserMessage
+        message={{ ...question, parts: [{ text: typed, type: 'text' }] }}
+      />,
+    );
+
+    expect(container.querySelector('p')?.textContent).toBe(typed);
+    expect(container.querySelector('img')).toBeNull();
+  });
+});
+
 describe('UserMessage editing', () => {
   it('resends the edited text for the same message', () => {
     const onEdit = vi.fn<(id: string, text: string) => void>();

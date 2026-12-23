@@ -13,12 +13,14 @@ import {
   ComposerActions,
   type ComposerStatus,
 } from '@/components/chat/composer-actions';
+import { LengthNotice } from '@/components/chat/length-notice';
 import { t } from '@/lib/i18n';
 import {
   groupModelsByProvider,
   isModelAvailable,
   isSponsoredModel,
 } from '@/lib/model-catalog';
+import { questionTooLong } from '@/lib/question-length';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
@@ -103,6 +105,8 @@ export const Composer = ({
   const [value, setValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const tooLong = questionTooLong(value.trim());
+  const sendable = value.trim() !== '' && tooLong === null;
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;
@@ -186,7 +190,7 @@ export const Composer = ({
   const submit = async (): Promise<void> => {
     const trimmed = value.trim();
     if (
-      !trimmed ||
+      !sendable ||
       isBusy ||
       submitting ||
       disabled ||
@@ -243,6 +247,7 @@ export const Composer = ({
             rows={1}
             value={value}
           />
+          <LengthNotice text={tooLong} />
           <ComposerActions
             availableProviders={availableProviders}
             disabled={disabled}
@@ -268,7 +273,7 @@ export const Composer = ({
                 : submitting ||
                   (disabled ?? false) ||
                   !selectedModelAvailable ||
-                  value.trim().length === 0
+                  !sendable
             }
           />
         </div>

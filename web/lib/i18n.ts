@@ -149,6 +149,7 @@ export const messages = {
   'composer.reasoning': 'Размислување',
   'composer.send': 'Испрати',
   'composer.stop': 'Запри',
+  'composer.tooLong': 'Прашањето е предолго',
   'composer.webSearch': 'Веб',
   'composer.webSearchHint': 'Пребарување на страниците на ФИНКИ и УКИМ',
   'conversation.actions': 'Дејства за разговорот',

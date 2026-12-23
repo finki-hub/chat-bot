@@ -142,6 +142,8 @@ const linkSafety: LinkSafetyConfig = {
   renderModal: (props: LinkSafetyModalProps) => <LinkSafetyModal {...props} />,
 };
 
+const disallowedElements = ["img", "picture", "source"] as const;
+
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
     <Streamdown
@@ -150,6 +152,8 @@ export const MessageResponse = memo(
         className
       )}
       plugins={streamdownPlugins}
+      // A web page or a shared chat could use an image to track the reader.
+      disallowedElements={disallowedElements}
       linkSafety={linkSafety}
       remarkPlugins={messageRemarkPlugins}
       {...props}

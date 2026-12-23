@@ -129,8 +129,8 @@ def test_chat_schema_rejects_more_than_10_messages():
         ChatSchema.model_validate({"messages": messages})
 
 
-def test_chat_schema_rejects_turns_over_2000_chars():
-    with pytest.raises(ValueError, match="String should have at most 2000 characters"):
+def test_chat_schema_rejects_turns_over_8000_chars():
+    with pytest.raises(ValueError, match="String should have at most 8000 characters"):
         ChatSchema.model_validate(
-            {"messages": [{"role": "user", "content": "x" * 2001}]},
+            {"messages": [{"role": "user", "content": "x" * 8001}]},
         )

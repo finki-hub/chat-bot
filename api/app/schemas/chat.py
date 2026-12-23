@@ -40,7 +40,7 @@ class ConversationTurn(BaseModel):
         description="Who produced this turn: 'user' or 'assistant' (the bot).",
     )
     content: str = Field(
-        max_length=2000,
+        max_length=8000,
         examples=["Where is FINKI located?"],
         description="The text content of this conversation turn.",
     )
