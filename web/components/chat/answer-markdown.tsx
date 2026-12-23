@@ -6,18 +6,29 @@ import {
   type MessageResponseProps,
 } from '@/components/ai-elements/message';
 import { CitationRef } from '@/components/chat/citations';
+import { YearBar } from '@/components/chat/year-bar';
 import { CITATION_TAG, remarkCitations } from '@/lib/citations';
 import { t } from '@/lib/i18n';
+import { remarkYearBars, YEAR_BAR_TAG } from '@/lib/year-bars';
 
 const remarkPlugins = [
   ...messageRemarkPlugins,
   remarkCitations,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
-// hast property name, which React receives as `data-ref`.
-const allowedTags = { [CITATION_TAG]: ['dataRef'] };
-// `cite-ref` is a custom tag, outside the intrinsic-element keys Components lists.
+// Bars wait for the whole answer: a half-written number would draw a wrong one.
+const finishedRemarkPlugins = [
+  ...remarkPlugins,
+  remarkYearBars,
+] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
+// hast property names, which React receives as `data-ref` and `data-share`.
+const allowedTags = {
+  [CITATION_TAG]: ['dataRef'],
+  [YEAR_BAR_TAG]: ['dataShare'],
+};
+// These are custom tags, outside the intrinsic-element keys Components lists.
 const components = {
   [CITATION_TAG]: CitationRef,
+  [YEAR_BAR_TAG]: YearBar,
 } as NonNullable<MessageResponseProps['components']>;
 
 // Excel splits a CSV on the separator of its own language, a semicolon for
@@ -55,7 +66,9 @@ export const AnswerMarkdown = ({
     className={`text-[15px] [&_li]:py-0.5 ${props.className ?? ''}`}
     components={components}
     controls={controls}
-    remarkPlugins={remarkPlugins}
+    remarkPlugins={
+      props.isAnimating === true ? remarkPlugins : finishedRemarkPlugins
+    }
     translations={translations}
   >
     {children}
