@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 from typing import cast
 
@@ -190,6 +191,27 @@ def test_parse_reads_replies_however_the_model_writes_them() -> None:
         ["1. година", "2. година", "Бази на податоци"],
         ["Кој е рокот?"],
     )
+
+
+@pytest.mark.anyio
+async def test_a_slow_check_drops_only_its_suggestion(monkeypatch) -> None:
+    _mock(monkeypatch, output="Прво?\nБавно?\nВторо?")
+    monkeypatch.setattr(chat_suggestions, "_CHECK_TIMEOUT_SECONDS", 0.05)
+
+    async def score(_db: object, query: str, _model: object) -> float:
+        if query == "Бавно?":
+            await asyncio.sleep(5)
+        return 0.7
+
+    monkeypatch.setattr(chat_suggestions, "best_match_score", score)
+
+    response = await chat_suggestions.generate_chat_suggestions(
+        _PAYLOAD,
+        _DB,
+        _REQUEST,
+    )
+
+    assert response.suggestions == ["Прво?", "Второ?"]
 
 
 @pytest.mark.anyio

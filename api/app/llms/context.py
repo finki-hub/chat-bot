@@ -408,7 +408,8 @@ async def best_match_score(
         return 0.0
     response = await _post_rerank({"query": query, "documents": documents})
     ranked, _ = _valid_rerank_results(response.json(), len(documents))
-    return max((score for _, score in ranked), default=0.0)
+    # Raises when nothing was ranked: a broken reranker is not a missing source.
+    return max(score for _, score in ranked)
 
 
 async def get_retrieved_context_with_sources(

@@ -34,6 +34,9 @@ router = APIRouter(prefix="/chat", tags=["Chat"])
 _CANDIDATES = 5
 # Well above the reranker floor: a loosely related source rarely answers the question.
 _MIN_MATCH_SCORE = 0.3
+# Leaves database connections for answers; a slow check drops only its suggestion.
+_CONCURRENT_CHECKS = 3
+_CHECK_TIMEOUT_SECONDS = 4
 _REPLY_PREFIX = "Избор:"
 _LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 _SYSTEM_PROMPT = f"""Предложи што студентот најверојатно би напишал веднаш по овој одговор.
@@ -109,11 +112,16 @@ def parse_suggestions(raw: str, question: str) -> tuple[list[str], list[str]]:
     )
 
 
-async def _answerable(db: Database, suggestion: str) -> bool:
+async def _answerable(
+    db: Database,
+    suggestion: str,
+    slots: asyncio.Semaphore,
+) -> bool:
     """Whether a source clearly matches, so a suggestion never leads the student to a
     question the bot cannot answer."""
     try:
-        score = await best_match_score(db, suggestion, DEFAULT_EMBEDDINGS_MODEL)
+        async with slots, asyncio.timeout(_CHECK_TIMEOUT_SECONDS):
+            score = await best_match_score(db, suggestion, DEFAULT_EMBEDDINGS_MODEL)
     # ruff: ignore[BLE001] -- an unverifiable suggestion is dropped, never an error
     except Exception as exc:
         logger.warning(
@@ -132,7 +140,8 @@ async def _first_answerable(
     """The first answerable candidates, in order."""
     if limit <= 0:
         return []
-    checks = await asyncio.gather(*(_answerable(db, c) for c in candidates))
+    slots = asyncio.Semaphore(_CONCURRENT_CHECKS)
+    checks = await asyncio.gather(*(_answerable(db, c, slots) for c in candidates))
     return [c for c, ok in zip(candidates, checks, strict=True) if ok][:limit]
 
 

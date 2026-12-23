@@ -49,3 +49,11 @@ async def test_scores_zero_without_a_match(monkeypatch) -> None:
 
     assert await context.best_match_score(_DB, "упис", Model.BGE_M3) == 0.0
     assert payloads == []
+
+
+@pytest.mark.anyio
+async def test_a_broken_reranker_is_not_a_missing_source(monkeypatch) -> None:
+    _mock(monkeypatch, found=2, scores=[])
+
+    with pytest.raises(ValueError, match="empty"):
+        await context.best_match_score(_DB, "упис", Model.BGE_M3)
