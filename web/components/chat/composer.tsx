@@ -187,20 +187,20 @@ export const Composer = ({
     };
   }, []);
 
+  const submitBlocked = [
+    submitting,
+    disabled ?? false,
+    !selectedModelAvailable,
+    !sendable,
+  ].some(Boolean);
+
   const submit = async (): Promise<void> => {
-    const trimmed = value.trim();
-    if (
-      !sendable ||
-      isBusy ||
-      submitting ||
-      disabled ||
-      !selectedModelAvailable
-    ) {
+    if (isBusy || submitBlocked) {
       return;
     }
     setSubmitting(true);
     try {
-      const accepted = await onSubmit(trimmed);
+      const accepted = await onSubmit(value.trim());
       if (accepted) {
         setValue('');
         focusInput();
@@ -267,14 +267,7 @@ export const Composer = ({
               (credentialsError === true && !hasSponsoredAccess)
             }
             status={status}
-            submitDisabled={
-              isBusy
-                ? false
-                : submitting ||
-                  (disabled ?? false) ||
-                  !selectedModelAvailable ||
-                  !sendable
-            }
+            submitDisabled={!isBusy && submitBlocked}
           />
         </div>
         <Disclaimer shown={showDisclaimer} />
