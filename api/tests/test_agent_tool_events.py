@@ -373,6 +373,7 @@ _LIVE_TOOLS = [
     "list_consultations",
     "query_data",
     "list_partners",
+    "list_internships",
     "get_leadership",
     "get_course",
     "find_theses",
