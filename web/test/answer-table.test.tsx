@@ -46,6 +46,14 @@ describe('tables of yearly numbers', () => {
     expect(screen.getByRole('cell', { name: '705' })).toBeInTheDocument();
   });
 
+  it('keep a source cited after the last cell', async () => {
+    const rows = [...YEARS, '| 2018/19 | 998 | [1] |'];
+    render(<AnswerMarkdown>{rows.join('\n')}</AnswerMarkdown>);
+
+    await expect(screen.findAllByTestId('year-bar')).resolves.toHaveLength(5);
+    expect(screen.getByRole('cell', { name: '998[1]' })).toBeInTheDocument();
+  });
+
   it('wait until the answer is finished', async () => {
     const text = YEARS.join('\n');
     const { rerender } = render(
