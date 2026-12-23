@@ -65,14 +65,16 @@ _REPLY_PROMPT = f"""
 - Само ако одговорот е прашање што чека избор, не предлагај прашања."""
 # A question mark that ends a phrase, not one inside a link, or a request to say more.
 _ASKS = re.compile(
-    r"[^\s/]\?(?=[\s*_“\"]|$)|\bкажи\b|\b(?:на|ис)?(?:пиши|прати) ми\b|\bпрецизирај"
-    r"|\btell me\b|\blet me know\b",
+    r"[^\s/]\?(?=[\s*_)“”»\"']|$)"
+    r"|\bкаж(?:и|ете|еш)\b|\b(?:на|ис)?(?:пиш|прат)(?:и|ете) ми\b|\bпрецизирај(?:те)?\b"
+    r"|\btell me\b|\blet me know\b|\bspecify\b",
     re.IGNORECASE,
 )
 
 
 def _system_prompt(answer: str) -> str:
-    return _SYSTEM_PROMPT + _REPLY_PROMPT if _ASKS.search(answer) else _SYSTEM_PROMPT
+    asks = _ASKS.search(strip_citation_markers(answer))
+    return _SYSTEM_PROMPT + _REPLY_PROMPT if asks else _SYSTEM_PROMPT
 
 
 def _build_prompt(payload: ChatSuggestionsSchema) -> str:
