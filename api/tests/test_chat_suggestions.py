@@ -86,6 +86,53 @@ def _mock(
     return captured
 
 
+@pytest.mark.anyio
+async def test_offers_the_choices_the_answer_asked_for_without_a_search(
+    monkeypatch,
+) -> None:
+    captured = _mock(
+        monkeypatch,
+        output="Избор: Мобилни информациски системи\n- Избор: „Моделирање и симулација“",
+    )
+
+    response = await chat_suggestions.generate_chat_suggestions(
+        _PAYLOAD,
+        _DB,
+        _REQUEST,
+    )
+
+    assert response.suggestions == [
+        "Мобилни информациски системи",
+        "Моделирање и симулација",
+    ]
+    assert captured[0]["reply_count"] == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("replies", "expected"), [(1, 3), (4, 4), (6, 4)])
+async def test_questions_only_fill_the_places_replies_leave(
+    monkeypatch,
+    replies: int,
+    expected: int,
+) -> None:
+    choices = [f"Избор: Предмет {n}" for n in range(replies)]
+    questions = [f"Прашање {n}?" for n in range(3)]
+    _mock(
+        monkeypatch,
+        output="\n".join([*choices, *questions]),
+        retrieved={question: _strong() for question in questions},
+    )
+
+    response = await chat_suggestions.generate_chat_suggestions(
+        _PAYLOAD,
+        _DB,
+        _REQUEST,
+    )
+
+    assert response.suggestions[0] == "Предмет 0"
+    assert len(response.suggestions) == expected
+
+
 def _strong(text: str = "блок") -> RetrievedContext:
     return RetrievedContext(text=text, top_score=0.7)
 

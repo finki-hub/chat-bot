@@ -438,8 +438,8 @@ test.describe('chat widgets', () => {
       );
       await shootWidgets(page, 'person-desktop');
 
-      await page.setViewportSize({ height: 900, width: 390 });
       await page.getByRole('button', { name: 'Промени тема' }).click();
+      await page.setViewportSize({ height: 900, width: 390 });
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -489,8 +489,8 @@ test.describe('chat widgets', () => {
         expect(download.suggestedFilename()).toBe(file);
       }
 
-      await page.setViewportSize({ height: 900, width: 390 });
       await page.getByRole('button', { name: 'Промени тема' }).click();
+      await page.setViewportSize({ height: 900, width: 390 });
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -525,8 +525,8 @@ test.describe('chat widgets', () => {
       await expect(course).toContainText('Spring MVC');
       await shootWidgets(page, 'course-desktop');
 
-      await page.setViewportSize({ height: 900, width: 390 });
       await page.getByRole('button', { name: 'Промени тема' }).click();
+      await page.setViewportSize({ height: 900, width: 390 });
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -

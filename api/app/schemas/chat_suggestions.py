@@ -6,6 +6,8 @@ from app.constants.defaults import DEFAULT_QUERY_TRANSFORM_MODEL
 from app.llms.models import QUERY_TRANSFORM_MODELS, ChatModel, parse_chat_model
 
 MAX_SUGGESTIONS = 3
+# Replies to a question the answer asked, such as which of four courses it is.
+MAX_REPLIES = 4
 MAX_SUGGESTION_LENGTH = 100
 
 
@@ -63,6 +65,9 @@ class ChatSuggestionsResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     suggestions: list[str] = Field(
-        max_length=MAX_SUGGESTIONS,
-        description="Follow-up questions the knowledge base can answer; may be empty.",
+        max_length=max(MAX_SUGGESTIONS, MAX_REPLIES),
+        description=(
+            "Replies to a question the answer asked, then follow-up questions the "
+            "knowledge base can answer; may be empty."
+        ),
     )

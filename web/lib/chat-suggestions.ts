@@ -2,7 +2,8 @@ import type { ModelId } from '@/lib/api-types';
 
 export const MAX_SUGGESTION_QUESTION_LENGTH = 2_000;
 export const MAX_SUGGESTION_ANSWER_LENGTH = 8_000;
-export const MAX_SUGGESTIONS = 3;
+// Up to three follow-up questions, or up to four replies to the bot's question.
+export const MAX_SUGGESTIONS = 4;
 
 type FetchSuggestionsInput = {
   readonly answer: string;
