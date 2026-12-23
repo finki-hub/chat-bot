@@ -18,6 +18,8 @@
   --color-popover: hsl(var(--popover));
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-primary: hsl(var(--primary));
+  /* Links and labels: the brand green is too light for text on white. */
+  --text-color-primary: hsl(var(--primary-text));
   --color-primary-foreground: hsl(var(--primary-foreground));
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
@@ -53,6 +55,7 @@
     --popover: 0 0% 99%;
     --popover-foreground: 0 0% 5%;
     --primary: 142 70% 45%;
+    --primary-text: 142 65% 28%;
     --primary-foreground: 0 0% 2%;
     --secondary: 0 0% 93%;
     --secondary-foreground: 0 0% 9%;
@@ -80,6 +83,7 @@
     --popover: 0 0% 7%;
     --popover-foreground: 0 0% 95%;
     --primary: 142 70% 45%;
+    --primary-text: 142 70% 45%;
     --primary-foreground: 0 0% 2%;
     --secondary: 0 0% 12%;
     --secondary-foreground: 0 0% 95%;
@@ -129,6 +133,7 @@
   }
 
   html {
+    accent-color: hsl(var(--primary-text));
     scroll-behavior: smooth;
   }
 

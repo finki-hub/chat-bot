@@ -172,6 +172,13 @@ export const useConversations = (
     !sameMessages(previewMessages, lastNonEmptyMessages)
   ) {
     setLastNonEmptyMessages(previewMessages);
+  } else if (
+    activeId === null &&
+    previewMessages.length === 0 &&
+    lastNonEmptyMessages.length > 0
+  ) {
+    // Past a new chat, they would belong to neither conversation.
+    setLastNonEmptyMessages([]);
   }
   const keepLastMessages =
     hydratingConversation &&

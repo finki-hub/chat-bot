@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MyUIMessage } from '@/lib/api-types';
@@ -27,7 +27,7 @@ const freshAssistantMessage: MyUIMessage = {
 
 vi.mock('@ai-sdk/react', () => ({
   useChat: (options: UseChatOptions) => ({
-    messages: options.id === 'conversation-b' ? [] : [previousMessage],
+    messages: options.id === 'conversation-a' ? [previousMessage] : [],
     regenerate: () => Promise.resolve(),
     sendMessage: () => Promise.resolve(),
     setMessages: () => null,
@@ -117,6 +117,20 @@ describe('conversation switch runtime', () => {
 
     expect(previousMessageShell).toBeInTheDocument();
     expect(previousMessageShell).not.toHaveClass('motion-safe:animate-in');
+  });
+
+  it('does not bring messages back after a new chat in between', () => {
+    useUiStore.setState({ activeConversationId: 'conversation-a' });
+    render(<RuntimeSwitchHarness />);
+
+    act(() => {
+      useUiStore.setState({ activeConversationId: null });
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Select conversation B' }),
+    );
+
+    expect(screen.queryByText('Conversation A')).not.toBeInTheDocument();
   });
 
   it('animates a newly submitted user message', () => {

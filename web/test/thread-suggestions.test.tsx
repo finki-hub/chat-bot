@@ -25,6 +25,22 @@ describe('Thread suggestions', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not greet while an opened conversation loads', () => {
+    render(
+      <Thread
+        hydrating
+        messages={[]}
+        onPickSuggestion={vi.fn<(text: string) => void>()}
+        status="ready"
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Се вчитува разговорот…',
+    );
+    expect(screen.queryByText('Започни разговор')).not.toBeInTheDocument();
+  });
+
   it('hides suggestions when picking is unavailable', () => {
     render(
       <Thread

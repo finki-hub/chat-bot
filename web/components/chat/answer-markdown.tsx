@@ -63,7 +63,8 @@ export const AnswerMarkdown = ({
     {...props}
     allowedTags={allowedTags}
     // Streamdown pads every list item; long answers read better a bit tighter.
-    className={`text-[15px] [&_li]:py-0.5 ${props.className ?? ''}`}
+    // It also scrolls tables inside a short box; here they show all their rows.
+    className={`text-[15px] [&_li]:py-0.5 [&_[data-streamdown=table-wrapper]>div]:max-h-none! ${props.className ?? ''}`}
     components={components}
     controls={controls}
     remarkPlugins={

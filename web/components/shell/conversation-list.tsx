@@ -44,8 +44,7 @@ const ConversationGroupSection = ({
       <h3
         className={
           saved
-            ? // The brand green is too light for small text on a light card.
-              'flex items-center gap-1.5 px-2 pb-1 pt-1 text-xs font-semibold text-green-800 dark:text-primary'
+            ? 'flex items-center gap-1.5 px-2 pb-1 pt-1 text-xs font-semibold text-primary'
             : 'px-2.5 pb-1 text-xs font-medium text-muted-foreground'
         }
       >
@@ -124,7 +123,7 @@ export const ConversationList = ({
   const renderRow = (c: ConversationRow) => (
     <li
       aria-current={c.id === activeId ? 'true' : undefined}
-      className={`group relative isolate flex items-center justify-between gap-1 rounded-lg px-2.5 py-1.5 text-sm text-foreground/80 transition-colors duration-150 hover:bg-muted/70 has-data-[state=open]:bg-muted/70 ${
+      className={`group relative isolate flex items-center justify-between gap-1 rounded-lg px-2.5 text-sm pointer-fine:py-1.5 text-foreground/80 transition-colors duration-150 hover:bg-muted/70 has-data-[state=open]:bg-muted/70 ${
         c.id === activeId ? 'bg-muted font-medium text-foreground' : ''
       }`}
       data-testid={`conversation-${c.id}`}
