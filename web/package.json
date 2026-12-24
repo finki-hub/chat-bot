@@ -23,7 +23,7 @@
     "e2e:install": "playwright install chromium"
   },
   "dependencies": {
-    "@ai-sdk/react": "^4.0.211",
+    "@ai-sdk/react": "^4.0.212",
     "@streamdown/cjk": "^1.0.7",
     "@streamdown/code": "^2.0.1",
     "@streamdown/math": "^1.1.0",
