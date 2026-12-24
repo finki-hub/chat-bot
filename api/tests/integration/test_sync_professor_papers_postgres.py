@@ -107,3 +107,21 @@ async def test_apply_refuses_a_plan_that_changed(database) -> None:
         )
 
     assert await database.fetchval("SELECT count(*) FROM professor_document") == 1
+
+
+@pytest.mark.anyio
+async def test_an_unreviewed_refresh_writes_only_a_small_plan(database) -> None:
+    works = [_work(1), _work(2)]
+
+    with pytest.raises(PaperRefreshError, match="would change 2 papers"):
+        await refresh_papers(
+            database, works, PROFILES, {}, expected_plan=None, max_changes=1
+        )
+
+    assert await database.fetchval("SELECT count(*) FROM professor_document") == 1
+
+    await refresh_papers(
+        database, works, PROFILES, {}, expected_plan=None, max_changes=2
+    )
+
+    assert await database.fetchval("SELECT count(*) FROM professor_document") == 2

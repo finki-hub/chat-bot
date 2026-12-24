@@ -109,6 +109,10 @@ class RefreshPlan:
     updates: tuple[CreditUpdate, ...]
 
     @property
+    def changes(self) -> int:
+        return len(self.new_papers) + len(self.updates)
+
+    @property
     def fingerprint(self) -> str:
         payload = {
             "new": [
@@ -408,13 +412,17 @@ async def load_directus_identity(
 async def fetch_openalex_works(
     client: httpx.AsyncClient,
     profile_ids: Sequence[str],
-    api_key: str,
+    api_key: str | None,
 ) -> list[dict[str, Any]]:
     works: dict[str, dict[str, Any]] = {}
+    # Without a key the free daily budget of the host's address is used; a refresh
+    # takes a few percent of it.
+    credentials = {"api_key": api_key} if api_key else {}
     for start in range(0, len(profile_ids), _AUTHOR_BATCH):
         batch = "|".join(profile_ids[start : start + _AUTHOR_BATCH])
-        cursor: str | None = "*"
-        while cursor:
+        # Paging with a cursor needs a key; numbered pages reach 10,000 works.
+        number = 1
+        while True:
             page = await _get_json(
                 client,
                 _OPENALEX_WORKS_URL,
@@ -422,13 +430,16 @@ async def fetch_openalex_works(
                     "filter": f"authorships.author.id:{batch}",
                     "select": _WORK_FIELDS,
                     "per_page": _PAGE_SIZE,
-                    "cursor": cursor,
-                    "api_key": api_key,
+                    "sort": "publication_date:desc",
+                    "page": number,
+                    **credentials,
                 },
             )
             for work in page["results"]:
                 works[work["id"]] = work
-            cursor = page["meta"].get("next_cursor") if page["results"] else None
+            if len(page["results"]) < _PAGE_SIZE:
+                break
+            number += 1
     return list(works.values())
 
 
@@ -495,9 +506,10 @@ async def refresh_papers(
     aliases: Mapping[str, str],
     *,
     expected_plan: str | None,
+    max_changes: int | None = None,
 ) -> tuple[RefreshPlan, list[dict[str, str]]]:
-    """Plan, and write only when the current plan matches the approved one."""
-    if expected_plan is None:
+    """Plan, and write only the approved plan or one with at most `max_changes`."""
+    if expected_plan is None and max_changes is None:
         stored = [_stored_paper(row) for row in await db.fetch(_STORED_SQL)]
         plan = build_refresh_plan(works, profiles, stored, aliases)
         return plan, unsupported_credits(works, profiles, stored, aliases)
@@ -509,10 +521,16 @@ async def refresh_papers(
         )
         stored = [_stored_paper(row) for row in await connection.fetch(_STORED_SQL)]
         plan = build_refresh_plan(works, profiles, stored, aliases)
-        if plan.fingerprint != expected_plan:
+        if expected_plan is not None and plan.fingerprint != expected_plan:
             msg = (
                 "The refresh plan changed since it was reviewed: "
                 f"expected {expected_plan}, got {plan.fingerprint}"
+            )
+            raise PaperRefreshError(msg)
+        if max_changes is not None and plan.changes > max_changes:
+            msg = (
+                f"The refresh would change {plan.changes} papers, more than the "
+                f"{max_changes} allowed without a review"
             )
             raise PaperRefreshError(msg)
         await apply_refresh_plan(connection, plan)
@@ -534,13 +552,10 @@ def _report(
 async def run(
     *,
     expected_plan: str | None,
+    max_changes: int | None,
     report_path: Path | None,
 ) -> int:
-    api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
-    if not api_key:
-        print("OPENALEX_API_KEY is required", file=sys.stderr)
-        return 1
-
+    api_key = os.environ.get("OPENALEX_API_KEY", "").strip() or None
     logging.getLogger("httpx").setLevel(logging.WARNING)
     settings = Settings()
     db = Database(dsn=settings.DATABASE_URL, min_size=1, max_size=2)
@@ -555,6 +570,7 @@ async def run(
             profiles,
             aliases,
             expected_plan=expected_plan,
+            max_changes=max_changes,
         )
     except PaperRefreshError as exc:
         print(f"paper refresh failed: {exc}", file=sys.stderr)
@@ -568,8 +584,9 @@ async def run(
             json.dumps(_report(plan, unsupported), ensure_ascii=False),
             encoding="utf-8",
         )
+    applied = expected_plan is not None or max_changes is not None
     print(
-        f"mode={'applied' if expected_plan else 'dry-run'} profiles={len(profiles)} "
+        f"mode={'applied' if applied else 'dry-run'} profiles={len(profiles)} "
         f"works={len(works)} new_papers={len(plan.new_papers)} "
         f"updated_papers={len(plan.updates)} "
         f"credits_added={sum(len(update.added) for update in plan.updates)} "
@@ -580,15 +597,26 @@ async def run(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--apply",
         metavar="PLAN",
         help="write the plan with this fingerprint from a reviewed dry run",
     )
+    mode.add_argument(
+        "--apply-up-to",
+        metavar="CHANGES",
+        type=int,
+        help="write without a review, unless more papers than this would change",
+    )
     parser.add_argument("--report", type=Path, help="write the full plan as JSON")
     namespace = parser.parse_args(argv)
     return asyncio.run(
-        run(expected_plan=namespace.apply, report_path=namespace.report),
+        run(
+            expected_plan=namespace.apply,
+            max_changes=namespace.apply_up_to,
+            report_path=namespace.report,
+        ),
     )
 
 
