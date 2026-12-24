@@ -101,9 +101,10 @@ export const ConversationScrollButton = ({
         aria-label={t('conversation.scrollToLatest')}
         className={cn(
           "absolute bottom-4 left-[50%] translate-x-[-50%] rounded-full pointer-coarse:size-11 dark:bg-background dark:hover:bg-muted motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
-          exiting && "pointer-events-none motion-safe:opacity-0",
+          exiting && "motion-safe:opacity-0",
           className
         )}
+        inert={exiting}
         onClick={handleScrollToBottom}
         size="icon"
         type="button"
