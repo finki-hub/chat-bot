@@ -1,7 +1,9 @@
 """Residency-safe coarse topic labelling for chat queries (keyword match; label only)."""
 
+import re
+from collections.abc import Iterable
 from typing import Literal
-from unicodedata import name
+from unicodedata import combining, name, normalize
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
@@ -16,6 +18,8 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "ментор",
             "магистер",
             "магистр",
+            "завршна работа",
+            "завршната работа",
             "докторск",
             "thesis",
             "diploma",
@@ -29,14 +33,18 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "колоквиум",
             "оцен",
             "обврск",
-            "положив",
-            "паднав",
+            "полож",
+            "полага",
+            "падна",
+            "препиш",
             "пријав",
             "рокови",
             "сесиј",
             "поправ",
             "exam",
-            "grade",
+            "grades",
+            "my grade",
+            "what grade",
             "colloqui",
             "midterm",
             "retake",
@@ -61,7 +69,7 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "admissions_enrollment",
         (
             "упис",
-            "запишув",
+            "запиш",
             "конкурс",
             "бруцош",
             "прв циклус",
@@ -76,13 +84,15 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "fees_payments",
         (
             "уплат",
-            "плаќањ",
+            "плаќ",
+            "наплаќ",
             "школарин",
             "партиципациј",
             "стипенди",
             "цена",
             "чини",
             "кошта",
+            "денар",
             "fee",
             "payment",
             "tuition",
@@ -95,6 +105,8 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "лозинк",
             "најав",
+            "логира",
+            "eduroam",
             "профил",
             "налог",
             "платформ",
@@ -117,7 +129,9 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "програм",
             "кредит",
             "ектс",
+            "изборн",
             "изборен",
+            "смер",
             "course",
             "subject",
             "syllabus",
@@ -134,6 +148,11 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "уверение",
             "барањ",
             "индекс",
+            "index",
+            "легитимаци",
+            "книшк",
+            "студентско книж",
+            "студентското книж",
             "студентски прашањ",
             "архив",
             "печат",
@@ -161,14 +180,159 @@ _TOPIC_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "e-mail",
         ),
     ),
+    (
+        "study_status",
+        (
+            "мирува",
+            "пауз",
+            "префрл",
+            "премин",
+            "трансфер",
+            "испиша",
+            "вонредн",
+            "редовен студент",
+            "продолжам со студии",
+            "transfer",
+            "part-time stud",
+            "drop out",
+        ),
+    ),
+    (
+        "jobs_internships",
+        (
+            "пракс",
+            "вработ",
+            "работно искуство",
+            "компани",
+            "internship",
+            "job",
+            "career",
+            "compan",
+        ),
+    ),
+    (
+        "student_life",
+        (
+            "студентски дом",
+            "студентскиот дом",
+            "еразмус",
+            "размена",
+            "оброк",
+            "исхрана",
+            "јсп",
+            "erasmus",
+            "exchange",
+            "dormitor",
+        ),
+    ),
+    (
+        "rules_governance",
+        (
+            "статут",
+            "закон",
+            "правилник",
+            "дисциплинск",
+            "жалб",
+            "сенат",
+            "ректор",
+            "декан ",
+            "деканот",
+            "продекан",
+            "наставно-научн",
+            "студентско собрание",
+            "студентското собрание",
+            "студентски парламент",
+            "студентскиот парламент",
+            "мандат",
+            "statute",
+            "disciplin",
+        ),
+    ),
+    (
+        "offices_locations",
+        (
+            "служб",
+            "деканат",
+            "библиотек",
+            "лаборатори",
+            "компјутерски центар",
+            "компјутерскиот центар",
+            "адреса",
+            "телефон",
+            "работно време",
+            "работното време",
+            "до колку работи",
+            "во колку работи",
+            "каде е",
+            "каде се",
+            "library",
+            "address",
+            "located",
+            "opening hours",
+            "working hours",
+        ),
+    ),
+)
+
+_CYRILLIC_TO_LATIN = str.maketrans(
+    {
+        "а": "a",
+        "б": "b",
+        "в": "v",
+        "г": "g",
+        "д": "d",
+        "е": "e",
+        "ж": "z",
+        "з": "z",
+        "ѕ": "z",
+        "и": "i",
+        "ј": "j",
+        "к": "k",
+        "л": "l",
+        "љ": "l",
+        "м": "m",
+        "н": "n",
+        "њ": "n",
+        "о": "o",
+        "п": "p",
+        "р": "r",
+        "с": "s",
+        "т": "t",
+        "у": "u",
+        "ф": "f",
+        "х": "h",
+        "ц": "c",
+        "ч": "c",
+        "џ": "z",
+        "ш": "s",
+    },
+)
+_DIGRAPH_RE = re.compile(r"(?<=[zsc])h|(?<=[kgln])j|d(?=z)")
+
+
+def _fold(text: str) -> str:
+    """Bring Cyrillic and the usual Latin spellings of it ("služba", "sluzhba",
+    "sluzba") to one form."""
+    decomposed = normalize("NFKD", text.casefold())
+    letters = "".join(character for character in decomposed if not combining(character))
+    return _DIGRAPH_RE.sub("", letters.translate(_CYRILLIC_TO_LATIN))
+
+
+# Keywords match from the start of a word: "чини" is not in "начини".
+_TOPIC_PATTERNS = tuple(
+    (topic, re.compile(rf"\b(?:{'|'.join(re.escape(_fold(k)) for k in keywords)})"))
+    for topic, keywords in _TOPIC_KEYWORDS
 )
 
 
-def classify_topic(query: str) -> str:
-    text = query.casefold()
-    for topic, keywords in _TOPIC_KEYWORDS:
-        if any(keyword in text for keyword in keywords):
-            return topic
+def classify_topic(query: str, earlier_questions: Iterable[str] = ()) -> str:
+    """Topic of ``query``; a follow-up without one takes it from the latest earlier
+    question that has one."""
+    for question in (query, *reversed(tuple(earlier_questions))):
+        text = _fold(question)
+        for topic, pattern in _TOPIC_PATTERNS:
+            if pattern.search(text):
+                return topic
     return OTHER_TOPIC
 
 
