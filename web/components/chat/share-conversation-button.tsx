@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Copy, LoaderCircle, Share2 } from 'lucide-react';
+import { posthog } from 'posthog-js';
 import { useState } from 'react';
 
 import {
@@ -27,6 +28,11 @@ type ActiveShareState = Extract<
   { readonly status: 'revoking' | 'shared' }
 >;
 
+// Phones and tablets only: on computers copying the link is quicker.
+const hasShareMenu = (): boolean =>
+  typeof navigator.share === 'function' &&
+  matchMedia('(pointer: coarse)').matches;
+
 const isActive = (state: ConversationShareState): state is ActiveShareState =>
   state.status === 'shared' || state.status === 'revoking';
 
@@ -48,6 +54,19 @@ const ActiveShare = ({
 }) => {
   const copied = state.status === 'shared' && state.copied;
   const copyLabel = copied ? t('header.shareCopied') : t('header.shareCopy');
+  const menuUrl = hasShareMenu() ? state.shareUrl : null;
+
+  const openShareMenu = async (url: string): Promise<void> => {
+    posthog.capture('share_menu_opened');
+    try {
+      await navigator.share({ url });
+    } catch (error) {
+      // Closing the menu is not a failure. Some in-app browsers refuse to open it.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        await copyShareUrl();
+      }
+    }
+  };
 
   return (
     <>
@@ -64,7 +83,7 @@ const ActiveShare = ({
           value={state.shareUrl}
         />
       )}
-      <DialogFooter>
+      <DialogFooter className="sm:flex-wrap">
         <Button
           aria-busy={state.status === 'revoking'}
           disabled={state.status === 'revoking'}
@@ -82,6 +101,7 @@ const ActiveShare = ({
             onClick={() => {
               void copyShareUrl();
             }}
+            variant={menuUrl === null ? 'default' : 'outline'}
           >
             {copied ? (
               <Check aria-hidden="true" />
@@ -89,6 +109,17 @@ const ActiveShare = ({
               <Copy aria-hidden="true" />
             )}
             {copyLabel}
+          </Button>
+        )}
+        {menuUrl === null ? null : (
+          <Button
+            disabled={state.status !== 'shared'}
+            onClick={() => {
+              void openShareMenu(menuUrl);
+            }}
+          >
+            <Share2 aria-hidden="true" />
+            {t('share.send')}
           </Button>
         )}
       </DialogFooter>

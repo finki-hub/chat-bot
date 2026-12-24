@@ -635,3 +635,49 @@ test('mobile model selector exposes the sponsored badge and remaining quota', as
 });
 
 /* eslint-enable camelcase -- end catalog wire fixtures. */
+
+test('mobile sharing opens the system share menu with the link', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      share: (data: ShareData) => {
+        document.documentElement.dataset['shared'] = data.url;
+        return Promise.resolve();
+      },
+    });
+  });
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: [
+      { id: 'conversation-1', model: null, title: CONVERSATION_TITLE },
+    ],
+    streamUrl: STREAM_URL,
+  });
+  await page.context().route('**/api/chat/*/share', async (route) => {
+    await route.fulfill({ json: { shareToken: 'token-1' } });
+  });
+  await page.goto('/?c=conversation-1');
+  await page.getByRole('button', { name: 'Споделен разговор' }).click();
+  const send = page.getByRole('button', { name: 'Испрати ја врската' });
+  await expect(send).toBeVisible();
+  // On a tablet the three actions stay inside the dialog.
+  await page.setViewportSize({ height: 1_000, width: 820 });
+  const dialogBox = await boxOf(page.getByRole('dialog'));
+  const sendBox = await boxOf(send);
+  const stopBox = await boxOf(
+    page.getByRole('button', { name: 'Прекини споделување' }),
+  );
+  expect(stopBox.x).toBeGreaterThanOrEqual(dialogBox.x);
+  expect(sendBox.x + sendBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width,
+  );
+
+  await send.click();
+
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-shared',
+    `${new URL(page.url()).origin}/share/token-1`,
+  );
+});
