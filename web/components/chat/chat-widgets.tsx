@@ -234,16 +234,25 @@ const sharedStaff = (entries: readonly TimetableEntry[]): readonly string[] =>
       );
 
 const TimetableRow = ({
+  added,
   entry,
   shared,
 }: {
+  // Shown by „Прикажи ги сите“, so it fades in.
+  added: boolean;
   entry: TimetableEntry;
   shared: readonly string[];
 }) => {
   const kind = kindLabel(entry.kind);
 
   return (
-    <li className="flex gap-3 py-2 first:pt-0 last:pb-0">
+    <li
+      className={cn(
+        'flex gap-3 py-2 first:pt-0 last:pb-0',
+        added &&
+          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300',
+      )}
+    >
       <span className="w-[5.5rem] shrink-0 pt-px text-xs tabular-nums text-muted-foreground">
         {entry.starts}–{entry.ends}
       </span>
@@ -349,6 +358,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
                 .filter((entry) => entry.day === day)
                 .map((entry) => (
                   <TimetableRow
+                    added={entries.indexOf(entry) >= COLLAPSED_ENTRIES}
                     entry={entry}
                     key={`${entry.day}-${entry.starts}-${entry.course}-${entry.groups ?? ''}-${entry.room ?? ''}`}
                     shared={staff}
@@ -396,10 +406,13 @@ const timetableKey = (widget: TimetableWidget): string => {
 // Cards from structured tool results, under the answer text.
 export const ChatWidgets = ({
   answer,
+  entering = false,
   question,
   widgets,
 }: {
   answer: string;
+  // The answer was just written, so its cards ease in under it.
+  entering?: boolean;
   question?: string;
   widgets: readonly ChatWidget[] | undefined;
 }) => {
@@ -447,7 +460,11 @@ export const ChatWidgets = ({
   return (
     <AnswerContext value={answerFacts}>
       <div
-        className="mt-1 flex flex-col gap-3"
+        className={cn(
+          'mt-1 flex flex-col gap-3',
+          entering &&
+            'motion-safe:*:animate-in motion-safe:*:fade-in-0 motion-safe:*:slide-in-from-bottom-2 motion-safe:*:duration-300',
+        )}
         data-testid="chat-widgets"
       >
         {courses.map((course) => (

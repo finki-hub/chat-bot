@@ -5,6 +5,7 @@ import type { ShownPayment } from '@/lib/widgets';
 
 import { TitledCard } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
+import { Reveal } from '@/components/ui/reveal';
 import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
 import { t } from '@/lib/i18n';
@@ -117,21 +118,20 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
           </Button>
         )}
       </div>
-      <dl
-        className={cn(
-          'mt-2 gap-2 sm:grid sm:grid-cols-2',
-          expanded ? 'grid' : 'hidden',
-        )}
-        id={factsId}
-      >
-        {facts.map((fact) => (
-          <Fact
-            key={fact.label}
-            label={fact.label}
-            value={fact.value}
-          />
-        ))}
-      </dl>
+      <Reveal open={expanded}>
+        <dl
+          className="mt-2 grid gap-2 sm:grid-cols-2"
+          id={factsId}
+        >
+          {facts.map((fact) => (
+            <Fact
+              key={fact.label}
+              label={fact.label}
+              value={fact.value}
+            />
+          ))}
+        </dl>
+      </Reveal>
     </li>
   );
 };

@@ -22,6 +22,7 @@ import {
   MessageResponse,
   type MessageResponseProps,
 } from '@/components/ai-elements/message';
+import { Reveal } from '@/components/ui/reveal';
 import { groupRef } from '@/lib/citations';
 import { t } from '@/lib/i18n';
 import {
@@ -420,10 +421,12 @@ const SourceDocumentCard = ({
         </p>
       )}
       {expanded ? (
-        <DocumentSnippets
-          id={snippetsId}
-          sources={withSnippets}
-        />
+        <Reveal>
+          <DocumentSnippets
+            id={snippetsId}
+            sources={withSnippets}
+          />
+        </Reveal>
       ) : null}
       <OutdatedNote source={first} />
       <SourceLinks

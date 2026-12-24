@@ -215,6 +215,48 @@
   animation-delay: 320ms;
 }
 
+/* Content opened by a button slides down; its overflow is cut only meanwhile. */
+@layer components {
+  .reveal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+  .reveal > * {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: reveal-rows 200ms ease-out;
+  }
+  .reveal > * {
+    animation: reveal-clip 200ms;
+  }
+}
+
+@keyframes reveal-rows {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes reveal-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+
+[data-theme-switch],
+[data-theme-switch] *,
+[data-theme-switch] ::before,
+[data-theme-switch] ::after {
+  transition: none !important;
+}
+
 /* Sweeping highlight over in-progress labels. */
 .text-shimmer {
   background-image: linear-gradient(

@@ -1,7 +1,7 @@
 import type { DynamicToolUIPart } from 'ai';
 
 import { TriangleAlert } from 'lucide-react';
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import type { ErrorNotice, MyUIMessage, StatusPart } from '@/lib/api-types';
 
@@ -698,11 +698,13 @@ const reasoningState = ({
 const AnswerFooter = ({
   actions,
   answer,
+  entering,
   message,
   question,
 }: {
   actions?: ReactNode;
   answer: string;
+  entering: boolean;
   message: MyUIMessage;
   question?: string;
 }) => {
@@ -712,6 +714,7 @@ const AnswerFooter = ({
     <>
       <ChatWidgets
         answer={answer}
+        entering={entering}
         question={question}
         widgets={metadata?.widgets}
       />
@@ -732,6 +735,17 @@ const hasTextAfterFirstToolCall = (message: MyUIMessage): boolean =>
     message.parts.slice(message.parts.findIndex(isToolCallPart) + 1),
   ).length > 0;
 
+// Stays set once the answer streams here, so opening an old chat moves nothing.
+const useStreamedHere = (pending: boolean): boolean => {
+  const [streamed, setStreamed] = useState(pending);
+
+  if (pending && !streamed) {
+    setStreamed(true);
+  }
+
+  return streamed;
+};
+
 export const AssistantMessage = ({
   actions,
   errorPart,
@@ -749,6 +763,7 @@ export const AssistantMessage = ({
     pending,
     statusPart,
   });
+  const streamed = useStreamedHere(Boolean(pending));
   const reasoningText = joinReasoning(message);
   const answerVisible = Boolean(text);
   // Answer text written between calls stays the answer while a later call runs,
@@ -830,6 +845,7 @@ export const AssistantMessage = ({
             <AnswerFooter
               actions={actions}
               answer={fullAnswer}
+              entering={streamed}
               message={message}
               question={question}
             />

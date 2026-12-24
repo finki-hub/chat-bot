@@ -56,9 +56,26 @@ const syncThemeChrome = (theme: Theme) => {
     });
 };
 
-const applyTheme = (theme: Theme) => {
-  document.documentElement.dataset['kbTheme'] = theme;
+// Buttons and rows fade their colours, the rest does not, so a switch would look
+// patchy. All of it changes at once while the attribute is set.
+const paintTheme = (theme: Theme) => {
+  const root = document.documentElement;
+
+  if (root.dataset['kbTheme'] === theme) {
+    syncThemeChrome(theme);
+    return;
+  }
+
+  root.toggleAttribute('data-theme-switch', true);
+  root.dataset['kbTheme'] = theme;
   syncThemeChrome(theme);
+  // Reading a style applies the new colours before transitions come back.
+  getComputedStyle(document.body).getPropertyValue('color');
+  root.toggleAttribute('data-theme-switch', false);
+};
+
+const applyTheme = (theme: Theme) => {
+  paintTheme(theme);
   writeStoredTheme(theme);
 };
 
