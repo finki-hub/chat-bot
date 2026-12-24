@@ -29,7 +29,7 @@ export type AnswerActionsProps = {
 };
 
 const BTN =
-  'inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:pointer-fine:size-8';
+  'inline-flex h-11 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40 sm:pointer-fine:size-8';
 
 // Re-sends the dislike with its details; the upsert keeps one row per answer.
 const sendDislikeDetails = async (
@@ -139,7 +139,7 @@ export const AnswerActions = ({
 
   return (
     <div
-      className="flex items-center gap-1"
+      className="flex items-center gap-1 max-sm:gap-0"
       data-testid="answer-actions"
     >
       <FeedbackReasonDialog

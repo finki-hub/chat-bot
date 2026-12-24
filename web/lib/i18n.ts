@@ -145,7 +145,9 @@ export const messages = {
   'composer.modelsLoading': 'Модели…',
   'composer.modelUnavailable': 'Не е достапен',
   'composer.placeholder': 'Напиши порака…',
-  'composer.quotaRemaining': 'Преостанато',
+  'composer.quotaLeft': 'уште',
+  'composer.quotaNone': 'Нема повеќе бесплатни прашања за денес.',
+  'composer.quotaRenewal': 'Се обновуваат во',
   'composer.reasoning': 'Размислување',
   'composer.send': 'Испрати',
   'composer.stop': 'Запри',
@@ -178,17 +180,19 @@ export const messages = {
   'conversation.untitled': 'Разговор',
   'diagnostics.candidates': 'кандидати',
   'diagnostics.cost': 'цена',
+  'diagnostics.firstToken': 'почеток на одговорот',
   'diagnostics.model': 'модел',
   'diagnostics.serverFirstByte': 'прв бајт (сервер)',
   'diagnostics.serverTotal': 'вкупно (сервер)',
   'diagnostics.stages': 'фази',
   'diagnostics.thinking': 'Размислување',
   'diagnostics.throughput': 'брзина (ток./сек)',
-  'diagnostics.title': 'Дијагностика',
+  'diagnostics.title': 'Детали за одговорот',
   'diagnostics.tokensInput': 'токени (влез)',
   'diagnostics.tokensOutput': 'токени (излез)',
   'diagnostics.tokensTotal': 'токени (вкупно)',
   'diagnostics.topDistance': 'најблиска дистанца',
+  'diagnostics.total': 'вкупно време',
   'diagnostics.traceId': 'trace ID',
   'elapsed.minutes': 'мин',
   'elapsed.seconds': 'с',
@@ -364,7 +368,6 @@ export const messages = {
   'table.fullscreen': 'Прикажи на цел екран',
   'thread.emptyDescription': 'Прашај нешто за студиите на\u{A0}ФИНКИ.',
   'thread.emptyTitle': 'Започни разговор',
-  'thread.firstToken': 'почеток за',
   'thread.followUps': 'Предлози за следна порака',
   'thread.loading': 'Се вчитува разговорот…',
   'thread.reasoning': 'Размислување',
@@ -528,3 +531,6 @@ const spanLabels: Record<string, string> = {
 };
 
 export const formatSpanLabel = (key: string): string => spanLabels[key] ?? key;
+
+export const formatQuotaLeft = (remaining: number, limit: number): string =>
+  `Уште ${remaining} од ${limit} бесплатни прашања.`;

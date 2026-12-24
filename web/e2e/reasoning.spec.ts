@@ -223,7 +223,7 @@ test.describe('reasoning streaming (mocked BFF)', () => {
       .getByRole('button', { exact: true, name: 'Reasoning history' })
       .click();
     await expect(page.getByTestId('reasoning')).toBeVisible();
-    await expect(page.getByTestId('message-timing')).toBeVisible();
+    await expect(page.getByTestId('answer-details')).toBeVisible();
 
     await page
       .getByRole('button', { exact: true, name: 'Other history' })
@@ -240,7 +240,7 @@ test.describe('reasoning streaming (mocked BFF)', () => {
     await expect(page.getByTestId('reasoning-panel')).toContainText(
       'Stored reasoning',
     );
-    await page.getByTestId('message-timing').hover();
+    await page.getByTestId('answer-details').click();
     await expect(page.getByText(RESPONSE_ID)).toBeVisible();
   });
 });

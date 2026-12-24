@@ -408,7 +408,9 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
 
       const badge = page.getByTestId(`model-free-badge-${LUNA_ID}`);
       await expect(badge).toContainText('Бесплатно');
-      await expect(badge).toContainText('5/5');
+      await expect(page.getByTestId('model-quota-note')).toContainText(
+        '5 од 5',
+      );
       await page.screenshot({
         animations: 'disabled',
         path: testInfo.outputPath('sponsored-quota-five.png'),
@@ -422,7 +424,9 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
         .toBe(0);
 
       await trigger.click();
-      await expect(badge).toContainText('0/5');
+      await expect(page.getByTestId('model-quota-note')).toContainText(
+        'Нема повеќе',
+      );
       await page.screenshot({
         animations: 'disabled',
         path: testInfo.outputPath('sponsored-quota-zero.png'),
@@ -497,9 +501,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     await page.getByRole('button', { name: 'Откажи' }).click();
     await expect(accountTrigger).toBeFocused();
     await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId(`model-free-badge-${LUNA_ID}`)).toContainText(
-      '5/5',
-    );
+    await expect(page.getByTestId('model-quota-note')).toContainText('5 од 5');
   });
 
   test('does not reuse sponsored quota between authenticated session subjects', async ({
@@ -546,18 +548,14 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
 
     await page.goto('/');
     await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId(`model-free-badge-${LUNA_ID}`)).toContainText(
-      '5/5',
-    );
+    await expect(page.getByTestId('model-quota-note')).toContainText('5 од 5');
     await page.keyboard.press('Escape');
 
     sessionUser = 'session-b';
     await page.reload();
     await expect.poll(() => modelRequests).toBeGreaterThan(1);
     await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId(`model-free-badge-${LUNA_ID}`)).toContainText(
-      '4/5',
-    );
+    await expect(page.getByTestId('model-quota-note')).toContainText('4 од 5');
   });
 });
 

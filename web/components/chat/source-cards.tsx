@@ -457,9 +457,9 @@ export const SourcesToggle = ({
   >
     <BookOpenText
       aria-hidden="true"
-      className="size-3.5"
+      className="size-3.5 max-sm:hidden"
     />
-    <span className="max-sm:hidden">{t('sources.title')}</span>
+    <span>{t('sources.title')}</span>
     <span className="tabular-nums text-muted-foreground/70">{count}</span>
     <ChevronRight
       aria-hidden="true"
