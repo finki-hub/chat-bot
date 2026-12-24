@@ -664,15 +664,18 @@ test('mobile sharing opens the system share menu with the link', async ({
   await expect(send).toBeVisible();
   // On a tablet the three actions stay inside the dialog.
   await page.setViewportSize({ height: 1_000, width: 820 });
-  const dialogBox = await boxOf(page.getByRole('dialog'));
-  const sendBox = await boxOf(send);
-  const stopBox = await boxOf(
-    page.getByRole('button', { name: 'Прекини споделување' }),
-  );
-  expect(stopBox.x).toBeGreaterThanOrEqual(dialogBox.x);
-  expect(sendBox.x + sendBox.width).toBeLessThanOrEqual(
-    dialogBox.x + dialogBox.width,
-  );
+  // Measured together, since the dialog moves for a moment after the resize.
+  await expect
+    .poll(() =>
+      page.getByRole('dialog').evaluate((dialog) => {
+        const box = dialog.getBoundingClientRect();
+        return [...dialog.querySelectorAll('button')].filter((button) => {
+          const { left, right } = button.getBoundingClientRect();
+          return left < box.left || right > box.right;
+        }).length;
+      }),
+    )
+    .toBe(0);
 
   await send.click();
 
