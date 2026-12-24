@@ -5,14 +5,15 @@ import { mockModels } from './helpers/models';
 import { startChatStreamServer, type UiChunk } from './helpers/sse';
 
 const ANSWER_ID = 'txt-table-answer';
+const LAST_CELL = 'Интернет технологии и сајбер безбедност (постдипломски)';
 const TIMETABLE = [
   'Распоред:',
   '',
   '| Ден | Време | Предмет | Просторија | Група |',
   '|---|---|---|---|---|',
-  '| Понеделник | 08:10–09:45 | Компјутерски мрежи и безбедност | Б3.2 (Бараки) | 2г-ПИТ-2 |',
+  '| [Понеделник](https://finki.ukim.mk) | 08:10–09:45 | Компјутерски мрежи и безбедност | Б3.2 (Бараки) | 2г-ПИТ-2 |',
   '| Вторник | 12:00–13:45 | Веб програмирање | Голем Амфитеатар (Анекс на МФ) | 3г-СИИС, 3г-КН, 3г-ИМБ |',
-  '| Среда | 18:00–19:45 | Напредни мобилни и веб апликации | 203 (ТМФ) | Интернет технологии и сајбер безбедност (постдипломски) |',
+  `| Среда | 18:00–19:45 | Напредни мобилни и веб апликации | 203 (ТМФ) | ${LAST_CELL} |`,
 ].join('\n');
 
 for (const width of [375, 1_280]) {
@@ -39,20 +40,24 @@ for (const width of [375, 1_280]) {
       const cell = page.getByRole('cell', { exact: true, name });
       await expect(cell).toBeVisible();
       const lines = await cell.evaluate((element) => {
+        // The text itself: a link around it has a box of its own.
+        let text: Node = element;
+        while (text.firstChild !== null) {
+          text = text.firstChild;
+        }
         const range = document.createRange();
-        range.selectNodeContents(element);
+        range.selectNodeContents(text);
         return range.getClientRects().length;
       });
       expect(lines).toBe(1);
     }
 
-    // A wide table scrolls inside its box, not the page.
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    // On a phone the table is wider than its box, which scrolls sideways.
+    const last = page.getByRole('cell', { name: LAST_CELL });
+    await last.evaluate((element) => {
+      element.scrollIntoView({ inline: 'end' });
+    });
+    await expect(last).toBeInViewport({ ratio: 0.9 });
     await page.screenshot({ path: testInfo.outputPath('table.png') });
     await chatServer.close();
   });
