@@ -13,6 +13,7 @@ import {
 } from '@/lib/conversation-message-state';
 import { t } from '@/lib/i18n';
 import { useUiStore } from '@/lib/ui-store';
+import { useAnswerStopped } from '@/lib/use-answer-stopped';
 import { useConversationChatRuntime } from '@/lib/use-conversation-chat-runtime';
 import { useConversationList } from '@/lib/use-conversation-list';
 import { useConversationManagement } from '@/lib/use-conversation-management';
@@ -86,7 +87,15 @@ export const useConversations = (
           ),
     [conversations, pendingTitleId],
   );
-  const handleStop = useStopChat({ activeRequest, convoIdRef, model, stop });
+  const stopChat = useStopChat({ activeRequest, convoIdRef, model, stop });
+  const [answerStopped, markStopped] = useAnswerStopped(activeId, status);
+  const handleStop = useCallback<typeof stopChat>(
+    (trigger, order) => {
+      markStopped();
+      return stopChat(trigger, order);
+    },
+    [markStopped, stopChat],
+  );
   const {
     handleClearAll,
     handleDelete,
@@ -204,6 +213,7 @@ export const useConversations = (
     activeError,
     activeId,
     activeStatus,
+    answerFailed: activeError !== undefined || answerStopped,
     conversationListError,
     conversationListLoading,
     conversations: shownConversations,

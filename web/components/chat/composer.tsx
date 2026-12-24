@@ -1,3 +1,4 @@
+import { posthog } from 'posthog-js';
 import {
   type KeyboardEvent,
   useCallback,
@@ -14,6 +15,7 @@ import {
   type ComposerStatus,
 } from '@/components/chat/composer-actions';
 import { LengthNotice } from '@/components/chat/length-notice';
+import { QueuedNotice } from '@/components/chat/queued-notice';
 import { useDraft } from '@/lib/composer-drafts';
 import { t } from '@/lib/i18n';
 import {
@@ -39,6 +41,7 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   !(typeof matchMedia === 'function' && matchMedia(TOUCH_ONLY_QUERY).matches);
 
 export type ComposerProps = {
+  answerFailed?: boolean;
   availableProviders: ReadonlySet<string>;
   conversationId?: null | string;
   credentialsError?: boolean;
@@ -88,7 +91,113 @@ const modelPlaceholderText = ({
   return t('composer.model');
 };
 
+type UseSubmissionOptions = {
+  readonly answerable: boolean;
+  readonly answerFailed: boolean;
+  // The connection dropped; the finished answer may still be loaded.
+  readonly answerPending: boolean;
+  readonly clear: () => void;
+  readonly conversationId: null | string;
+  readonly disabled: boolean;
+  readonly isBusy: boolean;
+  readonly loading: boolean;
+  readonly modelAvailable: boolean;
+  readonly onStop: () => void;
+  readonly onSubmit: (text: string) => Promise<boolean>;
+  readonly value: string;
+};
+
+// Sends the question now, or holds it until the models load or the current
+// answer is finished.
+const useSubmission = ({
+  answerable,
+  answerFailed,
+  answerPending,
+  clear,
+  conversationId,
+  disabled,
+  isBusy,
+  loading,
+  modelAvailable,
+  onStop,
+  onSubmit,
+  value,
+}: UseSubmissionOptions) => {
+  const [submitting, setSubmitting] = useState(false);
+  const sendable = value.trim() !== '' && !questionTooLong(value.trim());
+  const modelPending = !modelAvailable && loading;
+  const submitBlocked = [
+    submitting,
+    disabled,
+    !modelAvailable && !modelPending,
+    !sendable,
+  ].some(Boolean);
+
+  const submit = async (): Promise<void> => {
+    setSubmitting(true);
+    try {
+      const accepted = await onSubmit(value.trim());
+      if (accepted) {
+        clear();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const { cancel, held, hold } = useHeldQuestion({
+    answerFailed,
+    answerPending,
+    conversationId,
+    ready: modelAvailable && !isBusy,
+    send: submit,
+    text: value,
+    unanswerable: [disabled, !modelPending && !answerable].some(Boolean),
+  });
+  // Until the models load, the button can still take the question back.
+  const waiting = held && !submitting && !isBusy;
+  const queued = held && isBusy;
+
+  const requestSubmit = (): void => {
+    if (submitBlocked || (isBusy && answerFailed)) {
+      return;
+    }
+    if (isBusy) {
+      if (!queued) {
+        posthog.capture('question_queued');
+      }
+      hold(true);
+    } else if (modelPending) {
+      hold(false);
+    } else {
+      void submit();
+    }
+  };
+
+  const onButtonClick = () => {
+    if (isBusy) {
+      cancel();
+      onStop();
+    } else if (waiting) {
+      cancel();
+    } else {
+      requestSubmit();
+    }
+  };
+
+  return {
+    cancel,
+    canQueue: isBusy && !queued && !answerFailed && !submitBlocked,
+    onButtonClick,
+    queued,
+    requestSubmit,
+    submitBlocked,
+    waiting,
+  };
+};
+
 export const Composer = ({
+  answerFailed = false,
   availableProviders,
   conversationId = null,
   credentialsError,
@@ -107,9 +216,7 @@ export const Composer = ({
   status,
 }: ComposerProps) => {
   const [value, setValue] = useDraft(conversationId);
-  const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;
@@ -191,53 +298,33 @@ export const Composer = ({
     };
   }, []);
 
-  const modelPending =
-    !selectedModelAvailable &&
-    [modelsLoading, credentialsLoading].some(Boolean);
-  const submitBlocked = [
-    submitting,
-    disabled,
-    !selectedModelAvailable && !modelPending,
-    !sendable,
-  ].some(Boolean);
-
-  const submit = async (): Promise<void> => {
-    setSubmitting(true);
-    try {
-      const accepted = await onSubmit(value.trim());
-      if (accepted) {
-        setValue('');
-        focusInput();
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const { cancel, held, hold } = useHeldQuestion({
+  const {
+    cancel,
+    canQueue,
+    onButtonClick,
+    queued,
+    requestSubmit,
+    submitBlocked,
+    waiting,
+  } = useSubmission({
+    answerable: models.some((entry) =>
+      isModelAvailable(entry, availableProviders),
+    ),
+    answerFailed,
+    answerPending: status === 'error',
+    clear: () => {
+      setValue('');
+      focusInput();
+    },
     conversationId,
-    ready: selectedModelAvailable && !isBusy,
-    send: submit,
-    text: value,
-    unanswerable: [
-      disabled,
-      !modelPending &&
-        models.every((entry) => !isModelAvailable(entry, availableProviders)),
-    ].some(Boolean),
+    disabled: disabled === true,
+    isBusy,
+    loading: modelsLoading === true || credentialsLoading,
+    modelAvailable: selectedModelAvailable,
+    onStop,
+    onSubmit,
+    value,
   });
-  // Until the models load, the button can still take the question back.
-  const waiting = held && !submitting && !isBusy;
-
-  const requestSubmit = (): void => {
-    if (isBusy || submitBlocked) {
-      return;
-    }
-    if (modelPending) {
-      hold();
-    } else {
-      void submit();
-    }
-  };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!submitsOnEnter(e)) {
@@ -246,16 +333,6 @@ export const Composer = ({
 
     e.preventDefault();
     requestSubmit();
-  };
-
-  const onButtonClick = () => {
-    if (isBusy) {
-      onStop();
-    } else if (waiting) {
-      cancel();
-    } else {
-      requestSubmit();
-    }
   };
 
   return (
@@ -279,6 +356,17 @@ export const Composer = ({
             value={value}
           />
           <LengthNotice question={value.trim()} />
+          <output className="sr-only">
+            {queued ? t('composer.queued') : null}
+          </output>
+          {queued ? (
+            <QueuedNotice
+              onCancel={() => {
+                cancel();
+                focusInput();
+              }}
+            />
+          ) : null}
           <ComposerActions
             availableProviders={availableProviders}
             disabled={disabled}
@@ -290,6 +378,14 @@ export const Composer = ({
             modelsLoading={modelsLoading}
             onButtonClick={onButtonClick}
             onModelChange={onModelChange}
+            onQueue={
+              canQueue
+                ? () => {
+                    requestSubmit();
+                    focusInput();
+                  }
+                : undefined
+            }
             onReasoningChange={onReasoningChange}
             reasoning={reasoning}
             showModelPlaceholder={

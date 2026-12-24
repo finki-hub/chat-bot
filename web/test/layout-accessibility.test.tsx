@@ -103,6 +103,7 @@ describe('coarse-pointer targets', () => {
         modelSelectDisabled={false}
         onButtonClick={vi.fn<() => void>()}
         onModelChange={vi.fn<(model: string) => void>()}
+        onQueue={undefined}
         onReasoningChange={vi.fn<(reasoning: boolean) => void>()}
         reasoning={false}
         showModelPlaceholder

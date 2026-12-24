@@ -28,6 +28,7 @@ import { DEFAULT_MODEL, useUiStore } from '@/lib/ui-store';
 import { useConversationVisits } from '@/lib/use-conversation-visits';
 import { useConversations } from '@/lib/use-conversations';
 import { useCredentials } from '@/lib/use-credentials';
+import { useDocumentTitle } from '@/lib/use-document-title';
 import { useFollowUpSuggestions } from '@/lib/use-follow-up-suggestions';
 import { useHealth } from '@/lib/use-health';
 import { useModels } from '@/lib/use-models';
@@ -56,15 +57,8 @@ const valueForConversation = <T extends { conversationId: string }>(
 ): T | undefined =>
   value !== null && value.conversationId === activeId ? value : undefined;
 
-const useDocumentTitle = (
-  activeId: null | string,
-  conversationTitle: string,
-): void => {
-  useEffect(() => {
-    document.title =
-      activeId === null ? SITE_TITLE : `${conversationTitle} · ${SITE_TITLE}`;
-  }, [activeId, conversationTitle]);
-};
+const pageTitle = (activeId: null | string, conversationTitle: string) =>
+  activeId === null ? SITE_TITLE : `${conversationTitle} · ${SITE_TITLE}`;
 
 const useResumable = (
   conversations: ReadonlyArray<{ id: string; title: string }>,
@@ -227,6 +221,7 @@ const ChatWorkspace = () => {
     activeError,
     activeId,
     activeStatus,
+    answerFailed,
     conversationListError,
     conversationListLoading,
     conversations,
@@ -252,7 +247,11 @@ const ChatWorkspace = () => {
     conversations.find((conversation) => conversation.id === activeId)?.title ??
     valueForConversation(selectedConversationTitle, activeId)?.title ??
     t('conversation.untitled');
-  useDocumentTitle(activeId, activeConversationTitle);
+  useDocumentTitle({
+    failed: answerFailed,
+    status,
+    title: pageTitle(activeId, activeConversationTitle),
+  });
   const handleSelectConversation = useCallback(
     (id: string) => {
       setPendingJump(null);
@@ -407,6 +406,7 @@ const ChatWorkspace = () => {
             status={status}
           />
           <Composer
+            answerFailed={answerFailed}
             availableProviders={availableProviders}
             conversationId={activeId}
             credentialsError={credentialsError}

@@ -44,6 +44,8 @@ export type ComposerActionsProps = {
   modelsLoading?: boolean;
   onButtonClick: () => void;
   onModelChange: (model: string) => void;
+  // Sends the typed question once the current answer is finished.
+  onQueue: (() => void) | undefined;
   onReasoningChange: (reasoning: boolean) => void;
   reasoning: boolean;
   showModelPlaceholder: boolean;
@@ -196,6 +198,7 @@ export const ComposerActions = ({
   modelsLoading,
   onButtonClick,
   onModelChange,
+  onQueue,
   onReasoningChange,
   reasoning,
   showModelPlaceholder,
@@ -365,6 +368,23 @@ export const ComposerActions = ({
             </SelectContent>
           </Select>
         </div>
+        {onQueue === undefined ? null : (
+          <Button
+            aria-label={t('composer.queue')}
+            className="size-11 shrink-0 rounded-full transition-transform active:scale-95 sm:pointer-fine:size-9"
+            data-testid="composer-queue"
+            onClick={onQueue}
+            size="icon"
+            title={t('composer.queue')}
+            type="button"
+            variant="secondary"
+          >
+            <ArrowUp
+              aria-hidden="true"
+              className="size-4"
+            />
+          </Button>
+        )}
         <Button
           aria-label={isBusy ? t('composer.stop') : t('composer.send')}
           className="size-11 shrink-0 rounded-full transition-transform active:scale-95 sm:pointer-fine:size-9"
