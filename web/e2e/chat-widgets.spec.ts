@@ -510,6 +510,69 @@ test.describe('chat widgets', () => {
     }
   });
 
+  test('keeps the account numbers of fees behind a button on a phone', async ({
+    page,
+  }) => {
+    const fee = {
+      account: 'ФИНКИ: 160016170078813',
+      programme: '41',
+      purposeCode: 'STDY',
+      revenueCode: '723012',
+    };
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks('Мирувањето на студиите чини 2.000 денари, а ИКСА е 750.', [
+        {
+          items: [
+            {
+              ...fee,
+              amount: 2_000,
+              title: 'Мирување на студиите',
+              url: 'https://payments.finki-hub.com/study-freeze/',
+            },
+            {
+              ...fee,
+              amount: 750,
+              title: 'ИКСА',
+              url: 'https://payments.finki-hub.com/iksa/',
+              when: 'секој семестар',
+            },
+          ],
+          payee: 'Трезор на Министерството за финансии, 100000000063095',
+          type: 'payments',
+        },
+      ]),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url, {
+        expected: '2.000 денари',
+        question: 'Колку чини мирување?',
+      });
+      const card = page.getByRole('listitem', { name: 'Мирување на студиите' });
+      const account = card.getByText('ФИНКИ: 160016170078813');
+      const details = card.getByRole('button', { name: 'Детали' });
+
+      await expect(account).toBeVisible();
+      await expect(details).toBeHidden();
+      await shootWidgets(page, 'payments-desktop');
+
+      await page.setViewportSize({ height: 900, width: 390 });
+      await expect(account).toBeHidden();
+      await expect(
+        card.getByRole('link', { name: 'Пополни уплатница' }),
+      ).toBeVisible();
+      await shootWidgets(page, 'payments-mobile');
+
+      await details.click();
+      await expect(details).toHaveAttribute('aria-expanded', 'true');
+      await expect(account).toBeVisible();
+    } finally {
+      await server.close();
+    }
+  });
+
   test('shows the course the answer talks about with its weekly topics', async ({
     page,
   }) => {
