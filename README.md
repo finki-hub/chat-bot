@@ -167,11 +167,17 @@ docker compose --profile jobs run --rm --no-deps committee-sync \
 
 `python -m app.sync_professor_papers` reads the reviewed author profiles from the
 Directus `staff_openalex_profiles` collection and the profiles' works from OpenAlex.
-It needs `OPENALEX_API_KEY`. A staff member is credited only through an authorship
+`deploy/finki-hub-paper-refresh.timer` runs it monthly as the `paper-refresh` job from
+`compose.prod.yaml`; a failed run posts through `directus-alert@`. A staff member is credited only through an authorship
 with a FINKI affiliation, and a profile with a written name counts only papers written
 that way. The refresh adds papers and credits and never removes them.
 
-A run is a dry run unless it is given the plan fingerprint of a reviewed dry run.
+A run needs no key: it takes a few percent of OpenAlex's free daily budget. Set
+`OPENALEX_API_KEY` to use a key's own budget instead.
+
+The monthly run writes on its own (`--apply-up-to 150`), but refuses a plan that would
+change more papers than that, which usually means a wrong profile. Review such a plan by
+hand. Any other run is a dry run unless it is given the fingerprint of a reviewed one.
 `--report` writes the full plan as JSON. Apply refuses a plan that has changed:
 
 ```bash

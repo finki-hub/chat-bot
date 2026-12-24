@@ -111,6 +111,30 @@ services:
     pull_policy: always
     restart: "no"
 
+  # Run by deploy/finki-hub-paper-refresh.timer, never started with the stack.
+  paper-refresh:
+    command:
+      ["python", "-m", "app.sync_professor_papers", "--apply-up-to", "150"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      LOG_LEVEL: ${LOG_LEVEL}
+      OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+      TZ: ${TZ}
+    healthcheck:
+      disable: true
+    image: ghcr.io/finki-hub/chat-bot-api:latest
+    labels:
+      # Watchtower would kill a running refresh to update it; the job pulls itself.
+      com.centurylinklabs.watchtower.enable: "false"
+    networks:
+      - finki_stack
+    profiles: [jobs]
+    pull_policy: always
+    restart: "no"
+
   db:
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

@@ -11,6 +11,7 @@ from app.sync_professor_papers import (
     abstract_from_index,
     build_refresh_plan,
     credited_staff,
+    fetch_openalex_works,
     title_external_id,
     unsupported_credits,
 )
@@ -203,3 +204,27 @@ def test_unsupported_credits_report_mapped_staff_missing_from_the_work() -> None
     )
 
     assert [finding["staff"] for finding in findings] == ["Ана Долга Презиме"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("api_key", [None, "secret"])
+async def test_works_are_read_page_by_page_with_the_key_only_if_there_is_one(
+    api_key: str | None,
+) -> None:
+    requests: list[httpx.QueryParams] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        params = request.url.params
+        requests.append(params)
+        first = params["page"] == "1"
+        numbers = range(200) if first else range(200, 203)
+        return httpx.Response(
+            200, json={"results": [{"id": f"W{number}"} for number in numbers]}
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
+        works = await fetch_openalex_works(client, ["A1"], api_key)
+
+    assert len(works) == 203
+    assert [params["page"] for params in requests] == ["1", "2"]
+    assert {params.get("api_key") for params in requests} == {api_key}
