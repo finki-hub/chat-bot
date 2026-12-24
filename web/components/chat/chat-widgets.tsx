@@ -225,6 +225,10 @@ const EntryDetail = ({
   </span>
 );
 
+// For what „Прикажи ги сите“ adds.
+const ADDED =
+  'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300';
+
 // The teachers of every class, named once above a timetable of several.
 const sharedStaff = (entries: readonly TimetableEntry[]): readonly string[] =>
   entries.length < 2
@@ -238,7 +242,6 @@ const TimetableRow = ({
   entry,
   shared,
 }: {
-  // Shown by „Прикажи ги сите“, so it fades in.
   added: boolean;
   entry: TimetableEntry;
   shared: readonly string[];
@@ -246,13 +249,7 @@ const TimetableRow = ({
   const kind = kindLabel(entry.kind);
 
   return (
-    <li
-      className={cn(
-        'flex gap-3 py-2 first:pt-0 last:pb-0',
-        added &&
-          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300',
-      )}
-    >
+    <li className={cn('flex gap-3 py-2 first:pt-0 last:pb-0', added && ADDED)}>
       <span className="w-[5.5rem] shrink-0 pt-px text-xs tabular-nums text-muted-foreground">
         {entry.starts}–{entry.ends}
       </span>
@@ -305,6 +302,9 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   const listId = useId();
   const entries = widget.entries.toSorted(byDayAndTime);
   const shown = expanded ? entries : entries.slice(0, COLLAPSED_ENTRIES);
+  const firstDays = new Set(
+    entries.slice(0, COLLAPSED_ENTRIES).map((entry) => entry.day),
+  );
   const days = WEEKDAYS.filter((day) =>
     shown.some((entry) => entry.day === day),
   );
@@ -349,7 +349,11 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
         id={listId}
       >
         {days.map((day) => (
-          <div key={day}>
+          // A new day fades in whole, heading included.
+          <div
+            className={firstDays.has(day) ? undefined : ADDED}
+            key={day}
+          >
             <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               {day}
             </h4>
@@ -358,7 +362,10 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
                 .filter((entry) => entry.day === day)
                 .map((entry) => (
                   <TimetableRow
-                    added={entries.indexOf(entry) >= COLLAPSED_ENTRIES}
+                    added={
+                      firstDays.has(day) &&
+                      entries.indexOf(entry) >= COLLAPSED_ENTRIES
+                    }
                     entry={entry}
                     key={`${entry.day}-${entry.starts}-${entry.course}-${entry.groups ?? ''}-${entry.room ?? ''}`}
                     shared={staff}

@@ -36,6 +36,12 @@ const components = {
 const controls = {
   table: { csvSeparator: 'auto' },
 } satisfies NonNullable<MessageResponseProps['controls']>;
+// No stagger: words that arrive together show together, so nothing is held back.
+const ANIMATED = {
+  animation: 'fadeIn',
+  duration: 200,
+  stagger: 0,
+} satisfies MessageResponseProps['animated'];
 const translations = {
   close: t('table.close'),
   copied: t('table.copied'),
@@ -62,6 +68,7 @@ export const AnswerMarkdown = ({
   <MessageResponse
     {...props}
     allowedTags={allowedTags}
+    animated={props.isAnimating === true ? ANIMATED : false}
     // Streamdown pads every list item; long answers read better a bit tighter.
     // It also scrolls tables inside a short box; here they show all their rows.
     // Columns stay as wide as their longest word; a wide table scrolls sideways.
