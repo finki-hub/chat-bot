@@ -19,6 +19,7 @@ from langchain_core.messages import AIMessageChunk, BaseMessage
 from langgraph.graph.state import CompiledStateGraph
 
 from app.llms.retrieval_result import RetrievalSourcePayload
+from app.llms.site_status import SERVICE_STATUS_TOOL, down_sites_note
 from app.llms.web_search import WEB_SEARCH_TOOL_NAME
 from app.llms.widgets import build_widgets
 from app.schemas.sponsored_access import SafeErrorDetails, SponsoredErrorCode
@@ -607,6 +608,8 @@ async def create_agent_token_generator[ResponseT](
         else {"input": 0, "output": 0, "total": 0}
     )
     tool_runs: dict[str, tuple[str, float, int, object]] = {}
+    answer: list[str] = []
+    status_checked = False
     try:
         agent_input = InputAgentState(
             messages=[message.model_dump() for message in messages],
@@ -652,6 +655,9 @@ async def create_agent_token_generator[ResponseT](
                             not is_error
                             and _tool_succeeded(output)
                             and artifact.get("failed") is not True
+                        )
+                        status_checked = status_checked or (
+                            succeeded and name == SERVICE_STATUS_TOOL
                         )
                         found = _search_sources(artifact)
                         capture_tool_called(
@@ -761,11 +767,15 @@ async def create_agent_token_generator[ResponseT](
                 streamed_text = True
                 if observation is not None:
                     observation.answer_chars += len(text)
+                answer.append(text)
                 yield token_event(text)
 
         if not streamed_text:
             yield RESET_EVENT
             yield error_event("no_answer", _NO_ANSWER_MSG)
+        # An answer that looked the status up already says it.
+        elif not status_checked and (note := await down_sites_note("".join(answer))):
+            yield token_event(f"\n\n{note}")
         if any(usage.values()):
             yield meta_event({"tokens": usage})
         yield DONE_EVENT
