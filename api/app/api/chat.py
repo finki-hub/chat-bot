@@ -959,6 +959,8 @@ async def _prepare_chat_response_stream(
         accepted = True
         preparation.phase = "context"
         session_id = safe_session_id(request.headers.get("X-PostHog-Session-Id"))
+        # Sent with the GPU API calls, so that they join the trace of this answer.
+        record_response_id(str(response_id))
         record_distinct_id(distinct_id)
         observation = StreamObservation(
             distinct_id=distinct_id,
@@ -1150,7 +1152,6 @@ async def chat(
     db: Database = db_dep,
 ) -> StreamingResponse:
     response_id = x_response_id or uuid4()
-    record_response_id(str(response_id))
     stream = _chat_response_stream(payload, request, db, response_id)
     response = _ChatStreamingResponse(stream, media_type="text/event-stream")
     response.headers["X-Response-Id"] = str(response_id)
