@@ -163,7 +163,7 @@ describe('conversation switch runtime', () => {
     );
 
     const animatedShell = screen
-      .getByText('Fresh answer')
+      .getByText('Fresh')
       .closest('[class~="motion-safe:animate-in"]');
 
     expect(animatedShell).not.toBeNull();

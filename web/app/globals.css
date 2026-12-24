@@ -250,6 +250,19 @@
   }
 }
 
+/* New words of an answer being written. */
+@media (prefers-reduced-motion: no-preference) {
+  fade-word {
+    animation: fade-word 200ms ease-out;
+  }
+}
+
+@keyframes fade-word {
+  from {
+    opacity: 0;
+  }
+}
+
 [data-theme-switch],
 [data-theme-switch] *,
 [data-theme-switch] ::before,

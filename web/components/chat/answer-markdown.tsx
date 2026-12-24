@@ -8,7 +8,9 @@ import {
 import { CitationRef } from '@/components/chat/citations';
 import { YearBar } from '@/components/chat/year-bar';
 import { CITATION_TAG, remarkCitations } from '@/lib/citations';
+import { FADE_WORD_TAG, remarkFadeWords } from '@/lib/fade-words';
 import { t } from '@/lib/i18n';
+import { useStreamedHere } from '@/lib/use-streamed-here';
 import { remarkYearBars, YEAR_BAR_TAG } from '@/lib/year-bars';
 
 const remarkPlugins = [
@@ -20,9 +22,20 @@ const finishedRemarkPlugins = [
   ...remarkPlugins,
   remarkYearBars,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
+const fadingRemarkPlugins = [
+  ...remarkPlugins,
+  remarkFadeWords,
+] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
+// Words keep their elements after the last one: rebuilding the text would clear
+// what the reader has selected.
+const finishedFadingRemarkPlugins = [
+  ...finishedRemarkPlugins,
+  remarkFadeWords,
+] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
 // hast property names, which React receives as `data-ref` and `data-share`.
 const allowedTags = {
   [CITATION_TAG]: ['dataRef'],
+  [FADE_WORD_TAG]: [],
   [YEAR_BAR_TAG]: ['dataShare'],
 };
 // These are custom tags, outside the intrinsic-element keys Components lists.
@@ -58,21 +71,27 @@ export const AnswerMarkdown = ({
 }: Omit<
   MessageResponseProps,
   'allowedTags' | 'components' | 'controls' | 'remarkPlugins' | 'translations'
->) => (
-  <MessageResponse
-    {...props}
-    allowedTags={allowedTags}
-    // Streamdown pads every list item; long answers read better a bit tighter.
-    // It also scrolls tables inside a short box; here they show all their rows.
-    // Columns stay as wide as their longest word; a wide table scrolls sideways.
-    className={`text-[15px] [&_li]:py-0.5 [&_[data-streamdown=table]]:wrap-break-word [&_[data-streamdown=table]_[data-streamdown=link]]:wrap-break-word [&_[data-streamdown=table-wrapper]>div]:max-h-none! ${props.className ?? ''}`}
-    components={components}
-    controls={controls}
-    remarkPlugins={
-      props.isAnimating === true ? remarkPlugins : finishedRemarkPlugins
-    }
-    translations={translations}
-  >
-    {children}
-  </MessageResponse>
-);
+>) => {
+  const animating = props.isAnimating === true;
+  const written = useStreamedHere(animating);
+  const finishedPlugins = written
+    ? finishedFadingRemarkPlugins
+    : finishedRemarkPlugins;
+
+  return (
+    <MessageResponse
+      {...props}
+      allowedTags={allowedTags}
+      // Streamdown pads every list item; long answers read better a bit tighter.
+      // It also scrolls tables inside a short box; here they show all their rows.
+      // Columns stay as wide as their longest word; a wide table scrolls sideways.
+      className={`text-[15px] [&_li]:py-0.5 [&_[data-streamdown=table]]:wrap-break-word [&_[data-streamdown=table]_[data-streamdown=link]]:wrap-break-word [&_[data-streamdown=table-wrapper]>div]:max-h-none! ${props.className ?? ''}`}
+      components={components}
+      controls={controls}
+      remarkPlugins={animating ? fadingRemarkPlugins : finishedPlugins}
+      translations={translations}
+    >
+      {children}
+    </MessageResponse>
+  );
+};

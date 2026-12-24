@@ -1,7 +1,7 @@
 import type { DynamicToolUIPart } from 'ai';
 
 import { TriangleAlert } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode } from 'react';
 
 import type { ErrorNotice, MyUIMessage, StatusPart } from '@/lib/api-types';
 
@@ -33,6 +33,7 @@ import { isSearchTool, searchToolLabel } from '@/lib/search-status';
 import { supersededToolCalls, toolCallStatus } from '@/lib/tool-calls';
 import { usePresence } from '@/lib/use-presence';
 import { useSearchStage } from '@/lib/use-search-stage';
+import { useStreamedHere } from '@/lib/use-streamed-here';
 
 export type AssistantMessageProps = {
   actions?: ReactNode;
@@ -734,17 +735,6 @@ const hasTextAfterFirstToolCall = (message: MyUIMessage): boolean =>
   nonEmptyTexts(
     message.parts.slice(message.parts.findIndex(isToolCallPart) + 1),
   ).length > 0;
-
-// Stays set once the answer streams here, so opening an old chat moves nothing.
-const useStreamedHere = (pending: boolean): boolean => {
-  const [streamed, setStreamed] = useState(pending);
-
-  if (pending && !streamed) {
-    setStreamed(true);
-  }
-
-  return streamed;
-};
 
 export const AssistantMessage = ({
   actions,
