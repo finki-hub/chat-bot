@@ -285,6 +285,11 @@ test('a phone on its side leaves most of the screen to the messages', async ({
   );
   await expect(page.getByTestId('chat-context-bar')).toBeHidden();
 
+  // The only way to change the theme.
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Промени тема' }),
+  ).toBeVisible();
+
   const thread = await page.getByRole('log').boundingBox();
 
   expect(thread?.height).toBeGreaterThanOrEqual(230);

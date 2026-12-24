@@ -6,7 +6,7 @@ import { questionTooLong } from '@/lib/question-length';
 export const LengthNotice = ({ question }: { question: string }) =>
   questionTooLong(question) ? (
     <p
-      className="px-4 py-1 text-xs text-destructive"
+      className="px-4 py-1 sideways:pt-2 text-xs text-destructive"
       data-composer-note
     >
       <span role="alert">{t('composer.tooLong')}</span>

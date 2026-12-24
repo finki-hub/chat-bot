@@ -228,14 +228,14 @@ export const ComposerActions = ({
     <>
       {quota?.remaining === 0 ? (
         <p
-          className="px-4 pb-1 text-xs text-muted-foreground"
+          className="px-4 pb-1 text-xs sideways:pt-2 text-muted-foreground"
           data-composer-note
           data-testid="quota-used-up"
         >
           {quotaSentence(quota)}
         </p>
       ) : null}
-      <div className="flex items-center gap-1.5 px-2 pb-2 sideways:py-1">
+      <div className="flex items-center gap-1.5 px-2 pb-2 sideways:ml-auto sideways:py-1">
         <div
           className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-0.5 sm:justify-end"
           data-testid="composer-chip-scroll"

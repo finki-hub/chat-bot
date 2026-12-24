@@ -113,8 +113,8 @@ export const Header = ({
             )}
           </div>
         )}
-        {/* On phones the open conversation's controls take its place. */}
-        <div className={conversation === undefined ? '' : 'compact:hidden'}>
+        {/* On upright phones the open conversation's controls take its place. */}
+        <div className={conversation === undefined ? '' : 'max-sm:hidden'}>
           <ThemeToggle />
         </div>
       </div>
