@@ -23,7 +23,10 @@ export const YearBar = ({
           style={{ width: `${width}%` }}
         />
       </span>
-      <span className="flex-1 whitespace-nowrap tabular-nums">{children}</span>
+      {/* The number was already readable before the bar joined it. */}
+      <span className="flex-1 whitespace-nowrap tabular-nums [&_fade-word]:animate-none!">
+        {children}
+      </span>
     </span>
   );
 };

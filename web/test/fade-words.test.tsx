@@ -28,8 +28,8 @@ describe('fading words', () => {
       </AnswerMarkdown>,
     );
 
-    expect(words(container).slice(0, 2)).toStrictEqual([first, second]);
     expect(words(container)[0]).toBe(first);
+    expect(words(container)[1]).toBe(second);
     expect(container).toHaveTextContent('Плати 2.000 денари преку iKnow.');
     expect(screen.getByText('iKnow').closest('fade-word')).toBeNull();
   });
