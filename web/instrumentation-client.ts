@@ -155,7 +155,9 @@ if (
           : undefined;
       const keptPathname = kept['$pathname'];
       const exception =
-        event.event === '$exception' ? sanitizeException(event.properties) : {};
+        event.event === '$exception'
+          ? sanitizeException(event.properties, location.origin)
+          : {};
       if (exception === null) {
         return null;
       }

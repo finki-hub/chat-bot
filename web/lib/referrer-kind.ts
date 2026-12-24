@@ -66,15 +66,6 @@ const HOSTS: ReadonlyArray<readonly [ReferrerKind, readonly string[]]> = [
 // Exact hosts, so Classroom or Gmail do not count as a search.
 const GOOGLE_SEARCH = /^(?:w{3}\.)?google\.(?:[a-z]{2,3}|com?\.[a-z]{2})$/u;
 
-const KINDS: ReadonlySet<unknown> = new Set<ReferrerKind>([
-  'direct',
-  'other',
-  ...HOSTS.map(([kind]) => kind),
-]);
-
-export const isReferrerKind = (value: unknown): value is ReferrerKind =>
-  KINDS.has(value);
-
 // Where a visit came from, as a category: the referrer itself is never sent.
 export const referrerKind = (referrer: string): ReferrerKind => {
   if (referrer === '') return 'direct';

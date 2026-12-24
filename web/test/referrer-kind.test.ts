@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isReferrerKind,
-  pageviewReferrerKind,
-  referrerKind,
-} from '@/lib/referrer-kind';
+import { pageviewReferrerKind, referrerKind } from '@/lib/referrer-kind';
 
 describe('referrerKind', () => {
   it.each([
@@ -20,11 +16,6 @@ describe('referrerKind', () => {
     ['not a url', 'other'],
   ])('maps %j to %s', (referrer, kind) => {
     expect(referrerKind(referrer)).toBe(kind);
-    expect(isReferrerKind(kind)).toBe(true);
-  });
-
-  it('accepts only the fixed kinds', () => {
-    expect(isReferrerKind('https://www.google.com/')).toBe(false);
   });
 });
 
