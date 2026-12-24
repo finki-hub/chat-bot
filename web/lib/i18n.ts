@@ -403,6 +403,7 @@ export const messages = {
   'toolLabel.payments': 'Проверка на уплатите',
   'toolLabel.quote': 'Барање цитат',
   'toolLabel.rooms': 'Проверка на просториите',
+  'toolLabel.serviceStatus': 'Проверка дали работат сервисите',
   'toolLabel.staff': 'Проверка на податоците за вработените',
   'toolLabel.stats': 'Проверка на бројките',
   'toolLabel.studyPrograms': 'Проверка на студиските програми',

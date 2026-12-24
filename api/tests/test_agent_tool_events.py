@@ -374,6 +374,7 @@ _LIVE_TOOLS = [
     "query_data",
     "list_partners",
     "list_internships",
+    "list_service_status",
     "get_leadership",
     "get_course",
     "find_theses",
