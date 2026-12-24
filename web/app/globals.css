@@ -9,6 +9,11 @@
 @source '../node_modules/@streamdown/mermaid/dist/*.js';
 
 @custom-variant dark ([data-kb-theme="dark"] &);
+/* Phones either way up; roomy is everything else. */
+@custom-variant compact (@media (width < 40rem) or (height <= 500px));
+@custom-variant roomy (@media (width >= 40rem) and (height > 500px));
+/* A phone on its side. */
+@custom-variant sideways (@media (width >= 40rem) and (height <= 500px));
 
 @theme inline {
   --color-background: hsl(var(--background));

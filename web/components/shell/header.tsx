@@ -45,7 +45,7 @@ export const Header = ({
   sidebarTriggerRef,
 }: HeaderProps) => (
   <header className="z-30 shrink-0 border-b border-border/60 bg-background pt-[env(safe-area-inset-top)]">
-    <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-1.5 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
+    <div className="flex min-h-14 flex-wrap items-center gap-2 px-3 py-1.5 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0 sideways:h-12 sideways:min-h-12">
       <IconButton
         aria-expanded={sidebarOpen}
         aria-label={t('header.toggleSidebar')}
@@ -59,19 +59,19 @@ export const Header = ({
       </IconButton>
       <img
         alt="ФИНКИ Хаб"
-        className="hidden h-9 w-9 shrink-0 object-contain sm:block"
+        className="hidden h-9 w-9 shrink-0 object-contain roomy:block"
         src="/logo.png"
       />
       <h1
         className={`min-w-24 flex-1 truncate text-base font-bold leading-tight tracking-tight sm:min-w-0 sm:text-lg ${
-          conversation === undefined ? '' : 'max-sm:sr-only'
+          conversation === undefined ? '' : 'compact:sr-only'
         }`}
       >
         {t('header.title')}
       </h1>
       {conversation === undefined ? null : (
         <p
-          className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight sm:hidden"
+          className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight roomy:hidden"
           data-testid="header-conversation-title"
           title={conversation.title}
         >
@@ -80,7 +80,7 @@ export const Header = ({
       )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <IconLink
-          className="hidden sm:inline-flex"
+          className="hidden roomy:inline-flex"
           href="https://github.com/finki-hub/chat-bot"
           rel="noopener noreferrer"
           target="_blank"
@@ -89,7 +89,7 @@ export const Header = ({
           <GitHubIcon />
         </IconLink>
         {conversation === undefined ? null : (
-          <div className="flex items-center gap-2 sm:hidden">
+          <div className="flex items-center gap-2 roomy:hidden">
             <ExportConversationButton
               disabled={conversation.exportDisabled}
               messages={conversation.messages}
@@ -114,7 +114,7 @@ export const Header = ({
           </div>
         )}
         {/* On phones the open conversation's controls take its place. */}
-        <div className={conversation === undefined ? '' : 'max-sm:hidden'}>
+        <div className={conversation === undefined ? '' : 'compact:hidden'}>
           <ThemeToggle />
         </div>
       </div>

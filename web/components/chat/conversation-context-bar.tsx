@@ -24,7 +24,7 @@ export const ConversationContextBar = ({
   <section
     aria-label={t('conversation.contextLabel')}
     // On phones the app header carries the title and share control instead.
-    className="flex min-h-14 shrink-0 max-sm:hidden items-center gap-3 border-b border-border/60 bg-background/95 px-3 sm:min-h-12 sm:px-4 [@media(max-height:500px)]:min-h-11"
+    className="flex min-h-14 shrink-0 compact:hidden items-center gap-3 border-b border-border/60 bg-background/95 px-3 sm:min-h-12 sm:px-4"
     data-testid="chat-context-bar"
   >
     <h2

@@ -401,7 +401,7 @@ export const Sidebar = ({
   const sidebarContent = (
     // Fixed width on desktop so the content doesn't reflow as the panel slides.
     <div
-      className={`${mobile ? 'w-full min-w-0' : 'w-64'} flex h-full flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]`}
+      className={`${mobile ? 'w-full min-w-0' : 'w-72'} flex h-full flex-col gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]`}
     >
       <button
         className="group inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200 hover:border-primary/40 hover:bg-muted hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
@@ -523,7 +523,7 @@ export const Sidebar = ({
       aria-hidden={synced ? !open : undefined}
       aria-label={t('sidebar.label')}
       className={cn(
-        'static z-auto w-64 shrink-0 overflow-hidden border-r border-border/60 bg-muted/30',
+        'static z-auto w-72 shrink-0 overflow-hidden border-r border-border/60 bg-muted/30',
         synced
           ? 'transition-[width] duration-300 ease-in-out'
           : 'transition-none',
