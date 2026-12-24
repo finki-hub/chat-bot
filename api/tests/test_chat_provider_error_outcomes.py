@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessageChunk
 from app.api import chat as chat_api
 from app.data.connection import Database
 from app.data.db import get_db
-from app.llms import agents
+from app.llms import agents, gpu_api
 from app.llms import chat as llm_chat
 from app.llms import openai as openai_module
 from app.utils import posthog_client
@@ -412,3 +412,33 @@ async def test_provider_limit_on_free_model_reports_it_unavailable(
     assert _PRIVATE_ERROR not in response.text
     _assert_outcome(captured, "provider_error", provider_failure=True)
     assert _properties(captured, "model_error")["status_code"] == 402
+
+
+@pytest.mark.anyio
+async def test_gpu_api_calls_of_an_answer_carry_its_ids(monkeypatch, captured):
+    app, *_ = _configure_route(monkeypatch, case="success", mode="byok")
+    forwarded = []
+
+    class GraphEdge:
+        async def astream_events(self, _agent_input, _config, *, version):
+            assert version == "v2"
+            forwarded.append(gpu_api._forwarded_headers())
+            yield {
+                "event": "on_chat_model_stream",
+                "data": {"chunk": AIMessageChunk(content="answer")},
+            }
+
+    monkeypatch.setattr(openai_module, "create_agent", lambda *a, **kw: GraphEdge())
+    headers = {"X-Response-Id": str(uuid4()), "X-Distinct-Id": "visitor-1"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.post(
+            "/chat/",
+            json=_payload().model_dump(mode="json"),
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    assert forwarded == [headers]
