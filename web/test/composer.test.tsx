@@ -25,6 +25,8 @@ const OLLAMA_UNKNOWN_NAME = 'qwen3:14b';
 const MODEL_SELECTOR_TEST_ID = 'composer-model';
 const COMPOSER_INPUT_TEST_ID = 'composer-input';
 const SUBMIT_TEST_ID = 'composer-submit';
+const QUEUE_TEST_ID = 'composer-queue';
+const QUEUED_TEST_ID = 'question-queued';
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
 
@@ -192,6 +194,30 @@ describe('Composer before the models load', () => {
   });
 });
 
+const queue = async (key: string) => {
+  const onSubmit = vi
+    .fn<(text: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
+  const onStop = vi.fn<() => void>();
+  const at = (overrides: Partial<ComponentProps<typeof Composer>>) =>
+    loadingComposer(onSubmit, {
+      models: MODELS,
+      modelsLoading: false,
+      onStop,
+      ...overrides,
+    });
+  const view = render(at({ status: 'streaming' }));
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId(COMPOSER_INPUT_TEST_ID), 'А потоа?');
+  await (key === 'button'
+    ? user.click(screen.getByTestId(QUEUE_TEST_ID))
+    : user.keyboard(key));
+
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  return { at, onStop, onSubmit, user, view };
+};
+
 describe('Composer', () => {
   it('says when the question is too long instead of cutting it', () => {
     const { onSubmit } = setup();
@@ -292,6 +318,58 @@ describe('Composer', () => {
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
 
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  describe('while an answer is written', () => {
+    it.each(['{Enter}', 'button'])(
+      'sends the next question after it (%s)',
+      async (key) => {
+        const { at, onSubmit, view } = await queue(key);
+
+        expect(screen.getByTestId(QUEUED_TEST_ID)).toBeVisible();
+        expect(screen.queryByTestId(QUEUE_TEST_ID)).toBeNull();
+
+        view.rerender(at({ status: 'ready' }));
+        await waitFor(() => {
+          expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
+        });
+
+        expect(onSubmit).toHaveBeenCalledExactlyOnceWith('А потоа?');
+      },
+    );
+
+    it('keeps the question in the box when the answer fails', async () => {
+      const { at, onSubmit, view } = await queue('{Enter}');
+
+      view.rerender(at({ answerFailed: true, status: 'streaming' }));
+      view.rerender(at({ answerFailed: true, status: 'ready' }));
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue(
+        'А потоа?',
+      );
+    });
+
+    it('keeps the question in the box when the answer is stopped', async () => {
+      const { at, onStop, onSubmit, user, view } = await queue('{Enter}');
+
+      await user.click(screen.getByTestId(SUBMIT_TEST_ID));
+      view.rerender(at({ status: 'ready' }));
+
+      expect(onStop).toHaveBeenCalledOnce();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('can be told not to send it', async () => {
+      const { at, onSubmit, user, view } = await queue('{Enter}');
+
+      await user.click(
+        screen.getByRole('button', { name: 'Откажи го испраќањето' }),
+      );
+      view.rerender(at({ status: 'ready' }));
+
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
   });
 
   it('calls onStop when the submit button is clicked while streaming', () => {

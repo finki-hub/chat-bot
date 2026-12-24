@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 
 type HeldQuestion = {
+  // Waits for the answer being written, not for the models.
+  readonly afterAnswer: boolean;
   readonly conversationId: null | string | undefined;
   readonly text: string;
 };
 
-type UseHeldQuestionOptions = HeldQuestion & {
+type UseHeldQuestionOptions = Omit<HeldQuestion, 'afterAnswer'> & {
+  // The student should see what went wrong before asking on.
+  readonly answerFailed: boolean;
   readonly ready: boolean;
   readonly send: () => Promise<void>;
   // Nothing can answer any more, so the question must not go out later.
   readonly unanswerable: boolean;
 };
 
-// A question sent before the models loaded, held until one can answer it.
+// A question sent before the models loaded or while an answer is being written,
+// held until it can be answered.
 export const useHeldQuestion = ({
+  answerFailed,
   conversationId,
   ready,
   send,
@@ -25,6 +31,7 @@ export const useHeldQuestion = ({
   if (
     question !== null &&
     (unanswerable ||
+      (answerFailed && question.afterAnswer) ||
       question.text !== text ||
       question.conversationId !== conversationId)
   ) {
@@ -58,8 +65,8 @@ export const useHeldQuestion = ({
       setQuestion(null);
     },
     held,
-    hold: () => {
-      setQuestion({ conversationId, text });
+    hold: (afterAnswer: boolean) => {
+      setQuestion({ afterAnswer, conversationId, text });
     },
   };
 };

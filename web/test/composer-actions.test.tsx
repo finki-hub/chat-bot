@@ -56,6 +56,7 @@ const createProps = (
   modelSelectDisabled: false,
   onButtonClick: vi.fn<() => void>(),
   onModelChange: vi.fn<(model: string) => void>(),
+  onQueue: undefined,
   onReasoningChange: vi.fn<(reasoning: boolean) => void>(),
   reasoning: false,
   showModelPlaceholder: false,
