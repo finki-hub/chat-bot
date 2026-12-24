@@ -195,7 +195,15 @@ const ChatWorkspace = () => {
   );
 
   useEffect(() => {
-    if (modelsLoading || modelsError || availableModels.length === 0) {
+    // The chosen model may need the user's own key, which can load later.
+    const awaitingKey =
+      credentialsLoading && modelList.some((entry) => entry.id === model);
+    if (
+      modelsLoading ||
+      modelsError ||
+      awaitingKey ||
+      availableModels.length === 0
+    ) {
       return;
     }
     const recovered = recoverSelectedModel(
@@ -206,7 +214,15 @@ const ChatWorkspace = () => {
     if (recovered !== model) {
       setModel(recovered);
     }
-  }, [availableModels, modelsLoading, modelsError, model, setModel]);
+  }, [
+    availableModels,
+    credentialsLoading,
+    model,
+    modelList,
+    modelsError,
+    modelsLoading,
+    setModel,
+  ]);
   const {
     activeError,
     activeId,

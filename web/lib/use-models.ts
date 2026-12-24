@@ -51,7 +51,8 @@ export const useModels = () => {
   });
   return {
     isError: query.isError || query.data?.source === 'error',
-    isLoading: query.isLoading,
+    // The query waits for the session, without counting as loading itself.
+    isLoading: sessionKey === null || query.isLoading,
     models: query.data?.models ?? [],
     refetch: query.refetch,
     source: query.data?.source,
