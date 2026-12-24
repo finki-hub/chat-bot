@@ -175,6 +175,11 @@
   padding-inline-start: 1.625rem;
 }
 
+[data-streamdown='ordered-list'][data-wide-marker] {
+  list-style-position: inside;
+  padding-inline-start: 0;
+}
+
 /* Copy, download and full screen above a table: 22px icons, too small to tap. */
 @media (pointer: coarse) {
   [data-streamdown='table-wrapper']

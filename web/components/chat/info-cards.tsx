@@ -66,16 +66,16 @@ export const TitledCard = ({
     data-testid={testId}
   >
     <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
-      <span className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <Icon
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground"
         />
-        <span className="min-w-0">
+        <div className="min-w-0">
           <h3 className="text-sm font-medium tracking-normal">{label}</h3>
           {subtitle}
-        </span>
-      </span>
+        </div>
+      </div>
       {action}
     </header>
     {children}

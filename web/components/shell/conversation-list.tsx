@@ -72,10 +72,10 @@ const ConversationGroupSection = ({
   );
 };
 
-// Shows the open chat when it sits outside the visible part of the list. Only the
-// list moves: scrollIntoView could also shift the page around it.
+// Shows the open chat when no part of its row is visible, so a click never moves
+// the list. Only the list scrolls: scrollIntoView could also shift the page.
 const revealRow = (row: HTMLLIElement | null) => {
-  const list = row?.closest('[data-conversation-scroll]');
+  const list = row?.closest<HTMLElement>('[data-conversation-scroll]');
 
   if (!row || !list) {
     return;
@@ -84,9 +84,13 @@ const revealRow = (row: HTMLLIElement | null) => {
   const { bottom, height, top } = list.getBoundingClientRect();
   const rowBox = row.getBoundingClientRect();
 
-  if (height > 0 && (rowBox.top < top || rowBox.bottom > bottom)) {
-    list.scrollTop += rowBox.top - top - (height - rowBox.height) / 2;
+  if (height === 0 || (rowBox.bottom > top && rowBox.top < bottom)) {
+    return;
   }
+
+  // The phone drawer opens with a zoom, which scales what is measured here.
+  const scale = height / list.offsetHeight;
+  list.scrollTop += (rowBox.top - top - (height - rowBox.height) / 2) / scale;
 };
 
 export type ConversationListProps = {

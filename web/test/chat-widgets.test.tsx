@@ -123,7 +123,9 @@ describe('ChatWidgets', () => {
     );
     const section = screen.getByRole('region', { name: 'Распоред на часови' });
 
-    expect(within(section).getAllByText('Марија Михова')).toHaveLength(1);
+    expect(
+      within(section).getAllByText('Марија Михова', { exact: true }),
+    ).toHaveLength(1);
     expect(
       within(section).getByText('Марија Михова, Ристе Стојанов'),
     ).toBeInTheDocument();

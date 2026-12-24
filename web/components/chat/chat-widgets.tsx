@@ -322,6 +322,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
         <>
           {staff.length === 0 ? null : (
             <span className="block text-xs text-muted-foreground">
+              <span className="sr-only">{t('widgets.staff')}: </span>
               {staff.join(', ')}
             </span>
           )}
