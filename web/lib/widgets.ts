@@ -1249,7 +1249,7 @@ export const selectPayments = (
   return byMention(found, MAX_SHOWN_PAYMENTS);
 };
 
-const MONTHS = [
+export const MONTHS = [
   'јануари',
   'февруари',
   'март',

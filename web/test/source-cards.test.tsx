@@ -81,7 +81,7 @@ describe('SourceCards', () => {
     expect(snippetRegion?.querySelectorAll('img')).toHaveLength(0);
 
     await user.click(cardButton);
-    const markdownLink = screen.getByRole('button', { name: 'reference link' });
+    const markdownLink = screen.getByRole('link', { name: 'reference link' });
 
     expect(screen.getByText('expanded details').tagName).toBe('EM');
     expect(snippetRegion).not.toHaveAttribute('aria-hidden');

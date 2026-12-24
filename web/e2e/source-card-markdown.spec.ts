@@ -125,7 +125,7 @@ test('renders source Markdown in collapsed and expanded cards', async ({
   await expect(sourceSnippetRegion.locator('em')).toHaveText(
     'проширена содржина',
   );
-  const markdownLink = page.getByRole('button', { name: 'врска' });
+  const markdownLink = page.getByRole('link', { name: 'врска' });
 
   await expect(markdownLink).toBeVisible();
   await markdownLink.focus();

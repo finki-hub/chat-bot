@@ -13,7 +13,9 @@ describe('SharedChatScreen', () => {
       />,
     );
 
-    expect(screen.getByTestId('shared-updated')).toHaveTextContent('2026');
+    expect(screen.getByTestId('shared-updated')).toHaveTextContent(
+      '14 ноември 2026',
+    );
     expect(
       screen.getByRole('link', { name: 'Постави свое прашање' }),
     ).toHaveAttribute('href', '/');
