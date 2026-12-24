@@ -11,6 +11,7 @@ const SHARE_LABEL = 'Сподели разговор';
 const COPY_LINK_LABEL = 'Копирај ја врската';
 const STOP_SHARING_LABEL = 'Прекини споделување';
 const SHARED_LABEL = 'Споделен разговор';
+const SEND_LABEL = 'Испрати ја врската';
 const CREATE_LABEL = 'Создај врска';
 const SHARE_TOKEN = '018f0f36-2b1d-7cc0-a50b-5f2d90c91d23';
 const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
@@ -269,5 +270,60 @@ describe('ShareConversationButton failure handling', () => {
     expect(
       screen.getByRole('button', { name: STOP_SHARING_LABEL }),
     ).toBeEnabled();
+  });
+});
+
+describe('ShareConversationButton share menu', () => {
+  const share = vi.fn<(data: ShareData) => Promise<void>>();
+
+  beforeEach(() => {
+    setupSharingTests();
+    share.mockReset().mockResolvedValue();
+    Object.assign(navigator, { share });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share');
+    teardownSharingTests();
+  });
+
+  const openShared = async (coarse: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: coarse }));
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ shareToken: SHARE_TOKEN }, { status: 200 }),
+    );
+    const { ShareConversationButton } =
+      await import('@/components/chat/share-conversation-button');
+    render(<ShareConversationButton conversationId="conversation-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: SHARED_LABEL }));
+  };
+
+  it('opens with the link on a touch device', async () => {
+    await openShared(true);
+    fireEvent.click(screen.getByRole('button', { name: SEND_LABEL }));
+
+    expect(share).toHaveBeenCalledExactlyOnceWith({
+      url: `http://localhost:3000/share/${SHARE_TOKEN}`,
+    });
+  });
+
+  it.each([
+    ['AbortError', 0],
+    ['InvalidStateError', 0],
+    ['NotAllowedError', 1],
+  ])('copies the link only when it cannot open (%s)', async (name, copies) => {
+    share.mockRejectedValue(new DOMException('', name));
+    await openShared(true);
+    fireEvent.click(screen.getByRole('button', { name: SEND_LABEL }));
+    await act(() => Promise.resolve());
+
+    expect(writeText).toHaveBeenCalledTimes(copies);
+  });
+
+  it('is left out on a computer', async () => {
+    await openShared(false);
+
+    expect(screen.queryByRole('button', { name: SEND_LABEL })).toBeNull();
+    expect(screen.getByRole('button', { name: COPY_LINK_LABEL })).toBeEnabled();
   });
 });

@@ -65,6 +65,7 @@ const EVENT_PROPERTIES = new Map(
     follow_up_clicked: ['position', 'response_id', 'suggestion_count'],
     question_edited: ['message_count', 'message_index'],
     question_queued: [],
+    share_link_sent: [],
     sources_opened: ['response_id', 'source_count'],
   }).map(([event, properties]) => [
     event,
