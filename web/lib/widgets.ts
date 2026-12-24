@@ -1173,7 +1173,11 @@ export const selectRooms = (
   return byMention(found, MAX_SHOWN_ROOMS);
 };
 
-export type ShownPayment = Payment & { payee: string };
+export type ShownPayment = Payment & {
+  // The labels of the variants the answer talks about.
+  named: readonly string[];
+  payee: string;
+};
 
 const MAX_SHOWN_PAYMENTS = 3;
 const STEM_LENGTH = 5;
@@ -1230,17 +1234,17 @@ export const selectPayments = (
     }
 
     for (const payment of widget.items) {
-      const indexes = [
-        payment.title,
-        ...(payment.variants ?? []).map((variant) => variant.label),
-      ]
+      const named = (payment.variants ?? [])
+        .map((variant) => variant.label)
+        .filter((label) => paymentNameIndex(answer, label) !== -1);
+      const indexes = [payment.title, ...named]
         .map((name) => paymentNameIndex(answer, name))
         .filter((index) => index !== -1);
 
       if (indexes.length > 0 && !found.has(payment.url)) {
         found.set(payment.url, {
           index: Math.min(...indexes),
-          item: { ...payment, payee: widget.payee },
+          item: { ...payment, named, payee: widget.payee },
         });
       }
     }

@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { denars } from '@/lib/denars';
@@ -108,5 +108,81 @@ describe('payment cards', () => {
     expect(
       within(card).getByRole('link', { name: 'Пополни уплатница' }),
     ).toHaveAttribute('href', 'https://payments.finki-hub.com/study-freeze/');
+  });
+
+  it('starts with the variant the answer talks about', () => {
+    render(
+      <ChatWidgets
+        answer="Испишувањето чини 3.000 денари."
+        widgets={[
+          {
+            ...payments,
+            items: [
+              {
+                revenueCode: '723019',
+                title: 'Друга уплата кон ФИНКИ',
+                url: 'https://payments.finki-hub.com/other/',
+                variants: [
+                  { label: 'Внесете сами' },
+                  { amount: 2_000, label: 'Комисиско полагање испит' },
+                  { amount: 3_000, label: 'Испишување' },
+                  { amount: 1_500, label: 'Промена на изборен предмет' },
+                ],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    const card = screen.getByRole('listitem', {
+      name: 'Друга уплата кон ФИНКИ',
+    });
+    const labels = () =>
+      within(within(card).getByRole('list'))
+        .getAllByRole('listitem')
+        .map((item) => item.firstChild?.textContent);
+
+    expect(labels()).toStrictEqual(['Испишување']);
+
+    fireEvent.click(
+      within(card).getByRole('button', { name: 'Прикажи ги сите (3)' }),
+    );
+
+    expect(labels()).toStrictEqual([
+      'Испишување',
+      'Комисиско полагање испит',
+      'Промена на изборен предмет',
+    ]);
+  });
+
+  it('copies only what a payment form takes', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    try {
+      render(
+        <ChatWidgets
+          answer="Мирувањето на студиите чини 2.000 денари."
+          widgets={[payments]}
+        />,
+      );
+
+      for (const [name, value] of [
+        ['Примач', '100000000063095'],
+        ['Сметка на корисникот', '160016170078813'],
+        ['Приходна шифра', '723012'],
+      ] as const) {
+        fireEvent.click(
+          screen.getByRole('button', { name: `Копирај: ${name}` }),
+        );
+
+        expect(writeText).toHaveBeenLastCalledWith(value);
+      }
+
+      await expect(screen.findAllByText('Копирано')).resolves.toHaveLength(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
