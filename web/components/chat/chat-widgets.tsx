@@ -3,7 +3,6 @@
 import {
   BriefcaseBusiness,
   CalendarDays,
-  CalendarPlus,
   ExternalLink,
   type LucideIcon,
   MapPin,
@@ -20,10 +19,11 @@ import { ExamCards } from '@/components/chat/exam-card';
 import { ExamSessionCards } from '@/components/chat/exam-session-card';
 import {
   BuildingCards,
+  CalendarButton,
   PersonCard,
   RoomCards,
-  SectionTitle,
   SemesterCard,
+  TitledCard,
 } from '@/components/chat/info-cards';
 import { PaymentCards } from '@/components/chat/payment-card';
 import { Button } from '@/components/ui/button';
@@ -122,7 +122,7 @@ const AnnouncementCard = ({
   return (
     <li className="min-w-0">
       <a
-        className="group/card flex h-full min-w-0 flex-col rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:border-border hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="group/card flex h-full min-w-0 flex-col rounded-md p-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         href={item.url}
         rel="noopener noreferrer"
         target="_blank"
@@ -172,17 +172,14 @@ const AnnouncementCards = ({
     boards.size === 1 ? (items[0]?.board ?? 'огласи') : 'огласи';
 
   return (
-    <section
-      aria-label={BOARD_LABELS[board]}
-      data-testid="widget-announcements"
+    <TitledCard
+      icon={BOARD_ICONS[board]}
+      label={BOARD_LABELS[board]}
+      testId="widget-announcements"
     >
-      <SectionTitle
-        icon={BOARD_ICONS[board]}
-        label={BOARD_LABELS[board]}
-      />
       <ul
         className={cn(
-          'grid gap-2',
+          'grid gap-1 p-1',
           items.length > 1 && 'sm:grid-cols-2',
           items.length > 2 && 'lg:grid-cols-3',
         )}
@@ -195,7 +192,7 @@ const AnnouncementCards = ({
           />
         ))}
       </ul>
-    </section>
+    </TitledCard>
   );
 };
 
@@ -228,7 +225,21 @@ const EntryDetail = ({
   </span>
 );
 
-const TimetableRow = ({ entry }: { entry: TimetableEntry }) => {
+// The teachers of every class, named once above a timetable of several.
+const sharedStaff = (entries: readonly TimetableEntry[]): readonly string[] =>
+  entries.length < 2
+    ? []
+    : (entries[0]?.staff ?? []).filter((name) =>
+        entries.every((entry) => entry.staff.includes(name)),
+      );
+
+const TimetableRow = ({
+  entry,
+  shared,
+}: {
+  entry: TimetableEntry;
+  shared: readonly string[];
+}) => {
   const kind = kindLabel(entry.kind);
 
   return (
@@ -260,7 +271,7 @@ const TimetableRow = ({ entry }: { entry: TimetableEntry }) => {
               value={entry.room}
             />
           )}
-          {entry.staff.length === 0 ? null : (
+          {entry.staff.length === shared.length ? null : (
             <EntryDetail
               icon={UserRound}
               label={t('widgets.staff')}
@@ -291,46 +302,39 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   const start = formatDocumentDate(widget.start);
   const end = formatDocumentDate(widget.end);
   const calendar = timetableCalendar(widget);
+  const staff = sharedStaff(entries);
 
   return (
-    <section
-      aria-label={t('widgets.timetable')}
-      className="rounded-lg border border-border/70 bg-muted/20"
-      data-testid="widget-timetable"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <CalendarDays
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
-          />
-          <span className="min-w-0">
-            <span className="block text-sm font-medium">
-              {t('widgets.timetable')}
-            </span>
-            {start === null || end === null ? null : (
-              <span className="block text-xs tabular-nums text-muted-foreground">
-                {start} – {end}
-              </span>
-            )}
-          </span>
-        </span>
-        {calendar === null ? null : (
-          <Button
-            className="min-h-11 sm:pointer-fine:min-h-8"
+    <TitledCard
+      action={
+        calendar === null ? null : (
+          <CalendarButton
             onClick={() => {
               downloadCalendar(calendar, 'raspored-finki.ics');
             }}
-            size="sm"
             title={t('widgets.addToCalendarHint')}
-            type="button"
-            variant="outline"
-          >
-            <CalendarPlus aria-hidden="true" />
-            {t('widgets.addToCalendar')}
-          </Button>
-        )}
-      </header>
+          />
+        )
+      }
+      icon={CalendarDays}
+      label={t('widgets.timetable')}
+      subtitle={
+        <>
+          {staff.length === 0 ? null : (
+            <span className="block text-xs text-muted-foreground">
+              <span className="sr-only">{t('widgets.staff')}: </span>
+              {staff.join(', ')}
+            </span>
+          )}
+          {start === null || end === null ? null : (
+            <span className="block text-xs tabular-nums text-muted-foreground">
+              {start} – {end}
+            </span>
+          )}
+        </>
+      }
+      testId="widget-timetable"
+    >
       <div
         className="space-y-3 px-3 py-3"
         id={listId}
@@ -347,6 +351,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
                   <TimetableRow
                     entry={entry}
                     key={`${entry.day}-${entry.starts}-${entry.course}-${entry.groups ?? ''}-${entry.room ?? ''}`}
+                    shared={staff}
                   />
                 ))}
             </ul>
@@ -372,7 +377,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
           </Button>
         </div>
       ) : null}
-    </section>
+    </TitledCard>
   );
 };
 

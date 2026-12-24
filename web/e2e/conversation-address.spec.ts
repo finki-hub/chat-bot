@@ -114,3 +114,24 @@ test('a return to a tab with unsent text keeps its conversation', async ({
   await expect(page).toHaveURL(ADDRESS_A);
   await expect(page.getByTestId(COMPOSER)).toHaveValue(DRAFT);
 });
+
+test('opening an older conversation shows its row in the sidebar', async ({
+  page,
+}) => {
+  await install(page);
+  const conversations = Array.from({ length: 60 }, (_, index) => ({
+    id: index === 55 ? 'a' : `other-${index}`,
+    model: null,
+    title: index === 55 ? TITLES.a : `Разговор ${index}`,
+  }));
+  await page.route('**/api/chat', async (route) => {
+    await (route.request().method() === 'GET'
+      ? route.fulfill({ json: conversations })
+      : route.fallback());
+  });
+
+  await page.goto('/?c=a');
+
+  await expect(page.getByTestId('conversation-a')).toBeInViewport();
+  await expect(page.getByTestId('conversation-other-0')).not.toBeInViewport();
+});

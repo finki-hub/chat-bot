@@ -180,11 +180,27 @@ const AnswerLink = ({
 // its description is shown.
 const imageText = ({ alt }: { alt?: string | undefined }) => <>{alt}</>;
 
+// "2026. година" starts a list at 2026, whose marker is too wide for the space
+// kept beside a list, so it goes inside the text.
+const OrderedList = ({
+  node: _node,
+  start,
+  ...props
+}: ComponentProps<"ol"> & { node?: unknown }) => (
+  <ol
+    className="list-decimal whitespace-normal"
+    data-streamdown="ordered-list"
+    data-wide-marker={(start ?? 1) > 99 ? "" : undefined}
+    start={start}
+    {...props}
+  />
+);
+
 export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => {
     // Kept between renders, so a streaming answer redraws only its new blocks.
     const allComponents = useMemo(
-      () => ({ a: AnswerLink, img: imageText, ...components }),
+      () => ({ a: AnswerLink, img: imageText, ol: OrderedList, ...components }),
       [components]
     );
 

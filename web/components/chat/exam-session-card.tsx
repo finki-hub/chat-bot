@@ -2,12 +2,13 @@ import { CalendarClock, ExternalLink } from 'lucide-react';
 
 import type { ExamSession } from '@/lib/widgets';
 
-import { CalendarButton, SectionTitle } from '@/components/chat/info-cards';
+import { CalendarButton, TitledCard } from '@/components/chat/info-cards';
 import {
   dayNumber,
   downloadCalendar,
   examSessionsCalendar,
 } from '@/lib/calendar';
+import { cardGrid } from '@/lib/card-grid';
 import { daysText } from '@/lib/day-text';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
@@ -29,7 +30,7 @@ const ExamSessionCard = ({
   session: ExamSession;
   today: null | string;
 }) => (
-  <li className="flex min-w-0 flex-col gap-1 rounded-lg border border-border/70 bg-muted/20 p-3">
+  <li className="flex min-w-0 flex-col gap-1 p-3">
     <span className="text-sm font-medium">{session.session}</span>
     <span className="text-base font-semibold tabular-nums">
       {formatDocumentDate(session.starts)} – {formatDocumentDate(session.ends)}
@@ -71,16 +72,9 @@ export const ExamSessionCards = ({
     today === null ? [] : sessions.filter(({ ends }) => ends >= today);
 
   return (
-    <section
-      aria-label={t('widgets.examSessions')}
-      data-testid="widget-exam-sessions"
-    >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 [&>h3]:mb-0">
-        <SectionTitle
-          icon={CalendarClock}
-          label={t('widgets.examSessions')}
-        />
-        {open.length > 0 ? (
+    <TitledCard
+      action={
+        open.length > 0 ? (
           <CalendarButton
             onClick={() => {
               downloadCalendar(
@@ -90,11 +84,13 @@ export const ExamSessionCards = ({
             }}
             title={t('widgets.examSessionsCalendarHint')}
           />
-        ) : null}
-      </div>
-      <ul
-        className={`grid gap-2 ${sessions.length > 1 ? 'sm:grid-cols-2' : ''}`}
-      >
+        ) : null
+      }
+      icon={CalendarClock}
+      label={t('widgets.examSessions')}
+      testId="widget-exam-sessions"
+    >
+      <ul className={cardGrid(sessions.length)}>
         {sessions.map((session) => (
           <ExamSessionCard
             key={session.session}
@@ -103,6 +99,6 @@ export const ExamSessionCards = ({
           />
         ))}
       </ul>
-    </section>
+    </TitledCard>
   );
 };

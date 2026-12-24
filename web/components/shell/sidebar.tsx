@@ -493,6 +493,7 @@ export const Sidebar = ({
       <nav
         aria-label={serverSearch ? t('search.results') : t('sidebar.history')}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pt-1"
+        data-conversation-scroll
       >
         {renderConversationBody()}
       </nav>

@@ -22,7 +22,7 @@ const LINK_NAME = /finki\.ukim\.mk/u;
 const SEARCH_STEPPER_TEXT =
   /Анализа на прашањето.*Пребарување низ изворите.*Избор на најрелевантните извори.*Подготовка на изворите…/su;
 const DETAILS_LABEL = 'Детали за одговорот';
-const TOTAL_DURATION_PATTERN = /\d{1,2}(?:\.\d)?s/u;
+const TOTAL_DURATION_PATTERN = /\d{1,2},\d\sс/u;
 const OBSERVABLE_STAGE_GAP_MS = 5_000;
 const ANSWER_TEST_ID = 'answer-text';
 const ANSWER_PREVIEW = 'Резултатите од испитите се објавуваат';

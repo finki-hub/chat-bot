@@ -2,7 +2,8 @@ import { ExternalLink, Wallet } from 'lucide-react';
 
 import type { ShownPayment } from '@/lib/widgets';
 
-import { SectionTitle } from '@/components/chat/info-cards';
+import { TitledCard } from '@/components/chat/info-cards';
+import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
 import { t } from '@/lib/i18n';
 
@@ -65,7 +66,7 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
   return (
     <li
       aria-label={payment.title}
-      className="flex min-w-0 flex-col gap-1 rounded-lg border border-border/70 bg-muted/20 p-3"
+      className="flex min-w-0 flex-col gap-1 p-3"
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-semibold">{payment.title}</span>
@@ -106,15 +107,12 @@ export const PaymentCards = ({
 }: {
   payments: readonly ShownPayment[];
 }) => (
-  <section
-    aria-label={t('widgets.payments')}
-    data-testid="widget-payments"
+  <TitledCard
+    icon={Wallet}
+    label={t('widgets.payments')}
+    testId="widget-payments"
   >
-    <SectionTitle
-      icon={Wallet}
-      label={t('widgets.payments')}
-    />
-    <ul className={`grid gap-2 ${payments.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+    <ul className={cardGrid(payments.length)}>
       {payments.map((payment) => (
         <PaymentCard
           key={payment.url}
@@ -122,5 +120,5 @@ export const PaymentCards = ({
         />
       ))}
     </ul>
-  </section>
+  </TitledCard>
 );

@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { composerToggleClass } from '@/lib/composer-toggle';
 import { t } from '@/lib/i18n';
 import { useUiStore } from '@/lib/ui-store';
 
@@ -13,7 +14,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
     <Button
       aria-label={t('composer.webSearchHint')}
       aria-pressed={webSearch}
-      className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
+      className={composerToggleClass(webSearch)}
       data-testid="composer-web-search"
       disabled={disabled}
       onClick={() => {
@@ -22,7 +23,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
       size="sm"
       title={t('composer.webSearchHint')}
       type="button"
-      variant={webSearch ? 'default' : 'ghost'}
+      variant="ghost"
     >
       <Globe
         aria-hidden="true"

@@ -392,12 +392,12 @@ describe('AssistantMessage', () => {
     };
     render(<AssistantMessage message={msg} />);
 
-    expect(screen.queryByText('2.3s')).not.toBeInTheDocument();
+    expect(screen.queryByText('2,3 с')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId(DETAILS_TESTID));
 
-    await expect(screen.findByText('2.3s')).resolves.toBeInTheDocument();
-    expect(screen.getByText('1.2s')).toBeInTheDocument();
+    await expect(screen.findByText('2,3 с')).resolves.toBeInTheDocument();
+    expect(screen.getByText('1,2 с')).toBeInTheDocument();
     expect(screen.queryByText('вкупно (сервер)')).not.toBeInTheDocument();
   });
 
@@ -412,7 +412,7 @@ describe('AssistantMessage', () => {
 
     fireEvent.click(screen.getByTestId(DETAILS_TESTID));
 
-    await expect(screen.findByText('500ms')).resolves.toBeInTheDocument();
+    await expect(screen.findByText('500 мс')).resolves.toBeInTheDocument();
     expect(screen.queryByText('почеток на одговорот')).not.toBeInTheDocument();
   });
 
