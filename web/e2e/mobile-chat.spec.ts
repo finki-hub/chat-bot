@@ -664,15 +664,18 @@ test('mobile sharing opens the system share menu with the link', async ({
   await expect(send).toBeVisible();
   // On a tablet the three actions stay inside the dialog.
   await page.setViewportSize({ height: 1_000, width: 820 });
-  const dialogBox = await boxOf(page.getByRole('dialog'));
-  const sendBox = await boxOf(send);
-  const stopBox = await boxOf(
-    page.getByRole('button', { name: 'Прекини споделување' }),
-  );
-  expect(stopBox.x).toBeGreaterThanOrEqual(dialogBox.x);
-  expect(sendBox.x + sendBox.width).toBeLessThanOrEqual(
-    dialogBox.x + dialogBox.width,
-  );
+  // Measured together, since the dialog moves for a moment after the resize.
+  await expect
+    .poll(() =>
+      page.getByRole('dialog').evaluate((dialog) => {
+        const box = dialog.getBoundingClientRect();
+        return [...dialog.querySelectorAll('button')].filter((button) => {
+          const { left, right } = button.getBoundingClientRect();
+          return left < box.left || right > box.right;
+        }).length;
+      }),
+    )
+    .toBe(0);
 
   await send.click();
 
@@ -680,4 +683,34 @@ test('mobile sharing opens the system share menu with the link', async ({
     'data-shared',
     `${new URL(page.url()).origin}/share/token-1`,
   );
+});
+
+test('a long conversation list scrolls inside the mobile drawer', async ({
+  page,
+}) => {
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: Array.from({ length: 40 }, (_, index) => ({
+      id: `conversation-${String(index)}`,
+      model: null,
+      title: `Разговор број ${String(index)}`,
+    })),
+    streamUrl: STREAM_URL,
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: SIDEBAR_TOGGLE_LABEL }).click();
+  const drawer = page.getByRole('dialog', { name: SIDEBAR_DIALOG_LABEL });
+
+  await expect(
+    drawer.getByRole('button', { name: ACCOUNT_MENU_LABEL }),
+  ).toBeInViewport({ ratio: 1 });
+
+  const last = drawer.getByText('Разговор број 39');
+  await last.scrollIntoViewIfNeeded();
+
+  await expect(last).toBeInViewport();
+  await expect(
+    drawer.getByRole('button', { name: 'Нов разговор' }),
+  ).toBeInViewport();
 });

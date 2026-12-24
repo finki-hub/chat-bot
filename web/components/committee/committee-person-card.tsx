@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-
 import { BookOpen, ChevronDown, FileText } from 'lucide-react';
+import Image from 'next/image';
+import { type ReactNode, useState } from 'react';
 
 import type { CommitteePerson, Professor } from '@/lib/committee-types';
 
@@ -8,6 +8,7 @@ import { formatDefenseCount, formatPaperCount } from '@/lib/committee-format';
 import { findProfessor } from '@/lib/committee-professors';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { photoUrl } from '@/lib/widgets';
 
 const NAME_PARTS = /\s+/u;
 
@@ -24,21 +25,32 @@ export const ProfessorAvatar = ({
 }: {
   name: string;
   photo: null | string;
-}) => (
-  <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-muted-foreground ring-1 ring-border">
-    {photo ? (
-      <img
-        alt=""
-        className="size-full object-cover"
-        decoding="async"
-        loading="lazy"
-        src={photo}
-      />
-    ) : (
-      toInitials(name)
-    )}
-  </span>
-);
+}) => {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-muted-foreground ring-1 ring-border">
+      {!photo || failed ? (
+        toInitials(name)
+      ) : (
+        <Image
+          alt=""
+          className="size-full object-cover object-top"
+          height={44}
+          onError={() => {
+            setFailed(true);
+          }}
+          referrerPolicy="no-referrer"
+          src={photo}
+          // The optimizer only fetches from the faculty's site; a few photos are
+          // on other faculties' sites and load as they are.
+          unoptimized={photoUrl(photo) === undefined}
+          width={44}
+        />
+      )}
+    </span>
+  );
+};
 
 export const ProfessorLinks = ({
   professor,

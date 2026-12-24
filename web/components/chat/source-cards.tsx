@@ -198,7 +198,7 @@ const SourceLinks = ({
             aria-hidden="true"
             className="size-3.5 shrink-0"
           />
-          <span className="max-w-48 truncate">
+          <span className="min-w-0 wrap-anywhere">
             {sourceLinkText(link, title)}
           </span>
         </a>

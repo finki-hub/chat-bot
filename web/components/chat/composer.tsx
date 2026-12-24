@@ -342,7 +342,7 @@ export const Composer = ({
           <textarea
             aria-label={t('composer.message')}
             autoComplete="off"
-            className="field-sizing-content max-h-48 min-h-11 w-full sideways:max-h-24 sideways:w-auto sideways:min-w-40 sideways:flex-1 resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm"
+            className="field-sizing-content max-h-48 min-h-11 w-full sideways:max-h-24 sideways:pb-3.5 sideways:w-auto sideways:min-w-40 sideways:flex-1 resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm"
             data-testid="composer-input"
             disabled={disabled}
             name="message"

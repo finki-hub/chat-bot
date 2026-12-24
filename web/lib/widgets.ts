@@ -386,7 +386,7 @@ const toTimetable = (
 
 // Only the uploads folder next.config.ts lets the image optimizer fetch from;
 // any other address would make the image fail to render.
-const photoUrl = (value: unknown): string | undefined => {
+export const photoUrl = (value: unknown): string | undefined => {
   const url = finkiUrl(value);
 
   if (url === undefined) {

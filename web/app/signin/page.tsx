@@ -38,9 +38,9 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
       id="main-content"
       tabIndex={-1}
     >
-      <div className="mx-auto flex w-full max-w-6xl px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:min-h-dvh lg:items-center lg:px-8">
+      <div className="mx-auto flex w-full max-w-6xl px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:min-h-dvh lg:items-center lg:px-8 sideways:pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="grid w-full gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
-          <section className="space-y-8 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both">
+          <section className="space-y-8 sideways:space-y-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both">
             <a
               className="flex w-fit items-center gap-3"
               href="https://finki-hub.com"
@@ -58,8 +58,8 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
               </span>
             </a>
 
-            <div className="max-w-xl space-y-4">
-              <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
+            <div className="max-w-xl space-y-4 sideways:space-y-1">
+              <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl sideways:text-3xl">
                 Имаш прашање за ФИНКИ?
               </h1>
               <p className="text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">

@@ -53,7 +53,7 @@ const entries = (table: string): TimetableEntry[] =>
         course,
         day: day as Weekday,
         ends,
-        groups: '2г-КН',
+        groups: '2г-СИИС, 2г-КН, 2г-ИМБ, 2г-КИ/Ост, 2y-SEIS',
         kind,
         room,
         staff: [staff],
@@ -398,6 +398,13 @@ test.describe('chat widgets', () => {
           document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
+      // Phones have no hover to show the rest of a cut text.
+      await expect(widgets.locator('.truncate')).toHaveCount(0);
+      // Only the inner box scrolls; this one would push the messages away.
+      const stretched = await page
+        .getByRole('log')
+        .evaluate((element) => element.scrollHeight - element.clientHeight);
+      expect(stretched).toBeLessThanOrEqual(1);
       await shoot(page, 'mobile-dark');
     } finally {
       await server.close();
