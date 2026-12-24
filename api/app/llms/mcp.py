@@ -18,6 +18,9 @@ from app.utils.timing import timed
 
 logger = logging.getLogger(__name__)
 
+# FINKI Hub's MCP servers recognise this name when they report who calls them.
+_USER_AGENT = "finki-hub-chat-bot"
+
 settings = Settings()
 
 mcp_client: MultiServerMCPClient | None = None
@@ -79,13 +82,15 @@ def _connection_for_server(server: McpServerSettings) -> Connection:
         case unreachable:
             assert_never(unreachable)
 
+    headers = {"User-Agent": _USER_AGENT}
     api_key = server.api_key.strip()
     if api_key:
-        connection["headers"] = (
+        headers |= (
             {"Authorization": f"Bearer {api_key}"}
             if server.auth == "bearer"
             else {"X-Api-Key": api_key}
         )
+    connection["headers"] = headers
     return connection
 
 

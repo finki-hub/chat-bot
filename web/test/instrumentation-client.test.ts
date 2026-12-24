@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type InitPostHog = (key: string, config: Partial<PostHogConfig>) => void;
 
 const posthog = vi.hoisted(() => ({
+  capture:
+    vi.fn<
+      (event: string, properties: Readonly<Record<string, unknown>>) => void
+    >(),
   init: vi.fn<InitPostHog>(),
   register: vi.fn<(properties: Readonly<Record<string, string>>) => void>(),
 }));
@@ -244,6 +248,7 @@ describe('client instrumentation', () => {
         $host: 'chat.example',
         $pathname: '/committee/:id/:id',
         distinct_id: ANONYMOUS_ID,
+        ...(name === '$pageview' && { referrer_kind: 'direct' }),
       });
     }
 
@@ -263,6 +268,7 @@ describe('client instrumentation', () => {
     ).toStrictEqual({
       $current_url: 'https://chat.example/',
       $geoip_disable: true,
+      referrer_kind: 'direct',
     });
     /* eslint-enable camelcase -- end of PostHog snake_case properties. */
   });
@@ -320,6 +326,88 @@ describe('client instrumentation', () => {
     const result = beforeSend(event);
 
     expect(result).toBeNull();
+  });
+
+  it('sends uncaught errors redacted, and never from a shared conversation', async () => {
+    const addEventListener = vi.spyOn(globalThis, 'addEventListener');
+    const beforeSend = await importBeforeSend();
+    const registered = addEventListener.mock.calls.map(([type]) => type);
+
+    expect(registered).toContain('error');
+    expect(registered).toContain('unhandledrejection');
+
+    addEventListener.mockRestore();
+
+    /* eslint-disable camelcase -- PostHog wire fields. */
+    const exception = {
+      $exception_list: [{ type: 'TypeError', value: 'private message' }],
+      $exception_message: 'private message',
+      distinct_id: ANONYMOUS_ID,
+    };
+    const event = {
+      event: '$exception',
+      properties: exception,
+      uuid: 'event-id',
+    };
+
+    expect(beforeSend({ ...event })?.properties).toStrictEqual({
+      $exception_fingerprint: 'chat-bot-web:TypeError',
+      $exception_list: [
+        {
+          mechanism: { handled: false, synthetic: false },
+          type: 'TypeError',
+          value: 'Redacted',
+        },
+      ],
+      $geoip_disable: true,
+      distinct_id: ANONYMOUS_ID,
+    });
+
+    /* eslint-enable camelcase -- end of PostHog wire fields. */
+    history.replaceState({}, '', '/share/secret-token');
+
+    expect(beforeSend({ ...event, properties: exception })).toBeNull();
+  });
+
+  it('captures a dispatched error, except from a shared conversation', async () => {
+    // The other tests' listeners stay on the window, so this one has its own.
+    const target = new EventTarget();
+    const addEventListener = vi
+      .spyOn(globalThis, 'addEventListener')
+      .mockImplementation(
+        (...args: Parameters<typeof target.addEventListener>) => {
+          target.addEventListener(...args);
+        },
+      );
+    const beforeSend = await importBeforeSend();
+    addEventListener.mockRestore();
+    posthog.capture.mockClear();
+    const error = new TypeError('private message');
+    // eslint-disable-next-line unicorn/no-error-property-assignment -- A stack in the built site.
+    error.stack = `TypeError: private message\n    at run (${location.origin}/_next/static/chunks/a.js:1:2)`;
+
+    target.dispatchEvent(new ErrorEvent('error', { error }));
+
+    expect(posthog.capture).toHaveBeenCalledOnce();
+
+    const [event, properties] = posthog.capture.mock.calls[0] ?? [];
+    const send = () =>
+      beforeSend({
+        event: event ?? '',
+        properties: { ...properties },
+        uuid: 'event-id',
+      });
+
+    expect(event).toBe('$exception');
+    expect(send()?.properties).toMatchObject({
+      // eslint-disable-next-line camelcase -- PostHog wire field.
+      $exception_fingerprint: 'chat-bot-web:TypeError:chunk:run',
+    });
+    expect(JSON.stringify(send())).not.toContain('private message');
+
+    history.replaceState({}, '', '/share/secret-token');
+
+    expect(send()).toBeNull();
   });
 
   it('filters enrichment through the installed SDK capture pipeline', async () => {

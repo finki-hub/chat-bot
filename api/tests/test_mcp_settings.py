@@ -133,16 +133,23 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
         "search": {
             "url": "https://search-mcp:8808/mcp",
             "transport": "streamable_http",
-            "headers": {"X-Api-Key": "search-key"},
+            "headers": {
+                "User-Agent": "finki-hub-chat-bot",
+                "X-Api-Key": "search-key",
+            },
         },
         "events": {
             "url": "https://events-mcp:8808/sse",
             "transport": "sse",
+            "headers": {"User-Agent": "finki-hub-chat-bot"},
         },
         "partner": {
             "url": "https://partner.example/mcp",
             "transport": "streamable_http",
-            "headers": {"Authorization": "Bearer fmcp_token"},
+            "headers": {
+                "Authorization": "Bearer fmcp_token",
+                "User-Agent": "finki-hub-chat-bot",
+            },
         },
     }
 

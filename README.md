@@ -194,7 +194,7 @@ Authenticated chat requests support the configured embedding providers. Corpus f
 remain limited to local BGE-M3 because they do not have a user credential boundary.
 Legacy embedding columns and historical model values remain readable for existing data.
 
-The compose files also support optional variables that are not listed in `.env.sample` because they have built-in defaults: `POSTHOG_KEY`, `POSTHOG_HOST`, `RERANKER_MODEL`, and `WEB_API_BASE_URL`.
+The compose files also support optional variables that are not listed in `.env.sample` because they have built-in defaults: `POSTHOG_KEY`, `POSTHOG_HOST`, `POSTHOG_FEEDBACK_SURVEY_ID`, `POSTHOG_FEEDBACK_QUESTION_ID`, `RERANKER_MODEL`, and `WEB_API_BASE_URL`. Set both `POSTHOG_FEEDBACK_*` variables to the IDs of a PostHog thumbs survey and its question to show answer feedback on its LLM trace.
 
 The standalone web app reads `API_BASE_URL`, `CHAT_API_KEY`, `RESUMABLE_STREAM_REDIS_URL`, `AUTH_URL`, `AUTH_SECRET`, and any configured OAuth provider credentials from `web/.env.local`. Optional web-facing variables include `SITE_URL`, `NEXT_PUBLIC_POSTHOG_KEY`, and `NEXT_PUBLIC_POSTHOG_HOST`.
 

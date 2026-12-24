@@ -168,6 +168,9 @@ class Settings(BaseSettings):
 
     POSTHOG_KEY: str = ""
     POSTHOG_HOST: str = "https://eu.i.posthog.com"
+    # The PostHog survey that shows feedback on LLM traces; off unless both are set.
+    POSTHOG_FEEDBACK_SURVEY_ID: str = ""
+    POSTHOG_FEEDBACK_QUESTION_ID: str = ""
     APP_REVISION: str = ""
     # Document source pin only; FAQ content is updated independently.
     RAG_SYNC_EXPECTED_SOURCE_COMMIT: str = ""
