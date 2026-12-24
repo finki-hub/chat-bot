@@ -24,6 +24,7 @@ const OLLAMA_UNKNOWN_ID = 'qwen3:14b';
 const OLLAMA_UNKNOWN_NAME = 'qwen3:14b';
 const MODEL_SELECTOR_TEST_ID = 'composer-model';
 const COMPOSER_INPUT_TEST_ID = 'composer-input';
+const SUBMIT_TEST_ID = 'composer-submit';
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
 
@@ -70,6 +71,97 @@ const setup = (overrides: Partial<ComponentProps<typeof Composer>> = {}) => {
   );
   return { onModelChange, onReasoningChange, onStop, onSubmit };
 };
+
+const loadingComposer = (
+  onSubmit: (text: string) => Promise<boolean>,
+  overrides: Partial<ComponentProps<typeof Composer>> = {},
+) => (
+  <Composer
+    availableProviders={ALL_PROVIDERS}
+    credentialsLoading={false}
+    model={CLAUDE_ID}
+    models={[]}
+    modelsLoading
+    onModelChange={vi.fn<(model: string) => void>()}
+    onReasoningChange={vi.fn<(reasoning: boolean) => void>()}
+    onStop={vi.fn<() => void>()}
+    onSubmit={onSubmit}
+    reasoning={false}
+    status="ready"
+    {...overrides}
+  />
+);
+
+const sendEarly = async () => {
+  const onSubmit = vi
+    .fn<(text: string) => Promise<boolean>>()
+    .mockResolvedValue(true);
+  const view = render(loadingComposer(onSubmit));
+  const user = userEvent.setup();
+  await user.type(screen.getByTestId(COMPOSER_INPUT_TEST_ID), 'Прашање{Enter}');
+
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  return { onSubmit, user, view };
+};
+
+describe('Composer before the models load', () => {
+  const loaded = { models: MODELS, modelsLoading: false };
+
+  it('sends the question once they load', async () => {
+    const { onSubmit, view } = await sendEarly();
+
+    // The saved model is gone; the screen picks another right after loading.
+    view.rerender(loadingComposer(onSubmit, { ...loaded, model: 'gone' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
+    });
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('Прашање');
+  });
+
+  it('keeps the question ready to retry when sending fails', async () => {
+    const { onSubmit, user, view } = await sendEarly();
+    onSubmit.mockResolvedValueOnce(false);
+
+    view.rerender(loadingComposer(onSubmit, loaded));
+    await waitFor(() => {
+      expect(screen.getByTestId(SUBMIT_TEST_ID)).toBeEnabled();
+    });
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByTestId(SUBMIT_TEST_ID));
+
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes the question back when it is edited', async () => {
+    const { onSubmit, user, view } = await sendEarly();
+
+    await user.type(screen.getByTestId(COMPOSER_INPUT_TEST_ID), ' 2');
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('Прашање 2');
+  });
+
+  it('gives up when no model is available', async () => {
+    const { onSubmit, view } = await sendEarly();
+
+    view.rerender(
+      loadingComposer(onSubmit, { modelsError: true, modelsLoading: false }),
+    );
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
 
 describe('Composer', () => {
   it('says when the question is too long instead of cutting it', () => {
@@ -175,14 +267,14 @@ describe('Composer', () => {
 
   it('calls onStop when the submit button is clicked while streaming', () => {
     const { onStop } = setup({ status: 'streaming' });
-    fireEvent.click(screen.getByTestId('composer-submit'));
+    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
 
     expect(onStop).toHaveBeenCalledOnce();
   });
 
   it('keeps the Stop button clickable while streaming even when disabled', () => {
     const { onStop } = setup({ disabled: true, status: 'streaming' });
-    const button = screen.getByTestId('composer-submit');
+    const button = screen.getByTestId(SUBMIT_TEST_ID);
 
     expect(button).toBeEnabled();
 
@@ -195,7 +287,7 @@ describe('Composer', () => {
     setup({ disabled: true, status: 'ready' });
 
     expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toBeDisabled();
-    expect(screen.getByTestId('composer-submit')).toBeDisabled();
+    expect(screen.getByTestId(SUBMIT_TEST_ID)).toBeDisabled();
   });
 
   it('renders every model as an option, labelled by its display name', async () => {
@@ -341,7 +433,7 @@ describe('Composer', () => {
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByTestId('composer-submit')).toBeDisabled();
+    expect(screen.getByTestId(SUBMIT_TEST_ID)).toBeDisabled();
   });
 
   it('submits with a sponsored model without its provider credential', async () => {

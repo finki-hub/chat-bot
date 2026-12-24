@@ -27,7 +27,8 @@ export const useCredentials = () => {
   return {
     credentials: query.data ?? EMPTY_CREDENTIALS,
     isError: query.isError || query.data === null,
-    isLoading: query.isLoading,
+    // The query waits for the session, without counting as loading itself.
+    isLoading: sessionKey === null || query.isLoading,
     queryKey,
     refetch: query.refetch,
     sessionKey,

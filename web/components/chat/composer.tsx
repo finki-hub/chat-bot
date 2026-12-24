@@ -22,6 +22,7 @@ import {
   isSponsoredModel,
 } from '@/lib/model-catalog';
 import { questionTooLong } from '@/lib/question-length';
+import { useHeldQuestion } from '@/lib/use-held-question';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
@@ -117,12 +118,13 @@ export const Composer = ({
     selectedModel !== undefined &&
     isModelAvailable(selectedModel, availableProviders);
   const hasSponsoredAccess = models.some(isSponsoredModel);
-  const modelSelectDisabled =
-    (disabled ?? false) ||
-    modelsLoading === true ||
-    (credentialsError === true && !hasSponsoredAccess) ||
-    (credentialsLoading && !hasSponsoredAccess) ||
-    noModels;
+  const modelSelectDisabled = [
+    disabled,
+    modelsLoading,
+    credentialsError === true && !hasSponsoredAccess,
+    credentialsLoading && !hasSponsoredAccess,
+    noModels,
+  ].some(Boolean);
   const modelPlaceholder = modelPlaceholderText({
     credentialsError: credentialsError === true && !hasSponsoredAccess,
     modelsError: modelsError === true,
@@ -189,17 +191,17 @@ export const Composer = ({
     };
   }, []);
 
+  const modelPending =
+    !selectedModelAvailable &&
+    [modelsLoading, credentialsLoading].some(Boolean);
   const submitBlocked = [
     submitting,
-    disabled ?? false,
-    !selectedModelAvailable,
+    disabled,
+    !selectedModelAvailable && !modelPending,
     !sendable,
   ].some(Boolean);
 
   const submit = async (): Promise<void> => {
-    if (isBusy || submitBlocked) {
-      return;
-    }
     setSubmitting(true);
     try {
       const accepted = await onSubmit(value.trim());
@@ -212,20 +214,40 @@ export const Composer = ({
     }
   };
 
+  const { held, hold } = useHeldQuestion({
+    noneAvailable:
+      !modelPending &&
+      models.every((entry) => !isModelAvailable(entry, availableProviders)),
+    ready: selectedModelAvailable && !isBusy && disabled !== true,
+    send: submit,
+    text: value,
+  });
+
+  const requestSubmit = (): void => {
+    if (isBusy || submitBlocked) {
+      return;
+    }
+    if (modelPending) {
+      hold();
+    } else {
+      void submit();
+    }
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!submitsOnEnter(e)) {
       return;
     }
 
     e.preventDefault();
-    void submit();
+    requestSubmit();
   };
 
   const onButtonClick = () => {
     if (isBusy) {
       onStop();
     } else {
-      void submit();
+      requestSubmit();
     }
   };
 
@@ -268,7 +290,7 @@ export const Composer = ({
               modelsError === true ||
               (credentialsError === true && !hasSponsoredAccess)
             }
-            status={status}
+            status={held && !isBusy ? 'submitted' : status}
             submitDisabled={!isBusy && submitBlocked}
           />
         </div>
