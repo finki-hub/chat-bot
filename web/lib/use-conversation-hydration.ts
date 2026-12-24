@@ -13,6 +13,7 @@ import {
 import type { ErrorNotice, MyUIMessage } from '@/lib/api-types';
 
 import { fireAndForget } from '@/lib/async';
+import { writeConversationAddress } from '@/lib/conversation-address';
 import { reconcileHydratedMessages } from '@/lib/conversation-message-state';
 import { t } from '@/lib/i18n';
 import {
@@ -134,6 +135,7 @@ export const useConversationHydration = ({
             clearPreserveMarker(id);
             clearActiveStreamMarker(id);
             setActiveId(null);
+            writeConversationAddress(null, 'replace');
             setMessages([]);
             return;
           }

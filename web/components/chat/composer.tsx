@@ -14,6 +14,7 @@ import {
   type ComposerStatus,
 } from '@/components/chat/composer-actions';
 import { LengthNotice } from '@/components/chat/length-notice';
+import { useDraft } from '@/lib/composer-drafts';
 import { t } from '@/lib/i18n';
 import {
   groupModelsByProvider,
@@ -38,6 +39,7 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
 
 export type ComposerProps = {
   availableProviders: ReadonlySet<string>;
+  conversationId?: null | string;
   credentialsError?: boolean;
   credentialsLoading: boolean;
   disabled?: boolean;
@@ -87,6 +89,7 @@ const modelPlaceholderText = ({
 
 export const Composer = ({
   availableProviders,
+  conversationId = null,
   credentialsError,
   credentialsLoading,
   disabled,
@@ -102,7 +105,7 @@ export const Composer = ({
   showDisclaimer = true,
   status,
 }: ComposerProps) => {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useDraft(conversationId);
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sendable = value.trim() !== '' && !questionTooLong(value.trim());

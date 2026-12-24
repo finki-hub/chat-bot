@@ -10,6 +10,8 @@ import type { ErrorNotice, MyUIMessage } from '@/lib/api-types';
 import type { StopOrder, StopTrigger } from '@/lib/use-stop-chat';
 
 import { fireAndForget } from '@/lib/async';
+import { markUsed } from '@/lib/conversation-activity';
+import { writeConversationAddress } from '@/lib/conversation-address';
 import { t } from '@/lib/i18n';
 import { deriveTitle } from '@/lib/messages';
 import {
@@ -76,17 +78,20 @@ export const useConversationManagement = ({
         (async () => {
           await handleStop('new_chat', 'local-first');
           resetActiveConversation();
+          writeConversationAddress(null, 'push');
         })(),
       );
       return;
     }
 
     resetActiveConversation();
+    writeConversationAddress(null, 'push');
   }, [handleStop, resetActiveConversation, status]);
 
   const handleSubmit = useCallback(
     async (text: string): Promise<boolean> => {
       setActiveError(undefined);
+      markUsed();
       const existing = convoIdRef.current;
       let cid = existing;
       let expectedTitle: null | string = null;
@@ -118,6 +123,7 @@ export const useConversationManagement = ({
         flushSync(() => {
           setActiveId(cid);
         });
+        writeConversationAddress(cid, 'replace');
         fireAndForget(refreshConversations());
       }
       if (!cid) {
@@ -155,12 +161,14 @@ export const useConversationManagement = ({
             await handleStop('select', 'local-first');
             convoIdRef.current = id;
             setActiveId(id);
+            writeConversationAddress(id, 'push');
           })(),
         );
         return;
       }
       convoIdRef.current = id;
       setActiveId(id);
+      writeConversationAddress(id, 'push');
     },
     [convoIdRef, handleStop, setActiveId, status],
   );
@@ -184,6 +192,7 @@ export const useConversationManagement = ({
       }
       if (deletingActiveConversation && convoIdRef.current === id) {
         resetActiveConversation();
+        writeConversationAddress(null, 'replace');
       }
       await refreshConversations();
     },
@@ -222,6 +231,7 @@ export const useConversationManagement = ({
       }
       await clearChatConversations();
       resetActiveConversation();
+      writeConversationAddress(null, 'replace');
       await refreshConversations();
       return true;
     } catch (error) {

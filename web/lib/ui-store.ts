@@ -76,9 +76,12 @@ const migratePersistedUiState = (
 
 export type UiState = {
   activeConversationId: null | string;
+  // Closes a conversation but keeps offering it on the welcome screen.
+  leaveForNow: (id: string) => void;
   model: string;
   reasoning: boolean;
   resetModel: () => void;
+  resumableConversationId: null | string;
   setActiveConversationId: (id: null | string) => void;
   setModel: (model: string) => void;
   setReasoning: (reasoning: boolean) => void;
@@ -123,13 +126,17 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       activeConversationId: null,
+      leaveForNow: (id) => {
+        set({ activeConversationId: null, resumableConversationId: id });
+      },
       model: DEFAULT_MODEL,
       reasoning: false,
       resetModel: () => {
         set({ model: DEFAULT_MODEL });
       },
+      resumableConversationId: null,
       setActiveConversationId: (id) => {
-        set({ activeConversationId: id });
+        set({ activeConversationId: id, resumableConversationId: null });
       },
       setModel: (model) => {
         set({ model });
