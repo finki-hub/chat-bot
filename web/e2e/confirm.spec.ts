@@ -75,6 +75,10 @@ test('clicking a link opens the shared confirmation modal', async ({
   await page.getByRole('button', { name: 'Откажи' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  await link.click({ button: 'middle' });
+  await expect(dialog).toContainText('example.org');
+  expect(page.context().pages()).toHaveLength(1);
+
   await server.close();
 });
 

@@ -35,7 +35,7 @@ const formatUpdated = (value: string | undefined): null | string => {
     3,
   );
 
-  return `${day} ${MONTHS[Number(month) - 1] ?? ''} ${year}`;
+  return `${String(Number(day))} ${MONTHS[Number(month) - 1] ?? ''} ${year}`;
 };
 
 // A read-only conversation someone shared. It says how old it is, since
@@ -69,7 +69,7 @@ export const SharedChatScreen = ({
             />
           </a>
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 text-base font-bold leading-tight tracking-tight sm:text-lg">
+            <h1 className="line-clamp-2 wrap-anywhere text-base font-bold leading-tight tracking-tight sm:text-lg">
               {title}
             </h1>
             {updated === null ? null : (

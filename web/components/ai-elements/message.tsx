@@ -9,7 +9,12 @@ import { code } from "@streamdown/code";
 import { math } from "@streamdown/math";
 import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
-import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+import type {
+  ComponentProps,
+  HTMLAttributes,
+  MouseEvent,
+  ReactNode,
+} from "react";
 import { memo, useMemo, useState } from "react";
 import { Streamdown, defaultRemarkPlugins } from "streamdown";
 
@@ -122,6 +127,13 @@ const AnswerLink = ({
     return <span className={className}>{children}</span>;
   }
 
+  const confirmFirst = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (!isTrustedLinkUrl(href)) {
+      event.preventDefault();
+      setConfirming(true);
+    }
+  };
+
   return (
     <>
       <a
@@ -131,12 +143,13 @@ const AnswerLink = ({
         )}
         data-streamdown="link"
         href={href}
-        onClick={(event) => {
-          if (!isTrustedLinkUrl(href)) {
-            event.preventDefault();
-            setConfirming(true);
+        onAuxClick={(event) => {
+          // The middle button opens links too; the right one only its menu.
+          if (event.button === 1) {
+            confirmFirst(event);
           }
         }}
+        onClick={confirmFirst}
         rel="noreferrer"
         target="_blank"
       >

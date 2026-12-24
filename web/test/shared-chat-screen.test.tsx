@@ -9,12 +9,12 @@ describe('SharedChatScreen', () => {
       <SharedChatScreen
         messages={[]}
         title="Услови за дипломирање"
-        updatedAt="2026-11-14T10:00:00Z"
+        updatedAt="2026-11-04T10:00:00Z"
       />,
     );
 
     expect(screen.getByTestId('shared-updated')).toHaveTextContent(
-      '14 ноември 2026',
+      ': 4 ноември 2026',
     );
     expect(
       screen.getByRole('link', { name: 'Постави свое прашање' }),
