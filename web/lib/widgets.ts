@@ -525,7 +525,7 @@ const toRoom = (value: unknown): null | Room => {
 const PAYMENT_PAGE_RE = /^https:\/\/payments\.finki-hub\.com\/[\da-z-]+\/$/u;
 const PAYMENT_CODE_RE = /^[\dA-Z]{2,8}$/u;
 const MAX_PAYMENTS = 20;
-const MAX_VARIANTS = 6;
+const MAX_VARIANTS = 12;
 
 const amountOf = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
@@ -1221,6 +1221,13 @@ const paymentNameIndex = (answer: string, name: string): number => {
   return first;
 };
 
+// Whether the answer writes the amount, as "2.000" or "2000".
+const writesAmount = (answer: string, amount: number | undefined): boolean =>
+  amount !== undefined &&
+  (answer.match(/\d+(?:\.\d{3})*/gu) ?? []).some(
+    (number) => Number(number.replaceAll('.', '')) === amount,
+  );
+
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1234,10 +1241,16 @@ export const selectPayments = (
     }
 
     for (const payment of widget.items) {
-      const named = (payment.variants ?? [])
-        .map((variant) => variant.label)
-        .filter((label) => paymentNameIndex(answer, label) !== -1);
-      const indexes = [payment.title, ...named]
+      const variants = payment.variants ?? [];
+      // An answer may word a variant its own way and still give its price.
+      const named = variants
+        .filter(
+          ({ amount, label }) =>
+            paymentNameIndex(answer, label) !== -1 ||
+            writesAmount(answer, amount),
+        )
+        .map(({ label }) => label);
+      const indexes = [payment.title, ...variants.map(({ label }) => label)]
         .map((name) => paymentNameIndex(answer, name))
         .filter((index) => index !== -1);
 

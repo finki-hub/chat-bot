@@ -1,4 +1,11 @@
-import { Check, ChevronDown, Copy, ExternalLink, Wallet } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 
 import type { ShownPayment } from '@/lib/widgets';
@@ -20,26 +27,31 @@ const copyValue = (value: string): string | undefined =>
   CODE.test(value) ? value : ACCOUNT.exec(value)?.[0];
 
 const CopyFact = ({ label, value }: { label: string; value: string }) => {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<'copied' | 'failed' | 'idle'>('idle');
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCopied(false);
+      setState('idle');
     }, COPIED_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [copied]);
+  }, [state]);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
+      setState('copied');
     } catch {
-      // Without clipboard access the number can still be selected by hand.
+      setState('failed');
     }
   };
-  const Icon = copied ? Check : Copy;
+  const Icon = { copied: Check, failed: X, idle: Copy }[state];
+  const feedback = {
+    copied: t('actions.copied'),
+    failed: t('committee.copyFailed'),
+    idle: null,
+  }[state];
 
   return (
     <>
@@ -54,10 +66,21 @@ const CopyFact = ({ label, value }: { label: string; value: string }) => {
       >
         <Icon
           aria-hidden="true"
-          className={cn('size-3.5', copied && 'text-primary')}
+          className={cn(
+            'size-3.5',
+            state === 'copied' && 'text-primary',
+            state === 'failed' && 'text-destructive',
+          )}
         />
       </button>
-      <output className="sr-only">{copied ? t('actions.copied') : null}</output>
+      <output
+        className={cn(
+          'text-xs font-normal text-destructive',
+          state === 'failed' ? 'ml-1' : 'sr-only',
+        )}
+      >
+        {feedback}
+      </output>
     </>
   );
 };

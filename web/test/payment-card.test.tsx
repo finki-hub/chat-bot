@@ -9,6 +9,10 @@ import {
   selectPayments,
 } from '@/lib/widgets';
 
+const FREEZE = 'Мирување на студиите';
+const FREEZE_ANSWER = 'Мирувањето на студиите чини 2.000 денари.';
+const OTHER = 'Друга уплата кон ФИНКИ';
+const WITHDRAWAL = 'Испишување';
 const PAYEE = 'Трезор на Министерството за финансии, 100000000063095';
 
 const payments: PaymentsWidget = {
@@ -19,7 +23,7 @@ const payments: PaymentsWidget = {
       programme: '41',
       purposeCode: 'STDY',
       revenueCode: '723012',
-      title: 'Мирување на студиите',
+      title: FREEZE,
       url: 'https://payments.finki-hub.com/study-freeze/',
       variants: [
         { amount: 2_000, label: 'Мирување' },
@@ -71,7 +75,7 @@ describe('payment cards', () => {
 
     expect(
       widget?.type === 'payments' && widget.items.map((item) => item.title),
-    ).toStrictEqual(['Мирување на студиите', 'ИКСА', 'Индекс']);
+    ).toStrictEqual([FREEZE, 'ИКСА', 'Индекс']);
   });
 
   it('shows the fees the answer names, however it inflects them', () => {
@@ -83,7 +87,7 @@ describe('payment cards', () => {
 
     expect(
       shown('За мирувањето на студиите плаќате 2.000 денари, а ИКСА е 750.'),
-    ).toStrictEqual(['Мирување на студиите', 'ИКСА']);
+    ).toStrictEqual([FREEZE, 'ИКСА']);
     expect(shown('Дупликат на индексот чини 300 денари.')).toStrictEqual([
       'Индекс',
     ]);
@@ -93,12 +97,12 @@ describe('payment cards', () => {
   it('draws the amount, the accounts and the order button', () => {
     render(
       <ChatWidgets
-        answer="Мирувањето на студиите чини 2.000 денари."
+        answer={FREEZE_ANSWER}
         widgets={[payments]}
       />,
     );
 
-    const card = screen.getByRole('listitem', { name: 'Мирување на студиите' });
+    const card = screen.getByRole('listitem', { name: FREEZE });
 
     expect(card).toHaveTextContent('2.000 ден.');
     expect(card).toHaveTextContent('Продолжување по мирување');
@@ -120,12 +124,12 @@ describe('payment cards', () => {
             items: [
               {
                 revenueCode: '723019',
-                title: 'Друга уплата кон ФИНКИ',
+                title: OTHER,
                 url: 'https://payments.finki-hub.com/other/',
                 variants: [
                   { label: 'Внесете сами' },
                   { amount: 2_000, label: 'Комисиско полагање испит' },
-                  { amount: 3_000, label: 'Испишување' },
+                  { amount: 3_000, label: WITHDRAWAL },
                   { amount: 1_500, label: 'Промена на изборен предмет' },
                 ],
               },
@@ -136,24 +140,74 @@ describe('payment cards', () => {
     );
 
     const card = screen.getByRole('listitem', {
-      name: 'Друга уплата кон ФИНКИ',
+      name: OTHER,
     });
     const labels = () =>
       within(within(card).getByRole('list'))
         .getAllByRole('listitem')
         .map((item) => item.firstChild?.textContent);
 
-    expect(labels()).toStrictEqual(['Испишување']);
+    expect(labels()).toStrictEqual([WITHDRAWAL]);
 
     fireEvent.click(
       within(card).getByRole('button', { name: 'Прикажи ги сите (3)' }),
     );
 
     expect(labels()).toStrictEqual([
-      'Испишување',
+      WITHDRAWAL,
       'Комисиско полагање испит',
       'Промена на изборен предмет',
     ]);
+  });
+
+  it('finds a variant by its amount when the answer words it another way', () => {
+    const shown = selectPayments(
+      [
+        {
+          ...payments,
+          items: [
+            {
+              revenueCode: '723019',
+              title: OTHER,
+              url: 'https://payments.finki-hub.com/other/',
+              variants: [
+                { amount: 3_000, label: WITHDRAWAL },
+                { amount: 2_000, label: 'Комисиско полагање испит' },
+                { amount: 1_000, label: 'Промена на тема' },
+              ],
+            },
+          ],
+        },
+      ],
+      'Комисискиот испит чини 2.000 денари, а испишувањето 3000. Вкупно 1.000.000.',
+    );
+
+    expect(shown[0]?.named).toStrictEqual([
+      WITHDRAWAL,
+      'Комисиско полагање испит',
+    ]);
+  });
+
+  it('says when a copy did not work', async () => {
+    vi.stubGlobal('navigator', {});
+
+    try {
+      render(
+        <ChatWidgets
+          answer={FREEZE_ANSWER}
+          widgets={[payments]}
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Копирај: Приходна шифра' }),
+      );
+
+      await expect(
+        screen.findByText('Копирањето не успеа'),
+      ).resolves.toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('copies only what a payment form takes', async () => {
@@ -163,7 +217,7 @@ describe('payment cards', () => {
     try {
       render(
         <ChatWidgets
-          answer="Мирувањето на студиите чини 2.000 денари."
+          answer={FREEZE_ANSWER}
           widgets={[payments]}
         />,
       );
