@@ -1,6 +1,6 @@
 import pytest
 
-from app.utils.topic import classify_topic
+from app.utils.topic import classify_language, classify_topic
 
 
 @pytest.mark.parametrize(
@@ -33,3 +33,20 @@ def test_follow_up_takes_the_topic_of_the_latest_question_that_has_one():
     assert classify_topic("Сигурно?", earlier) == "exams_grades"
     assert classify_topic("А распоредот?", earlier) == "schedule_timetable"
     assert classify_topic("Сигурно?", ["Здраво"]) == "other"
+
+
+@pytest.mark.parametrize(
+    ("query", "language"),
+    [
+        ("Каде е студентската служба?", "mk"),
+        ("Kade e studentska sluzba?", "mk"),
+        ("Koga e ispitot po MIS?", "mk"),
+        ("služba", "mk"),
+        ("Where is the student office?", "en"),
+        ("How do I enroll in a course?", "en"),
+        ("What about e-commerce?", "en"),
+        ("2024?", "other"),
+    ],
+)
+def test_language_of_a_question(query, language):
+    assert classify_language(query) == language
