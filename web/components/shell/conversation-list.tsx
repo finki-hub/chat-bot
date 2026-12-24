@@ -72,6 +72,23 @@ const ConversationGroupSection = ({
   );
 };
 
+// Shows the open chat when it sits outside the visible part of the list. Only the
+// list moves: scrollIntoView could also shift the page around it.
+const revealRow = (row: HTMLLIElement | null) => {
+  const list = row?.closest('[data-conversation-scroll]');
+
+  if (!row || !list) {
+    return;
+  }
+
+  const { bottom, height, top } = list.getBoundingClientRect();
+  const rowBox = row.getBoundingClientRect();
+
+  if (height > 0 && (rowBox.top < top || rowBox.bottom > bottom)) {
+    list.scrollTop += rowBox.top - top - (height - rowBox.height) / 2;
+  }
+};
+
 export type ConversationListProps = {
   activeId: null | string;
   conversations: ConversationRow[];
@@ -137,6 +154,7 @@ export const ConversationList = ({
       }`}
       data-testid={`conversation-${c.id}`}
       key={c.id}
+      ref={c.id === activeId ? revealRow : undefined}
       // On the row: on the button, screen readers would read the title twice.
       title={rowTooltip(c)}
     >

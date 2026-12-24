@@ -14,7 +14,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import Image from 'next/image';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
 
@@ -31,6 +31,7 @@ import {
   semesterProgress,
   shortDate,
 } from '@/lib/calendar';
+import { cardGrid } from '@/lib/card-grid';
 import { readAt } from '@/lib/consultation-fields';
 import { relativeDay } from '@/lib/day-text';
 import { t } from '@/lib/i18n';
@@ -43,20 +44,42 @@ const CARD = 'rounded-lg border border-border/70 bg-muted/20';
 const LINK =
   'inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export const SectionTitle = ({
+// A card with its title and action in a header above the content.
+export const TitledCard = ({
+  action,
+  children,
   icon: Icon,
   label,
+  subtitle,
+  testId,
 }: {
+  action?: ReactNode;
+  children: ReactNode;
   icon: LucideIcon;
   label: string;
+  subtitle?: ReactNode;
+  testId: string;
 }) => (
-  <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-    <Icon
-      aria-hidden="true"
-      className="size-3.5"
-    />
-    {label}
-  </h3>
+  <section
+    aria-label={label}
+    className={CARD}
+    data-testid={testId}
+  >
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-2.5">
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        <span className="min-w-0">
+          <h3 className="text-sm font-medium tracking-normal">{label}</h3>
+          {subtitle}
+        </span>
+      </span>
+      {action}
+    </header>
+    {children}
+  </section>
 );
 
 export const ExternalLinkText = ({
@@ -371,7 +394,7 @@ const RoomFact = ({ label, value }: { label: string; value: string }) => (
 );
 
 const RoomCard = ({ room }: { room: Room }) => (
-  <li className={`${CARD} flex min-w-0 flex-col p-3`}>
+  <li className="flex min-w-0 flex-col p-3">
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-base font-semibold">{room.name}</span>
       {room.kind === undefined ? null : (
@@ -427,15 +450,12 @@ const RoomCard = ({ room }: { room: Room }) => (
 );
 
 export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
-  <section
-    aria-label={t('widgets.rooms')}
-    data-testid="widget-rooms"
+  <TitledCard
+    icon={MapPin}
+    label={t('widgets.rooms')}
+    testId="widget-rooms"
   >
-    <SectionTitle
-      icon={MapPin}
-      label={t('widgets.rooms')}
-    />
-    <ul className={`grid gap-2 ${rooms.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+    <ul className={cardGrid(rooms.length)}>
       {rooms.map((room) => (
         <RoomCard
           key={room.name}
@@ -443,14 +463,15 @@ export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
         />
       ))}
     </ul>
-  </section>
+  </TitledCard>
 );
 
 const BuildingCard = ({ building }: { building: Building }) => (
-  <li className={`${CARD} flex min-w-0 flex-col gap-2 p-3`}>
+  <li className="flex min-w-0 flex-col gap-2 p-3">
     <span className="text-sm font-semibold">{building.name}</span>
     <iframe
-      className="h-44 w-full rounded-md border border-border/60"
+      // OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
+      className="h-56 w-full rounded-md dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]"
       loading="lazy"
       referrerPolicy="no-referrer"
       // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
@@ -470,17 +491,12 @@ export const BuildingCards = ({
 }: {
   buildings: readonly Building[];
 }) => (
-  <section
-    aria-label={t('widgets.buildings')}
-    data-testid="widget-buildings"
+  <TitledCard
+    icon={MapIcon}
+    label={t('widgets.buildings')}
+    testId="widget-buildings"
   >
-    <SectionTitle
-      icon={MapIcon}
-      label={t('widgets.buildings')}
-    />
-    <ul
-      className={`grid gap-2 ${buildings.length > 1 ? 'sm:grid-cols-2' : ''}`}
-    >
+    <ul className={cardGrid(buildings.length)}>
       {buildings.map((building) => (
         <BuildingCard
           building={building}
@@ -488,7 +504,7 @@ export const BuildingCards = ({
         />
       ))}
     </ul>
-  </section>
+  </TitledCard>
 );
 
 const progressText = (progress: SemesterProgress): string => {

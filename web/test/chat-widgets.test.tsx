@@ -105,6 +105,30 @@ describe('ChatWidgets', () => {
     ).toBeInTheDocument();
   });
 
+  it('names a teacher shared by every class once, above the classes', () => {
+    const shared = {
+      ...lesson('12:00', 'Веб'),
+      staff: ['Марија Михова', 'Ристе Стојанов'],
+    };
+    render(
+      <ChatWidgets
+        answer=""
+        widgets={[
+          {
+            entries: [lesson('08:00', 'ОС'), lesson('10:00', 'Мрежи'), shared],
+            type: 'timetable',
+          },
+        ]}
+      />,
+    );
+    const section = screen.getByRole('region', { name: 'Распоред на часови' });
+
+    expect(within(section).getAllByText('Марија Михова')).toHaveLength(1);
+    expect(
+      within(section).getByText('Марија Михова, Ристе Стојанов'),
+    ).toBeInTheDocument();
+  });
+
   it('collapses long timetables until asked for all classes', async () => {
     const user = userEvent.setup();
     render(

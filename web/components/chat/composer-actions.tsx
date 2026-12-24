@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { formatClockTime } from '@/lib/clock-time';
+import { composerToggleClass } from '@/lib/composer-toggle';
 import { formatQuotaLeft, t } from '@/lib/i18n';
 import {
   isModelAvailable,
@@ -243,7 +244,7 @@ export const ComposerActions = ({
           <Button
             aria-label={t('composer.reasoning')}
             aria-pressed={reasoningEnabled}
-            className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
+            className={composerToggleClass(reasoningEnabled)}
             data-testid="composer-reasoning"
             disabled={
               disabled || mandatoryReasoning || !isReasoningCapableModel(model)
@@ -253,7 +254,7 @@ export const ComposerActions = ({
             }}
             size="sm"
             type="button"
-            variant={reasoningEnabled ? 'default' : 'ghost'}
+            variant="ghost"
           >
             <Brain
               aria-hidden="true"

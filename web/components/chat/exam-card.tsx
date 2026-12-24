@@ -6,7 +6,7 @@ import { useAnswer } from '@/components/chat/answer-context';
 import {
   CalendarButton,
   ExternalLinkText,
-  SectionTitle,
+  TitledCard,
 } from '@/components/chat/info-cards';
 import { buildingByCode, googleMapsUrl } from '@/lib/buildings';
 import {
@@ -105,25 +105,22 @@ export const ExamCards = ({
   const coming = exams.filter(({ date }) => date >= today);
 
   return (
-    <section
-      aria-label={t('widgets.exams')}
-      data-testid="widget-exams"
-    >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 [&>h3]:mb-0">
-        <SectionTitle
-          icon={CalendarCheck}
-          label={t('widgets.exams')}
-        />
-        {coming.length > 0 ? (
+    <TitledCard
+      action={
+        coming.length > 0 ? (
           <CalendarButton
             onClick={() => {
               downloadCalendar(examsCalendar(coming), 'ispiti-finki.ics');
             }}
             title={t('widgets.examsCalendarHint')}
           />
-        ) : null}
-      </div>
-      <ul className="divide-y divide-border/60 rounded-lg border border-border/70 bg-muted/20">
+        ) : null
+      }
+      icon={CalendarCheck}
+      label={t('widgets.exams')}
+      testId="widget-exams"
+    >
+      <ul className="divide-y divide-border/60">
         {exams.map((exam) => (
           <ExamRow
             exam={exam}
@@ -132,6 +129,6 @@ export const ExamCards = ({
           />
         ))}
       </ul>
-    </section>
+    </TitledCard>
   );
 };

@@ -168,6 +168,13 @@
 }
 
 
+/* Wrapped lines of a list item start under its text, not under the marker. */
+[data-streamdown='ordered-list'],
+[data-streamdown='unordered-list'] {
+  list-style-position: outside;
+  padding-inline-start: 1.625rem;
+}
+
 /* Copy, download and full screen above a table: 22px icons, too small to tap. */
 @media (pointer: coarse) {
   [data-streamdown='table-wrapper']
