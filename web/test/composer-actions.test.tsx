@@ -93,7 +93,9 @@ describe('ComposerActions Luna availability', () => {
       );
       expect(option).toHaveTextContent(label);
 
-      expect(screen.queryByTestId('model-quota-note') !== null).toBe(enabled);
+      expect(screen.getByTestId('model-quota-note')).toHaveTextContent(
+        enabled ? '8 од 10' : 'Нема повеќе',
+      );
     },
   );
 
@@ -108,31 +110,47 @@ describe('ComposerActions Luna availability', () => {
     );
   });
 
-  it('says when a used up quota renews', () => {
-    const props = createProps('sponsored');
-    const groups = props.groups.map((group) => ({
-      ...group,
-      models: group.models.map((entry) => ({
-        ...entry,
+  // The API marks the free model so once the user's, or everyone's, are used.
+  it.each([0, 3])(
+    'explains a used up quota when %i of the own questions are left',
+    async (remaining) => {
+      const props = createProps('unavailable');
+      const groups = props.groups.map((group) => ({
+        ...group,
+        models: group.models.map((entry) => ({
+          ...entry,
 
-        sponsored_quota: {
-          limit: 10,
-          remaining: 0,
+          sponsored_quota: {
+            limit: 10,
+            remaining,
 
-          resets_at: '2030-07-01T00:00:00Z',
-        },
-      })),
-    }));
-    render(
-      <ComposerActions
-        {...props}
-        groups={groups}
-      />,
-    );
+            resets_at: '2030-07-01T00:00:00Z',
+          },
+        })),
+      }));
+      render(
+        <ComposerActions
+          {...props}
+          groups={groups}
+        />,
+      );
+      const usedUp =
+        'Нема повеќе бесплатни прашања за денес. Се обновуваат во 02:00.';
 
-    expect(screen.getByTestId(MODEL_TESTID)).toHaveAccessibleDescription(
-      'Нема повеќе бесплатни прашања за денес. Се обновуваат во 02:00.',
-    );
+      expect(screen.getByTestId('quota-used-up')).toHaveTextContent(usedUp);
+
+      await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
+
+      expect(screen.getByTestId('model-quota-note')).toHaveTextContent(usedUp);
+      expect(screen.getByRole('option')).toHaveAccessibleDescription(usedUp);
+    },
+  );
+
+  it('leaves the quota off the trigger when the own key answers', () => {
+    render(<ComposerActions {...createProps('byok')} />);
+
+    expect(screen.queryByTestId('composer-model-quota')).toBeNull();
+    expect(screen.queryByTestId('quota-used-up')).toBeNull();
   });
 
   it('keeps the both quota unchanged after selecting Luna', async () => {

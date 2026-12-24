@@ -210,7 +210,7 @@ const AnswerDetails = ({
       <PopoverTrigger asChild>
         <button
           aria-label={t('diagnostics.title')}
-          className="inline-flex h-11 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:size-8"
+          className="inline-flex size-11 max-[380px]:w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:size-8"
           data-testid="answer-details"
           title={t('diagnostics.title')}
           type="button"
