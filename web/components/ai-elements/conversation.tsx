@@ -68,7 +68,9 @@ export const ConversationContent = ({
   ...props
 }: ConversationContentProps) => (
   <StickToBottom.Content
-    className={cn("flex min-h-full flex-col px-4 py-6", className)}
+    // Relative, so screen-reader text scrolls with the messages instead of
+    // stretching the box around them.
+    className={cn("relative flex min-h-full flex-col px-4 py-6", className)}
     {...props}
   />
 );

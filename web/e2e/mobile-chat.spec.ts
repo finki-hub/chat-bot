@@ -681,3 +681,33 @@ test('mobile sharing opens the system share menu with the link', async ({
     `${new URL(page.url()).origin}/share/token-1`,
   );
 });
+
+test('a long conversation list scrolls inside the mobile drawer', async ({
+  page,
+}) => {
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: Array.from({ length: 40 }, (_, index) => ({
+      id: `conversation-${String(index)}`,
+      model: null,
+      title: `Разговор број ${String(index)}`,
+    })),
+    streamUrl: STREAM_URL,
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: SIDEBAR_TOGGLE_LABEL }).click();
+  const drawer = page.getByRole('dialog', { name: SIDEBAR_DIALOG_LABEL });
+
+  await expect(
+    drawer.getByRole('button', { name: ACCOUNT_MENU_LABEL }),
+  ).toBeInViewport({ ratio: 1 });
+
+  const last = drawer.getByText('Разговор број 39');
+  await last.scrollIntoViewIfNeeded();
+
+  await expect(last).toBeInViewport();
+  await expect(
+    drawer.getByRole('button', { name: 'Нов разговор' }),
+  ).toBeInViewport();
+});

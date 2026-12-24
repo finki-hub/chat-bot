@@ -164,7 +164,7 @@ const SlotRow = ({
             aria-hidden="true"
             className="size-3 shrink-0"
           />
-          <span className="truncate">{slot.place}</span>
+          <span className="min-w-0 break-words">{slot.place}</span>
         </span>
       )}
       {slot.link === undefined ? null : (
@@ -331,7 +331,7 @@ export const PersonCard = ({
                     aria-hidden="true"
                     className="size-3 shrink-0 text-muted-foreground"
                   />
-                  <span className="truncate">{staff.email}</span>
+                  <span className="min-w-0 break-all">{staff.email}</span>
                 </a>
               )}
               {staff.office === undefined ? null : (
@@ -366,7 +366,7 @@ export const PersonCard = ({
 const RoomFact = ({ label, value }: { label: string; value: string }) => (
   <div className="min-w-0">
     <dt className="text-[11px] text-muted-foreground">{label}</dt>
-    <dd className="truncate text-sm font-medium">{value}</dd>
+    <dd className="break-words text-sm font-medium">{value}</dd>
   </div>
 );
 

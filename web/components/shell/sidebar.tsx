@@ -511,7 +511,8 @@ export const Sidebar = ({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="left-0 top-0 h-dvh max-h-none w-[min(85vw,20rem)] max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-y-0 border-l-0 p-0"
+        // The row keeps to the screen height, so the conversation list scrolls.
+        className="left-0 top-0 h-dvh max-h-none grid-rows-[minmax(0,1fr)] w-[min(85vw,20rem)] max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-y-0 border-l-0 p-0"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">{t('sidebar.label')}</DialogTitle>

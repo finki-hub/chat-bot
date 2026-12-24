@@ -218,13 +218,13 @@ const EntryDetail = ({
   label: string;
   value: string;
 }) => (
-  <span className="inline-flex min-w-0 items-center gap-1">
+  <span className="inline-flex min-w-0 items-start gap-1">
     <Icon
       aria-hidden="true"
-      className="size-3 shrink-0"
+      className="mt-0.5 size-3 shrink-0"
     />
     <span className="sr-only">{label}: </span>
-    <span className="truncate">{value}</span>
+    <span className="min-w-0 break-words">{value}</span>
   </span>
 );
 
