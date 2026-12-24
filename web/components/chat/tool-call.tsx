@@ -246,7 +246,7 @@ export const ToolCallGroup = ({
           aria-hidden="true"
           className="size-4 shrink-0"
         />
-        <span className="min-w-0 truncate">{counts}</span>
+        <span className="min-w-0 break-words">{counts}</span>
         {problems > 0 ? (
           <span
             className="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-destructive"
