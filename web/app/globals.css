@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'streamdown/styles.css';
 
 /* Tailwind must scan Streamdown's dist to emit the classes its markdown uses. */
 @source '../node_modules/streamdown/dist/*.js';
@@ -251,6 +250,19 @@
   }
 }
 
+/* New words of an answer being written. */
+@media (prefers-reduced-motion: no-preference) {
+  fade-word {
+    animation: fade-word 200ms ease-out;
+  }
+}
+
+@keyframes fade-word {
+  from {
+    opacity: 0;
+  }
+}
+
 [data-theme-switch],
 [data-theme-switch] *,
 [data-theme-switch] ::before,
@@ -285,11 +297,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-sd-animate],
-  [data-sd-animate-marker]::marker {
-    animation: none;
-  }
-
   .text-shimmer {
     animation: none;
     background-image: none;
