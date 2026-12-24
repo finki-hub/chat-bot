@@ -214,14 +214,19 @@ export const Composer = ({
     }
   };
 
-  const { held, hold } = useHeldQuestion({
-    noneAvailable:
-      !modelPending &&
-      models.every((entry) => !isModelAvailable(entry, availableProviders)),
-    ready: selectedModelAvailable && !isBusy && disabled !== true,
+  const { cancel, held, hold } = useHeldQuestion({
+    conversationId,
+    ready: selectedModelAvailable && !isBusy,
     send: submit,
     text: value,
+    unanswerable: [
+      disabled,
+      !modelPending &&
+        models.every((entry) => !isModelAvailable(entry, availableProviders)),
+    ].some(Boolean),
   });
+  // Until the models load, the button can still take the question back.
+  const waiting = held && !submitting && !isBusy;
 
   const requestSubmit = (): void => {
     if (isBusy || submitBlocked) {
@@ -246,6 +251,8 @@ export const Composer = ({
   const onButtonClick = () => {
     if (isBusy) {
       onStop();
+    } else if (waiting) {
+      cancel();
     } else {
       requestSubmit();
     }
@@ -276,7 +283,7 @@ export const Composer = ({
             availableProviders={availableProviders}
             disabled={disabled}
             groups={groups}
-            isBusy={isBusy}
+            isBusy={[isBusy, waiting].some(Boolean)}
             model={model}
             modelPlaceholder={modelPlaceholder}
             modelSelectDisabled={modelSelectDisabled}
@@ -290,7 +297,7 @@ export const Composer = ({
               modelsError === true ||
               (credentialsError === true && !hasSponsoredAccess)
             }
-            status={held && !isBusy ? 'submitted' : status}
+            status={waiting ? 'submitted' : status}
             submitDisabled={!isBusy && submitBlocked}
           />
         </div>

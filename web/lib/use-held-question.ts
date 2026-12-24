@@ -1,23 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 
-type UseHeldQuestionOptions = {
-  // Loading is over and no model can answer.
-  readonly noneAvailable: boolean;
+type HeldQuestion = {
+  readonly conversationId: null | string | undefined;
+  readonly text: string;
+};
+
+type UseHeldQuestionOptions = HeldQuestion & {
   readonly ready: boolean;
   readonly send: () => Promise<void>;
-  readonly text: string;
+  // Nothing can answer any more, so the question must not go out later.
+  readonly unanswerable: boolean;
 };
 
 // A question sent before the models loaded, held until one can answer it.
 export const useHeldQuestion = ({
-  noneAvailable,
+  conversationId,
   ready,
   send,
   text,
+  unanswerable,
 }: UseHeldQuestionOptions) => {
-  const [question, setQuestion] = useState<null | string>(null);
+  const [question, setQuestion] = useState<HeldQuestion | null>(null);
   // Editing the text or switching conversation takes the question back.
-  if (question !== null && (question !== text || noneAvailable)) {
+  if (
+    question !== null &&
+    (unanswerable ||
+      question.text !== text ||
+      question.conversationId !== conversationId)
+  ) {
     setQuestion(null);
   }
   const held = question !== null;
@@ -26,14 +36,17 @@ export const useHeldQuestion = ({
   useEffect(() => {
     sendRef.current = send;
   });
+  const sendingRef = useRef(false);
   useEffect(() => {
-    if (!held || !ready) {
+    if (!held || !ready || sendingRef.current) {
       return;
     }
     const release = async () => {
+      sendingRef.current = true;
       try {
         await sendRef.current();
       } finally {
+        sendingRef.current = false;
         setQuestion(null);
       }
     };
@@ -41,9 +54,12 @@ export const useHeldQuestion = ({
   }, [held, ready]);
 
   return {
+    cancel: () => {
+      setQuestion(null);
+    },
     held,
     hold: () => {
-      setQuestion(text);
+      setQuestion({ conversationId, text });
     },
   };
 };

@@ -151,6 +151,35 @@ describe('Composer before the models load', () => {
     expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('Прашање 2');
   });
 
+  it('takes the question back with the button', async () => {
+    const { onSubmit, user, view } = await sendEarly();
+
+    await user.click(screen.getByTestId(SUBMIT_TEST_ID));
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('does not send later when the chat goes down meanwhile', async () => {
+    const { onSubmit, view } = await sendEarly();
+
+    view.rerender(loadingComposer(onSubmit, { disabled: true }));
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('sends once when the model drops out while sending', async () => {
+    const { onSubmit, view } = await sendEarly();
+    onSubmit.mockReturnValue(new Promise<boolean>(() => {}));
+
+    view.rerender(loadingComposer(onSubmit, loaded));
+    view.rerender(loadingComposer(onSubmit, { ...loaded, model: 'gone' }));
+    view.rerender(loadingComposer(onSubmit, loaded));
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('gives up when no model is available', async () => {
     const { onSubmit, view } = await sendEarly();
 
