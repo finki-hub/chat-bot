@@ -981,7 +981,14 @@ async def _prepare_chat_response_stream(
             "query_classified",
             {
                 "response_id": str(response_id),
-                "topic": classify_topic(payload.query),
+                "topic": classify_topic(
+                    payload.query,
+                    [
+                        turn.content
+                        for turn in payload.messages[:-1]
+                        if turn.role == "user"
+                    ],
+                ),
                 **_session_props(session_id),
             },
         )
