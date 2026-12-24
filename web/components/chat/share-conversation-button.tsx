@@ -57,12 +57,16 @@ const ActiveShare = ({
   const menuUrl = hasShareMenu() ? state.shareUrl : null;
 
   const openShareMenu = async (url: string): Promise<void> => {
-    posthog.capture('share_menu_opened');
     try {
       await navigator.share({ url });
+      posthog.capture('share_link_sent');
     } catch (error) {
-      // Closing the menu is not a failure. Some in-app browsers refuse to open it.
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      // Closing the menu or tapping twice is not a failure. Some in-app browsers
+      // refuse to open it.
+      if (!(
+        error instanceof DOMException &&
+        ['AbortError', 'InvalidStateError'].includes(error.name)
+      )) {
         await copyShareUrl();
       }
     }

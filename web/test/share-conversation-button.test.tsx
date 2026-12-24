@@ -309,6 +309,7 @@ describe('ShareConversationButton share menu', () => {
 
   it.each([
     ['AbortError', 0],
+    ['InvalidStateError', 0],
     ['NotAllowedError', 1],
   ])('copies the link only when it cannot open (%s)', async (name, copies) => {
     share.mockRejectedValue(new DOMException('', name));
