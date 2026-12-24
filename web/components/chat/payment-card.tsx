@@ -1,11 +1,14 @@
-import { ExternalLink, Wallet } from 'lucide-react';
+import { ChevronDown, ExternalLink, Wallet } from 'lucide-react';
+import { useId, useState } from 'react';
 
 import type { ShownPayment } from '@/lib/widgets';
 
 import { TitledCard } from '@/components/chat/info-cards';
+import { Button } from '@/components/ui/button';
 import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
 import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 const Fact = ({ label, value }: { label: string; value: string }) => (
   <div className="min-w-0">
@@ -51,7 +54,11 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
   );
 };
 
+// On a phone the accounts and codes wait behind a button: the order page already
+// fills them in, and two fees would take more than a screen.
 const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
+  const [expanded, setExpanded] = useState(false);
+  const factsId = useId();
   const facts = [
     { label: t('widgets.payment.payee'), value: payment.payee },
     { label: t('widgets.payment.account'), value: payment.account },
@@ -77,7 +84,46 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
         )}
       </div>
       <Amount payment={payment} />
-      <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2 sm:order-last">
+        <a
+          className="inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
+          href={payment.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t('widgets.payment.fill')}
+          <ExternalLink
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        </a>
+        {facts.length === 0 ? null : (
+          <Button
+            aria-controls={factsId}
+            aria-expanded={expanded}
+            className="min-h-11 sm:hidden"
+            onClick={() => {
+              setExpanded(!expanded);
+            }}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            {t('widgets.payment.details')}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn('transition-transform', expanded && 'rotate-180')}
+            />
+          </Button>
+        )}
+      </div>
+      <dl
+        className={cn(
+          'mt-2 gap-2 sm:grid sm:grid-cols-2',
+          expanded ? 'grid' : 'hidden',
+        )}
+        id={factsId}
+      >
         {facts.map((fact) => (
           <Fact
             key={fact.label}
@@ -86,18 +132,6 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
           />
         ))}
       </dl>
-      <a
-        className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
-        href={payment.url}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {t('widgets.payment.fill')}
-        <ExternalLink
-          aria-hidden="true"
-          className="size-3.5"
-        />
-      </a>
     </li>
   );
 };

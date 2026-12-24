@@ -485,6 +485,7 @@ export const messages = {
   'widgets.openInGoogleMaps': 'Отвори во Google Maps',
   'widgets.payment.account': 'Сметка на корисникот',
   'widgets.payment.denars': 'ден.',
+  'widgets.payment.details': 'Детали',
   'widgets.payment.fill': 'Пополни уплатница',
   'widgets.payment.payee': 'Примач',
   'widgets.payment.programme': 'Програма',
