@@ -22,10 +22,10 @@ export const getSidebarWidthClass = (
   synced: boolean,
 ): string => {
   if (!synced) {
-    return 'lg:w-64';
+    return 'lg:w-72';
   }
 
-  return open ? 'lg:w-64' : 'lg:w-0';
+  return open ? 'lg:w-72' : 'lg:w-0';
 };
 
 export const getConversationFilter = (

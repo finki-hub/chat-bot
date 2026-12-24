@@ -63,7 +63,7 @@ export type ComposerProps = {
 // Phones show the notice only on a new chat, where it costs no reading room.
 const Disclaimer = ({ shown }: { shown: boolean }) => (
   // The wrapper hides it, since short screens give the text its own display.
-  <div className={shown ? undefined : 'max-sm:hidden'}>
+  <div className={shown ? undefined : 'compact:hidden'}>
     <p className="mt-2 text-balance text-center text-xs text-muted-foreground [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:line-clamp-1">
       {t('composer.disclaimer')}
     </p>
@@ -336,13 +336,13 @@ export const Composer = ({
   };
 
   return (
-    <div className="bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
+    <div className="bg-background px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))] sideways:pt-1">
       <div className="mx-auto w-full max-w-3xl">
-        <div className="flex flex-col rounded-3xl border border-input bg-card shadow-lg shadow-black/5 transition-[color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-foreground/[0.06] dark:shadow-black/25">
+        <div className="flex flex-col sideways:flex-row sideways:flex-wrap sideways:items-end sideways:[&>[data-composer-note]]:order-first sideways:[&>[data-composer-note]]:basis-full rounded-3xl border border-input bg-card shadow-lg shadow-black/5 transition-[color,box-shadow] focus-within:border-foreground/25 focus-within:ring-2 focus-within:ring-foreground/[0.06] dark:shadow-black/25">
           <textarea
             aria-label={t('composer.message')}
             autoComplete="off"
-            className="field-sizing-content max-h-48 min-h-11 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm"
+            className="field-sizing-content max-h-48 min-h-11 w-full sideways:max-h-24 sideways:w-auto sideways:min-w-40 sideways:flex-1 resize-none bg-transparent px-4 pt-3 pb-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm"
             data-testid="composer-input"
             disabled={disabled}
             name="message"

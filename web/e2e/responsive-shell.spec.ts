@@ -255,3 +255,89 @@ test('narrow message bubbles wrap unbroken user and assistant content', async ({
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
   }
 });
+
+test('a phone on its side leaves most of the screen to the messages', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 360, width: 740 });
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: [
+      { id: CONVERSATION_ID, model: null, title: CONVERSATION_TITLE },
+    ],
+    histories: {
+      [CONVERSATION_ID]: {
+        conversation: {
+          activeStream: null,
+          id: CONVERSATION_ID,
+          model: null,
+          title: CONVERSATION_TITLE,
+        },
+        messages: LONG_HISTORY,
+      },
+    },
+    streamUrl: STREAM_URL,
+  });
+  await page.goto(`/?c=${CONVERSATION_ID}`);
+  await expect(page.getByTestId('header-conversation-title')).toHaveText(
+    CONVERSATION_TITLE,
+  );
+  await expect(page.getByTestId('chat-context-bar')).toBeHidden();
+
+  // The only way to change the theme.
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Промени тема' }),
+  ).toBeVisible();
+
+  const thread = await page.getByRole('log').boundingBox();
+
+  expect(thread?.height).toBeGreaterThanOrEqual(230);
+
+  // The text field and the send button share one row.
+  const input = await page.getByTestId('composer-input').boundingBox();
+  const submit = await page.getByTestId('composer-submit').boundingBox();
+
+  expect(input?.width).toBeGreaterThanOrEqual(200);
+  expect(submit?.y).toBeLessThan((input?.y ?? 0) + (input?.height ?? 0));
+
+  // The notice about a too long question gets a row of its own.
+  await page.getByTestId('composer-input').fill('а '.repeat(2_100));
+  const notice = await page.getByText('/4000').boundingBox();
+  const filled = await page.getByTestId('composer-input').boundingBox();
+
+  expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThanOrEqual(
+    filled?.y ?? 0,
+  );
+});
+
+test('long conversation names take two lines and do not move on hover', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 1_366 });
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: [
+      {
+        id: CONVERSATION_ID,
+        model: null,
+        title: 'Распоред на часови кај Костадин Мишев',
+      },
+    ],
+    streamUrl: STREAM_URL,
+  });
+  await page.goto('/');
+  const row = page.getByTestId(`conversation-${CONVERSATION_ID}`);
+  const name = row.getByText('Костадин Мишев');
+  await expect(name).toBeVisible();
+  const fits = await name.evaluate(
+    (element) => element.scrollHeight <= element.clientHeight,
+  );
+  const before = await row.boundingBox();
+  await row.hover();
+
+  expect(fits).toBe(true);
+  expect(before?.height).toBeGreaterThan(40);
+  expect(await row.boundingBox()).toStrictEqual(before);
+});

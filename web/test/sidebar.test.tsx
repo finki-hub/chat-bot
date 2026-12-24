@@ -257,7 +257,7 @@ describe('Sidebar responsive behavior', () => {
   });
 
   it('uses the large breakpoint for static sidebar width', () => {
-    expect(getSidebarWidthClass(true, false)).toBe('lg:w-64');
+    expect(getSidebarWidthClass(true, false)).toBe('lg:w-72');
     expect(getSidebarWidthClass(false, true)).toBe('lg:w-0');
   });
 });

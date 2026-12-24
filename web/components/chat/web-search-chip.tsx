@@ -28,7 +28,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
         aria-hidden="true"
         className="size-3.5"
       />
-      <span className="hidden sm:inline">{t('composer.webSearch')}</span>
+      <span className="hidden roomy:inline">{t('composer.webSearch')}</span>
     </Button>
   );
 };
