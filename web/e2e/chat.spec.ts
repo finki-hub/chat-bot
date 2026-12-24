@@ -21,7 +21,7 @@ const ANSWER = 'Резултатите од испитите се објавув
 const LINK_NAME = /finki\.ukim\.mk/u;
 const SEARCH_STEPPER_TEXT =
   /Анализа на прашањето.*Пребарување низ изворите.*Избор на најрелевантните извори.*Подготовка на изворите…/su;
-const DIAGNOSTICS_LABEL = /Дијагностика/u;
+const DETAILS_LABEL = 'Детали за одговорот';
 const TOTAL_DURATION_PATTERN = /\d{1,2}(?:\.\d)?s/u;
 const OBSERVABLE_STAGE_GAP_MS = 5_000;
 const ANSWER_TEST_ID = 'answer-text';
@@ -312,15 +312,10 @@ test.describe('chat streaming (mocked BFF)', () => {
 
     await expect(page.getByText(PREAMBLE)).toHaveCount(0);
 
-    const timing = page.getByTestId('message-timing');
-    await expect(timing).toBeVisible();
-    // TTFT is optional in the timing contract; total duration is always present.
-    await expect(timing).toContainText(TOTAL_DURATION_PATTERN);
-    const diagnosticsTrigger = page.getByRole('button', {
-      name: DIAGNOSTICS_LABEL,
-    });
-    await expect(diagnosticsTrigger).toBeVisible();
-    await diagnosticsTrigger.focus();
+    await page.getByRole('button', { name: DETAILS_LABEL }).click();
+    await expect(
+      page.getByRole('dialog', { name: DETAILS_LABEL }),
+    ).toContainText(TOTAL_DURATION_PATTERN);
     await expect(page.getByText('trace ID')).toBeVisible();
     await expect(page.getByText(RESPONSE_ID)).toBeVisible();
     await expect(page.getByText('рерангирање врски')).toBeVisible();

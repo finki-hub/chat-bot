@@ -27,7 +27,7 @@ const SHOW_SOURCES_LABEL = 'Прикажи извори';
 const HIDE_SOURCES_LABEL = 'Сокриј извори';
 const RETRY_LABEL = 'Обиди се повторно';
 const SPONSORED_RESET_TEXT = '18 јул. 2026, 14:00.';
-const TIMING_TESTID = 'message-timing';
+const DETAILS_TESTID = 'answer-details';
 
 const assistantWithParts = (parts: MyUIMessage['parts']): MyUIMessage => ({
   id: 'a1',
@@ -383,7 +383,7 @@ describe('AssistantMessage', () => {
     },
   );
 
-  it('renders a timing footnote when finished with timing metadata', () => {
+  it('keeps the timing out of the row and behind the details button', async () => {
     const msg: MyUIMessage = {
       id: 'a1',
       metadata: { timing: { totalMs: 2_345, ttftMs: 1_200 } },
@@ -392,15 +392,16 @@ describe('AssistantMessage', () => {
     };
     render(<AssistantMessage message={msg} />);
 
-    const footnote = screen.getByTestId(TIMING_TESTID);
+    expect(screen.queryByText('2.3s')).not.toBeInTheDocument();
 
-    // The row shows the total; the first token is in the hover title.
-    expect(footnote).toHaveTextContent('2.3s');
-    expect(footnote).not.toHaveTextContent('почеток за');
-    expect(footnote).toHaveAttribute('title', '2.3s, почеток за 1.2s');
+    fireEvent.click(screen.getByTestId(DETAILS_TESTID));
+
+    await expect(screen.findByText('2.3s')).resolves.toBeInTheDocument();
+    expect(screen.getByText('1.2s')).toBeInTheDocument();
+    expect(screen.queryByText('вкупно (сервер)')).not.toBeInTheDocument();
   });
 
-  it('omits the first-token part when ttft is unknown', () => {
+  it('omits the first-token row when ttft is unknown', async () => {
     const msg: MyUIMessage = {
       id: 'a1',
       metadata: { timing: { totalMs: 500, ttftMs: null } },
@@ -409,31 +410,10 @@ describe('AssistantMessage', () => {
     };
     render(<AssistantMessage message={msg} />);
 
-    const footnote = screen.getByTestId(TIMING_TESTID);
+    fireEvent.click(screen.getByTestId(DETAILS_TESTID));
 
-    expect(footnote).toHaveTextContent('500ms');
-    expect(footnote).not.toHaveTextContent('почеток за');
-  });
-
-  it('renders the footnote as a hover trigger when diagnostics are present', () => {
-    const msg: MyUIMessage = {
-      id: 'a1',
-      metadata: {
-        diagnostics: {
-          serverTotalMs: 1_234,
-          tokens: { input: 10, output: 20, total: 30 },
-        },
-        timing: { totalMs: 2_345, ttftMs: 1_200 },
-      },
-      parts: [{ text: 'Готово', type: 'text' }],
-      role: 'assistant',
-    };
-    render(<AssistantMessage message={msg} />);
-
-    const footnote = screen.getByTestId(TIMING_TESTID);
-
-    expect(footnote.tagName).toBe('BUTTON');
-    expect(footnote).toHaveTextContent('2.3s');
+    await expect(screen.findByText('500ms')).resolves.toBeInTheDocument();
+    expect(screen.queryByText('почеток на одговорот')).not.toBeInTheDocument();
   });
 
   it('opens a source set on request and keeps its links touchable', async () => {
@@ -668,7 +648,7 @@ describe('AssistantMessage', () => {
     };
     render(<AssistantMessage message={msg} />);
 
-    await user.hover(screen.getByTestId(TIMING_TESTID));
+    await user.click(screen.getByTestId(DETAILS_TESTID));
 
     await expect(screen.findByText('модел')).resolves.toBeInTheDocument();
     expect(screen.getByText('claude-sonnet-4-6')).toBeInTheDocument();
@@ -682,19 +662,7 @@ describe('AssistantMessage', () => {
     expect(screen.getByText('$0.000480')).toBeInTheDocument();
   });
 
-  it('keeps the footnote a plain element when diagnostics are absent', () => {
-    const msg: MyUIMessage = {
-      id: 'a1',
-      metadata: { timing: { totalMs: 500, ttftMs: null } },
-      parts: [{ text: 'Готово', type: 'text' }],
-      role: 'assistant',
-    };
-    render(<AssistantMessage message={msg} />);
-
-    expect(screen.getByTestId(TIMING_TESTID).tagName).toBe('DIV');
-  });
-
-  it('keeps the timing footnote on a finished answer while a newer message streams', () => {
+  it('keeps the details button on a finished answer while a newer message streams', () => {
     // In the submit→first-token window the previous answer is briefly the last
     // assistant and receives pending; its timing is final and must stay visible.
     const msg: MyUIMessage = {
@@ -710,10 +678,10 @@ describe('AssistantMessage', () => {
       />,
     );
 
-    expect(screen.getByTestId(TIMING_TESTID)).toBeInTheDocument();
+    expect(screen.getByTestId(DETAILS_TESTID)).toBeInTheDocument();
   });
 
-  it('shows no timing footnote on a message that is still generating', () => {
+  it('shows no details button on a message that is still generating', () => {
     const msg: MyUIMessage = {
       id: 'a1',
       metadata: {},
@@ -727,10 +695,10 @@ describe('AssistantMessage', () => {
       />,
     );
 
-    expect(screen.queryByTestId(TIMING_TESTID)).toBeNull();
+    expect(screen.queryByTestId(DETAILS_TESTID)).toBeNull();
   });
 
-  it('puts the timing on the actions row so finishing does not move it', () => {
+  it('puts the details button on the actions row so finishing does not move it', () => {
     const msg: MyUIMessage = {
       id: 'a1',
       metadata: { timing: { totalMs: 2_345, ttftMs: 1_200 } },
@@ -744,7 +712,7 @@ describe('AssistantMessage', () => {
       />,
     );
 
-    expect(screen.getByTestId(TIMING_TESTID).parentElement).toBe(
+    expect(screen.getByTestId(DETAILS_TESTID).parentElement).toBe(
       screen.getByTestId('actions-stub').parentElement,
     );
   });

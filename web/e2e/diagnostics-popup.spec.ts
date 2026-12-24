@@ -7,7 +7,7 @@ import { startChatStreamServer, toolRunChunks } from './helpers/sse';
 const RESPONSE_ID = '11111111-2222-3333-4444-555555555555';
 const INFERENCE_MODEL = 'claude-sonnet-5-5';
 const ANSWER = 'Резултатите од испитите се објавуваат на https://finki.ukim.mk';
-const DIAGNOSTICS_LABEL = /Дијагностика/u;
+const DETAILS_LABEL = 'Детали за одговорот';
 
 test('keeps complete diagnostics reachable inside a small viewport', async ({
   page,
@@ -80,8 +80,8 @@ test('keeps complete diagnostics reachable inside a small viewport', async ({
         exact: true,
       }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: DIAGNOSTICS_LABEL }).focus();
-    const diagnosticsPopup = page.locator('[data-slot="hover-card-content"]');
+    await page.getByRole('button', { name: DETAILS_LABEL }).click();
+    const diagnosticsPopup = page.locator('[data-slot="popover-content"]');
     const waitForPopupAnimation = async () => {
       await diagnosticsPopup.evaluate(async (element) => {
         await Promise.allSettled(
@@ -130,9 +130,10 @@ test('keeps complete diagnostics reachable inside a small viewport', async ({
       )
       .toEqual([]);
 
+    await page.keyboard.press('Escape');
+    await expect(diagnosticsPopup).toHaveCount(0);
     await page.setViewportSize({ height: 800, width: 240 });
-    await input.focus();
-    await page.getByRole('button', { name: DIAGNOSTICS_LABEL }).focus();
+    await page.getByRole('button', { name: DETAILS_LABEL }).click();
     await expect(diagnosticsPopup).toBeVisible();
     await waitForPopupAnimation();
     await expect

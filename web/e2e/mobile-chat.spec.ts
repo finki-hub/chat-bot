@@ -627,7 +627,7 @@ test('mobile model selector exposes the sponsored badge and remaining quota', as
   await expect(page.getByTestId('model-provider-label')).toHaveText('OpenAI');
   const badge = page.getByTestId(`model-free-badge-${SPONSORED_MODEL}`);
   await expect(badge).toContainText('Бесплатно');
-  await expect(badge).toContainText('3/5');
+  await expect(page.getByTestId('model-quota-note')).toContainText('3 од 5');
   await page.screenshot({
     animations: 'disabled',
     path: testInfo.outputPath('sponsored-selector-mobile.png'),

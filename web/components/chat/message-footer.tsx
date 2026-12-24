@@ -1,17 +1,17 @@
 'use client';
 
-import { Clock3 } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { posthog } from 'posthog-js';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import type { MyUIMessage, RetrievedSource } from '@/lib/api-types';
 
 import { SourcesPanel, SourcesToggle } from '@/components/chat/source-cards';
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card';
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { useCitations } from '@/lib/citation-context';
 import { formatThroughput } from '@/lib/diagnostics';
 import { formatDuration } from '@/lib/duration';
@@ -20,9 +20,6 @@ import { sourceGroupCount } from '@/lib/source-groups';
 
 type Diagnostics = NonNullable<MyUIMessage['metadata']>['diagnostics'];
 type Timing = NonNullable<MyUIMessage['metadata']>['timing'];
-
-const FOOTNOTE_CLASS =
-  'inline-flex min-h-8 px-2 items-center gap-1 text-xs tabular-nums text-muted-foreground/70';
 
 const formatMs = (ms: null | number | undefined): string =>
   typeof ms === 'number' ? formatDuration(ms) : '—';
@@ -60,13 +57,41 @@ const CostDiagnosticsRow = ({
     />
   );
 
+const ServerTiming = ({
+  diagnostics,
+}: {
+  diagnostics: NonNullable<Diagnostics>;
+}) =>
+  Object.keys(diagnostics).length === 0 ? null : (
+    <DiagnosticsGroup>
+      {typeof diagnostics.thinkingMs === 'number' ? (
+        <DiagnosticsRow
+          label={t('diagnostics.thinking')}
+          value={formatMs(diagnostics.thinkingMs)}
+        />
+      ) : null}
+      <DiagnosticsRow
+        label={t('diagnostics.serverTotal')}
+        value={formatMs(diagnostics.serverTotalMs)}
+      />
+      <DiagnosticsRow
+        label={t('diagnostics.serverFirstByte')}
+        value={formatMs(diagnostics.serverTtftMs)}
+      />
+    </DiagnosticsGroup>
+  );
+
+const NO_DIAGNOSTICS: NonNullable<Diagnostics> = {};
+
 const DiagnosticsCard = ({
   diagnostics,
   inferenceModel,
+  timing,
   traceId,
 }: {
   diagnostics: NonNullable<Diagnostics>;
   inferenceModel?: string;
+  timing: NonNullable<Timing>;
   traceId?: string;
 }) => {
   const spans = Object.entries(diagnostics.spans ?? {});
@@ -79,6 +104,18 @@ const DiagnosticsCard = ({
   return (
     <div className="flex flex-col gap-2 text-xs">
       <p className="font-medium text-foreground">{t('diagnostics.title')}</p>
+      <DiagnosticsGroup>
+        <DiagnosticsRow
+          label={t('diagnostics.total')}
+          value={formatMs(timing.totalMs)}
+        />
+        {timing.ttftMs === null ? null : (
+          <DiagnosticsRow
+            label={t('diagnostics.firstToken')}
+            value={formatMs(timing.ttftMs)}
+          />
+        )}
+      </DiagnosticsGroup>
       {inferenceModel || traceId ? (
         <DiagnosticsGroup>
           {inferenceModel ? (
@@ -96,22 +133,7 @@ const DiagnosticsCard = ({
           ) : null}
         </DiagnosticsGroup>
       ) : null}
-      <DiagnosticsGroup>
-        {typeof diagnostics.thinkingMs === 'number' ? (
-          <DiagnosticsRow
-            label={t('diagnostics.thinking')}
-            value={formatMs(diagnostics.thinkingMs)}
-          />
-        ) : null}
-        <DiagnosticsRow
-          label={t('diagnostics.serverTotal')}
-          value={formatMs(diagnostics.serverTotalMs)}
-        />
-        <DiagnosticsRow
-          label={t('diagnostics.serverFirstByte')}
-          value={formatMs(diagnostics.serverTtftMs)}
-        />
-      </DiagnosticsGroup>
+      <ServerTiming diagnostics={diagnostics} />
       {spans.length === 0 ? null : (
         <DiagnosticsGroup>
           <p className="text-muted-foreground/70">{t('diagnostics.stages')}</p>
@@ -171,24 +193,9 @@ const DiagnosticsCard = ({
   );
 };
 
-// The total only; the time to the first token is in the label and the detail.
-const TimingSummary = ({ timing }: { timing: NonNullable<Timing> }) => (
-  <>
-    <Clock3
-      aria-hidden="true"
-      className="size-3"
-    />
-    <span>{formatDuration(timing.totalMs)}</span>
-  </>
-);
-
-const timingLabel = (timing: NonNullable<Timing>): string =>
-  timing.ttftMs === null
-    ? formatDuration(timing.totalMs)
-    : `${formatDuration(timing.totalMs)}, ${t('thread.firstToken')} ${formatDuration(timing.ttftMs)}`;
-
-const MessageTiming = ({
-  diagnostics,
+// The time and technical details, out of the way for students.
+const AnswerDetails = ({
+  diagnostics = NO_DIAGNOSTICS,
   inferenceModel,
   responseId,
   timing,
@@ -197,88 +204,38 @@ const MessageTiming = ({
   inferenceModel?: string;
   responseId?: string;
   timing: Timing;
-}) => {
-  const diagnosticsContentRef = useRef<HTMLDivElement>(null);
-
-  if (timing === undefined) {
-    return null;
-  }
-
-  if (diagnostics === undefined || Object.keys(diagnostics).length === 0) {
-    return (
-      <div
-        className={FOOTNOTE_CLASS}
-        data-testid="message-timing"
-        title={timingLabel(timing)}
-      >
-        <TimingSummary timing={timing} />
-      </div>
-    );
-  }
-
-  // The HoverCard detail is pointer/focus-only, so name the trigger with purpose + summary.
-  const triggerLabel = `${t('diagnostics.title')}: ${timingLabel(timing)}`;
-
-  return (
-    <HoverCard
-      closeDelay={80}
-      openDelay={120}
-    >
-      <HoverCardTrigger asChild>
+}) =>
+  timing === undefined ? null : (
+    <Popover>
+      <PopoverTrigger asChild>
         <button
-          aria-label={triggerLabel}
-          className={`${FOOTNOTE_CLASS} cursor-help rounded-md hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-          data-testid="message-timing"
-          onKeyDown={(event) => {
-            const content = diagnosticsContentRef.current;
-            if (content === null) {
-              return;
-            }
-
-            switch (event.key) {
-              case 'ArrowDown':
-                content.scrollBy({ top: content.clientHeight / 4 });
-                break;
-              case 'ArrowUp':
-                content.scrollBy({ top: -content.clientHeight / 4 });
-                break;
-              case 'End':
-                content.scrollTo({ top: content.scrollHeight });
-                break;
-              case 'Home':
-                content.scrollTo({ top: 0 });
-                break;
-              case 'PageDown':
-                content.scrollBy({ top: content.clientHeight });
-                break;
-              case 'PageUp':
-                content.scrollBy({ top: -content.clientHeight });
-                break;
-              default:
-                return;
-            }
-            event.preventDefault();
-          }}
+          aria-label={t('diagnostics.title')}
+          className="inline-flex size-11 max-[380px]:w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:size-8"
+          data-testid="answer-details"
+          title={t('diagnostics.title')}
           type="button"
         >
-          <TimingSummary timing={timing} />
+          <Ellipsis
+            aria-hidden="true"
+            className="size-4"
+          />
         </button>
-      </HoverCardTrigger>
-      <HoverCardContent
+      </PopoverTrigger>
+      <PopoverContent
         align="start"
-        className="max-h-(--radix-hover-card-content-available-height) w-auto min-w-[min(14rem,var(--radix-hover-card-content-available-width))] max-w-[min(20rem,var(--radix-hover-card-content-available-width))] overflow-y-auto overscroll-contain"
+        aria-label={t('diagnostics.title')}
+        className="max-h-(--radix-popover-content-available-height) w-auto min-w-[min(14rem,var(--radix-popover-content-available-width))] max-w-[min(20rem,var(--radix-popover-content-available-width))] overflow-y-auto overscroll-contain"
         collisionPadding={16}
-        ref={diagnosticsContentRef}
       >
         <DiagnosticsCard
           diagnostics={diagnostics}
           inferenceModel={inferenceModel}
+          timing={timing}
           traceId={responseId}
         />
-      </HoverCardContent>
-    </HoverCard>
+      </PopoverContent>
+    </Popover>
   );
-};
 
 export const MessageFooter = ({
   actions,
@@ -314,13 +271,13 @@ export const MessageFooter = ({
       className="mt-2"
       data-testid="message-footer"
     >
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1 max-sm:gap-0">
         {actions}
         {hasMeta ? (
           // Hidden when the actions render nothing and it would lead the row.
           <span
             aria-hidden="true"
-            className="mx-1 h-4 w-px bg-border first:hidden"
+            className="mx-1 h-4 w-px bg-border first:hidden max-sm:mx-0"
           />
         ) : null}
         {count > 0 ? (
@@ -341,7 +298,7 @@ export const MessageFooter = ({
             panelId={panelId}
           />
         ) : null}
-        <MessageTiming
+        <AnswerDetails
           diagnostics={diagnostics}
           inferenceModel={inferenceModel}
           responseId={responseId}

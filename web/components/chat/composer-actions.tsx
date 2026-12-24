@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { t } from '@/lib/i18n';
+import { formatClockTime } from '@/lib/clock-time';
+import { formatQuotaLeft, t } from '@/lib/i18n';
 import {
   isModelAvailable,
   isSponsoredModel,
@@ -58,36 +59,56 @@ const getOptionAccess = (
 ) => {
   const available = isModelAvailable(entry, availableProviders);
   const sponsored = isSponsoredModel(entry);
-  const quota = entry.sponsored_quota;
-  const quotaLabel =
-    quota === undefined ? null : `${quota.remaining}/${quota.limit}`;
-  const quotaSuffix =
-    quotaLabel === null
-      ? ''
-      : `, ${t('composer.quotaRemaining')} ${quotaLabel}`;
   let accessLabel = t('composer.apiKeyRequired');
 
   if (sponsored) {
-    accessLabel = `${t('composer.free')}${quotaSuffix}`;
+    accessLabel = t('composer.free');
   } else if (entry.availability === 'unavailable') {
     accessLabel = t('composer.modelUnavailable');
   }
 
-  return { accessLabel, available, quotaLabel, sponsored };
+  return { accessLabel, available, sponsored };
 };
 
-// Free models show their remaining quota up front, not only in the menu.
+type SponsoredQuota = NonNullable<
+  ModelGroup['models'][number]['sponsored_quota']
+>;
+
+// "Уште 28 од 30 бесплатни прашања. Се обновуваат во 01:00."
+const quotaSentence = ({
+  limit,
+  remaining,
+  resets_at: resetsAt,
+}: SponsoredQuota): string => {
+  const left =
+    remaining === 0
+      ? t('composer.quotaNone')
+      : formatQuotaLeft(remaining, limit);
+  const renewal = formatClockTime(resetsAt);
+  return renewal === null
+    ? left
+    : `${left} ${t('composer.quotaRenewal')} ${renewal}.`;
+};
+
+// Once the user's or everyone's questions run out, the free model is no longer
+// sponsored, and its quota can still count some as left.
+const freeQuota = (
+  model: ModelGroup['models'][number] | undefined,
+): SponsoredQuota | undefined =>
+  model?.sponsored_quota === undefined || isSponsoredModel(model)
+    ? model?.sponsored_quota
+    : { ...model.sponsored_quota, remaining: 0 };
+
+// The quota shows up front, not only in the menu, unless the user's own key
+// answers instead.
 const useSelectedQuota = (
   model: ModelGroup['models'][number] | undefined,
-  availableProviders: ReadonlySet<string>,
   hidden: boolean,
 ) => {
   const id = useId();
-  const label =
-    hidden || model === undefined || !isSponsoredModel(model)
-      ? null
-      : getOptionAccess(model, availableProviders).quotaLabel;
-  return { describedBy: label === null ? undefined : id, id, label };
+  const quota =
+    hidden || model?.availability === 'byok' ? undefined : freeQuota(model);
+  return { describedBy: quota === undefined ? undefined : id, id, quota };
 };
 
 // The trigger's aria-label replaces its content as the name, so the quota is
@@ -97,7 +118,7 @@ const SelectedQuota = ({
   quota,
 }: {
   descriptionId: string;
-  quota: string;
+  quota: SponsoredQuota;
 }) => (
   <>
     <span
@@ -105,16 +126,33 @@ const SelectedQuota = ({
       className="shrink-0 tabular-nums text-muted-foreground/80"
       data-testid="composer-model-quota"
     >
-      {quota}
+      {`${t('composer.quotaLeft')} ${quota.remaining}`}
     </span>
     <span
       hidden
       id={descriptionId}
     >
-      {`${t('composer.quotaRemaining')}: ${quota}`}
+      {quotaSentence(quota)}
     </span>
   </>
 );
+
+const QuotaNote = ({
+  id,
+  quota,
+}: {
+  id: string;
+  quota: SponsoredQuota | undefined;
+}) =>
+  quota === undefined ? null : (
+    <p
+      className="sticky top-0 z-10 max-w-72 bg-popover px-2 py-1.5 text-xs text-pretty text-muted-foreground"
+      data-testid="model-quota-note"
+      id={id}
+    >
+      {quotaSentence(quota)}
+    </p>
+  );
 
 const SubmitIcon = ({
   isBusy,
@@ -167,10 +205,15 @@ export const ComposerActions = ({
   const selectedModel = groups
     .flatMap((group) => group.models)
     .find((entry) => entry.id === model);
-  const quota = useSelectedQuota(
+  const { describedBy, id, quota } = useSelectedQuota(
     selectedModel,
-    availableProviders,
     showModelPlaceholder,
+  );
+  const noteId = useId();
+  const menuQuota = freeQuota(
+    groups
+      .flatMap((group) => group.models)
+      .find((entry) => entry.sponsored_quota !== undefined),
   );
   const mandatoryReasoning = isReasoningMandatoryModel(model);
   const reasoningEnabled = isReasoningEnabledForModel(model, reasoning);
@@ -179,152 +222,164 @@ export const ComposerActions = ({
     : (selectedModel?.name ?? modelPlaceholder);
 
   return (
-    <div className="flex items-center gap-1.5 px-2 pb-2">
-      <div
-        className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-0.5 sm:justify-end"
-        data-testid="composer-chip-scroll"
-      >
-        <Button
-          aria-label={t('composer.reasoning')}
-          aria-pressed={reasoningEnabled}
-          className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
-          data-testid="composer-reasoning"
-          disabled={
-            disabled || mandatoryReasoning || !isReasoningCapableModel(model)
-          }
-          onClick={() => {
-            onReasoningChange(!reasoningEnabled);
-          }}
-          size="sm"
-          type="button"
-          variant={reasoningEnabled ? 'default' : 'ghost'}
+    <>
+      {quota?.remaining === 0 ? (
+        <p
+          className="px-4 pb-1 text-xs text-muted-foreground"
+          data-testid="quota-used-up"
         >
-          <Brain
-            aria-hidden="true"
-            className="size-3.5"
-          />
-          <span className="hidden sm:inline">{t('composer.reasoning')}</span>
-        </Button>
-        <WebSearchChip disabled={disabled} />
-        <Select
-          disabled={modelSelectDisabled}
-          onValueChange={onModelChange}
-          value={model}
+          {quotaSentence(quota)}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-1.5 px-2 pb-2">
+        <div
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-0.5 sm:justify-end"
+          data-testid="composer-chip-scroll"
         >
-          <SelectTrigger
-            aria-describedby={quota.describedBy}
-            aria-label={t('composer.model')}
-            className="min-h-11 min-w-0 w-fit max-w-[calc(100vw-12rem)] shrink-0 gap-1.5 overflow-hidden rounded-full border-0 bg-transparent px-3 text-xs font-medium text-muted-foreground shadow-none *:data-[slot=select-value]:min-w-0 hover:bg-muted hover:text-foreground sm:max-w-[240px] sm:pointer-fine:min-h-8"
-            data-testid="composer-model"
+          <Button
+            aria-label={t('composer.reasoning')}
+            aria-pressed={reasoningEnabled}
+            className="min-h-11 min-w-11 w-fit shrink-0 gap-1.5 rounded-full px-0 text-xs font-medium sm:px-3 sm:pointer-fine:min-h-8"
+            data-testid="composer-reasoning"
+            disabled={
+              disabled || mandatoryReasoning || !isReasoningCapableModel(model)
+            }
+            onClick={() => {
+              onReasoningChange(!reasoningEnabled);
+            }}
             size="sm"
+            type="button"
+            variant={reasoningEnabled ? 'default' : 'ghost'}
           >
-            {modelsLoading === true ? (
-              <Loader2
-                aria-hidden="true"
-                className="size-3.5 animate-spin"
-              />
-            ) : (
-              <Sparkles
-                aria-hidden="true"
-                className="size-3.5"
-              />
-            )}
-            <SelectValue placeholder={modelPlaceholder}>
-              {triggerLabel}
-            </SelectValue>
-            {quota.label === null ? null : (
-              <SelectedQuota
-                descriptionId={quota.id}
-                quota={quota.label}
-              />
-            )}
-          </SelectTrigger>
-          <SelectContent
-            align="end"
-            collisionPadding={{ bottom: 12, left: 12, right: 12, top: 56 }}
-            position="popper"
+            <Brain
+              aria-hidden="true"
+              className="size-3.5"
+            />
+            <span className="hidden sm:inline">{t('composer.reasoning')}</span>
+          </Button>
+          <WebSearchChip disabled={disabled} />
+          <Select
+            disabled={modelSelectDisabled}
+            onValueChange={onModelChange}
+            value={model}
           >
-            {groups.map((group) => (
-              <SelectGroup key={group.provider}>
-                <SelectLabel data-testid="model-provider-label">
-                  {providerLabel(group.provider)}
-                </SelectLabel>
-                {group.models.map((entry) => {
-                  const { accessLabel, available, quotaLabel, sponsored } =
-                    getOptionAccess(entry, availableProviders);
-                  const optionLabel =
-                    available && !sponsored
-                      ? entry.name
-                      : `${entry.name} ${accessLabel}`;
-                  const unavailable =
-                    !available && entry.availability === 'unavailable';
+            <SelectTrigger
+              aria-describedby={describedBy}
+              aria-label={t('composer.model')}
+              className="min-h-11 min-w-0 w-fit max-w-[calc(100vw-12rem)] shrink-0 gap-1.5 overflow-hidden rounded-full border-0 bg-transparent px-3 text-xs font-medium text-muted-foreground shadow-none *:data-[slot=select-value]:min-w-0 hover:bg-muted hover:text-foreground sm:max-w-[240px] sm:pointer-fine:min-h-8"
+              data-testid="composer-model"
+              size="sm"
+            >
+              {modelsLoading === true ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+              ) : (
+                <Sparkles
+                  aria-hidden="true"
+                  className="size-3.5 max-sm:hidden"
+                />
+              )}
+              <SelectValue placeholder={modelPlaceholder}>
+                {triggerLabel}
+              </SelectValue>
+              {quota === undefined ? null : (
+                <SelectedQuota
+                  descriptionId={id}
+                  quota={quota}
+                />
+              )}
+            </SelectTrigger>
+            <SelectContent
+              align="end"
+              collisionPadding={{ bottom: 12, left: 12, right: 12, top: 56 }}
+              position="popper"
+            >
+              <QuotaNote
+                id={noteId}
+                quota={menuQuota}
+              />
+              {groups.map((group) => (
+                <SelectGroup key={group.provider}>
+                  <SelectLabel data-testid="model-provider-label">
+                    {providerLabel(group.provider)}
+                  </SelectLabel>
+                  {group.models.map((entry) => {
+                    const { accessLabel, available, sponsored } =
+                      getOptionAccess(entry, availableProviders);
+                    const optionLabel =
+                      available && !sponsored
+                        ? entry.name
+                        : `${entry.name} ${accessLabel}`;
+                    const unavailable =
+                      !available && entry.availability === 'unavailable';
 
-                  return (
-                    <SelectItem
-                      aria-label={optionLabel}
-                      className="data-[disabled]:opacity-75"
-                      disabled={!available}
-                      key={entry.id}
-                      textValue={optionLabel}
-                      value={entry.id}
-                    >
-                      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
-                        <span className="truncate">{entry.name}</span>
-                        {sponsored ? (
-                          <span
-                            aria-label={accessLabel}
-                            className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-                            data-testid={`model-free-badge-${entry.id}`}
-                          >
-                            <span>{t('composer.free')}</span>
-                            {quotaLabel === null ? null : (
-                              <span
-                                aria-label={`${t('composer.quotaRemaining')}: ${quotaLabel}`}
-                              >
-                                {quotaLabel}
-                              </span>
-                            )}
-                          </span>
-                        ) : null}
-                        {entry.provider === 'ollama' &&
-                        typeof entry.loaded === 'boolean' ? (
-                          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                            {entry.loaded
-                              ? t('composer.modelLoaded')
-                              : t('composer.modelNotLoaded')}
-                          </span>
-                        ) : null}
-                        {available ? null : (
-                          <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                            {unavailable ? null : (
-                              <KeyRound aria-hidden="true" />
-                            )}
-                            {accessLabel}
-                          </span>
-                        )}
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
+                    return (
+                      <SelectItem
+                        aria-describedby={
+                          entry.sponsored_quota === undefined
+                            ? undefined
+                            : noteId
+                        }
+                        aria-label={optionLabel}
+                        className="data-[disabled]:opacity-75"
+                        disabled={!available}
+                        key={entry.id}
+                        textValue={optionLabel}
+                        value={entry.id}
+                      >
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                          <span className="truncate">{entry.name}</span>
+                          {sponsored ? (
+                            <span
+                              aria-label={accessLabel}
+                              className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+                              data-testid={`model-free-badge-${entry.id}`}
+                            >
+                              <span>{t('composer.free')}</span>
+                            </span>
+                          ) : null}
+                          {entry.provider === 'ollama' &&
+                          typeof entry.loaded === 'boolean' ? (
+                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                              {entry.loaded
+                                ? t('composer.modelLoaded')
+                                : t('composer.modelNotLoaded')}
+                            </span>
+                          ) : null}
+                          {available ? null : (
+                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                              {unavailable ? null : (
+                                <KeyRound aria-hidden="true" />
+                              )}
+                              {accessLabel}
+                            </span>
+                          )}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          aria-label={isBusy ? t('composer.stop') : t('composer.send')}
+          className="size-11 shrink-0 rounded-full transition-transform active:scale-95 sm:pointer-fine:size-9"
+          data-testid="composer-submit"
+          disabled={submitDisabled}
+          onClick={onButtonClick}
+          size="icon"
+          type="button"
+        >
+          <SubmitIcon
+            isBusy={isBusy}
+            status={status}
+          />
+        </Button>
       </div>
-      <Button
-        aria-label={isBusy ? t('composer.stop') : t('composer.send')}
-        className="size-11 shrink-0 rounded-full transition-transform active:scale-95 sm:pointer-fine:size-9"
-        data-testid="composer-submit"
-        disabled={submitDisabled}
-        onClick={onButtonClick}
-        size="icon"
-        type="button"
-      >
-        <SubmitIcon
-          isBusy={isBusy}
-          status={status}
-        />
-      </Button>
-    </div>
+    </>
   );
 };

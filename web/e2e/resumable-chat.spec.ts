@@ -228,9 +228,9 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
 
       await page.goto('/');
       await page.getByTestId('composer-model').click();
-      await expect(
-        page.getByTestId('model-free-badge-claude-sonnet-5-5'),
-      ).toContainText('5/5');
+      await expect(page.getByTestId('model-quota-note')).toContainText(
+        '5 од 5',
+      );
       await page.keyboard.press('Escape');
       await page
         .getByTestId('composer-input')
@@ -266,9 +266,9 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
         `${FIRST_TOKEN}${FINAL_TOKEN}`,
       );
       await page.getByTestId('composer-model').click();
-      await expect(
-        page.getByTestId('model-free-badge-claude-sonnet-5-5'),
-      ).toContainText('5/5');
+      await expect(page.getByTestId('model-quota-note')).toContainText(
+        '5 од 5',
+      );
       await page.screenshot({
         animations: 'disabled',
         path: testInfo.outputPath('sponsored-conversation-preserved.png'),
@@ -351,9 +351,9 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
 
       await page.goto('/');
       await page.getByTestId('composer-model').click();
-      await expect(
-        page.getByTestId('model-free-badge-claude-sonnet-5-5'),
-      ).toContainText('5/5');
+      await expect(page.getByTestId('model-quota-note')).toContainText(
+        '5 од 5',
+      );
       await page.keyboard.press('Escape');
       await page.getByTestId('composer-input').fill('Започни долг одговор.');
       await page.getByTestId('composer-input').press('Enter');

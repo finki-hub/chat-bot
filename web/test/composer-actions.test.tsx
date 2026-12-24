@@ -25,6 +25,8 @@ const DEFAULT_MODEL = {
   provider: 'openai',
 } as const;
 
+const MODEL_TESTID = 'composer-model';
+
 const createProps = (
   availability: NonNullable<ModelDescriptor['availability']>,
   model: Pick<ModelDescriptor, 'id' | 'name' | 'provider'> = DEFAULT_MODEL,
@@ -73,7 +75,7 @@ describe('ComposerActions Luna availability', () => {
       render(<ComposerActions {...createProps(availability)} />);
       const user = userEvent.setup();
 
-      await user.click(screen.getByTestId('composer-model'));
+      await user.click(screen.getByTestId(MODEL_TESTID));
 
       const options = await screen.findAllByRole('option');
       const option = options.find((candidate) =>
@@ -91,7 +93,9 @@ describe('ComposerActions Luna availability', () => {
       );
       expect(option).toHaveTextContent(label);
 
-      expect(option.textContent.includes('8/10')).toBe(enabled);
+      expect(screen.getByTestId('model-quota-note')).toHaveTextContent(
+        enabled ? '8 од 10' : 'Нема повеќе',
+      );
     },
   );
 
@@ -99,11 +103,54 @@ describe('ComposerActions Luna availability', () => {
     render(<ComposerActions {...createProps('sponsored')} />);
 
     expect(screen.getByTestId('composer-model-quota')).toHaveTextContent(
-      '8/10',
+      'уште 8',
     );
-    expect(screen.getByTestId('composer-model')).toHaveAccessibleDescription(
-      'Преостанато: 8/10',
+    expect(screen.getByTestId(MODEL_TESTID)).toHaveAccessibleDescription(
+      'Уште 8 од 10 бесплатни прашања. Се обновуваат во 01:00.',
     );
+  });
+
+  // The API marks the free model so once the user's, or everyone's, are used.
+  it.each([0, 3])(
+    'explains a used up quota when %i of the own questions are left',
+    async (remaining) => {
+      const props = createProps('unavailable');
+      const groups = props.groups.map((group) => ({
+        ...group,
+        models: group.models.map((entry) => ({
+          ...entry,
+
+          sponsored_quota: {
+            limit: 10,
+            remaining,
+
+            resets_at: '2030-07-01T00:00:00Z',
+          },
+        })),
+      }));
+      render(
+        <ComposerActions
+          {...props}
+          groups={groups}
+        />,
+      );
+      const usedUp =
+        'Нема повеќе бесплатни прашања за денес. Се обновуваат во 02:00.';
+
+      expect(screen.getByTestId('quota-used-up')).toHaveTextContent(usedUp);
+
+      await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
+
+      expect(screen.getByTestId('model-quota-note')).toHaveTextContent(usedUp);
+      expect(screen.getByRole('option')).toHaveAccessibleDescription(usedUp);
+    },
+  );
+
+  it('leaves the quota off the trigger when the own key answers', () => {
+    render(<ComposerActions {...createProps('byok')} />);
+
+    expect(screen.queryByTestId('composer-model-quota')).toBeNull();
+    expect(screen.queryByTestId('quota-used-up')).toBeNull();
   });
 
   it('keeps the both quota unchanged after selecting Luna', async () => {
@@ -111,14 +158,14 @@ describe('ComposerActions Luna availability', () => {
     render(<ComposerActions {...props} />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByTestId('composer-model'));
+    await user.click(screen.getByTestId(MODEL_TESTID));
     const option = await screen.findByRole('option', {
       name: LUNA_OPTION_NAME,
     });
     await user.click(option);
 
     expect(props.onModelChange).toHaveBeenCalledWith(LUNA_ID);
-    expect(screen.queryByText('8/10')).not.toBeInTheDocument();
+    expect(screen.queryByText('уште 8')).not.toBeInTheDocument();
   });
 
   it('renders a non-Luna sponsored fixture with a generic manage-credentials label', async () => {
@@ -133,7 +180,7 @@ describe('ComposerActions Luna availability', () => {
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByTestId('composer-model'));
+    await user.click(screen.getByTestId(MODEL_TESTID));
 
     const option = await screen.findByRole('option', {
       name: GEMINI_OPTION_NAME,
