@@ -8,6 +8,12 @@ import {
 } from '@/lib/conversation-address';
 import { useUiStore } from '@/lib/ui-store';
 
+// A followed link or bookmark, not a reloaded or restored tab.
+const isFreshNavigation = (): boolean => {
+  const [entry] = performance.getEntriesByType('navigation');
+  return entry !== undefined && 'type' in entry && entry.type === 'navigate';
+};
+
 // Picks the conversation a page load opens: the one in the address, else the
 // last one used. After a long break it starts a new one and offers the old.
 const openStartingConversation = (): void => {
@@ -15,10 +21,11 @@ const openStartingConversation = (): void => {
     useUiStore.getState();
   const addressed = addressedConversationId();
   const id = addressed ?? activeConversationId;
-  const stale =
-    id !== null &&
-    isAfterBreak(addressed === null ? 'browser' : 'tab') &&
-    !hasDraft(id);
+  const afterBreak =
+    addressed === null
+      ? isAfterBreak('browser')
+      : isAfterBreak('tab') && !isFreshNavigation();
+  const stale = id !== null && afterBreak && !hasDraft(id);
 
   if (stale) {
     leaveForNow(id);

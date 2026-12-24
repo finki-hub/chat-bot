@@ -45,14 +45,21 @@ export const useConversationVisits = (
         optionsRef.current.onSelect(id);
       }
     };
+    // Hiding a window that already lost focus is not a later use of it.
+    let away = false;
     const onLeave = () => {
-      markUsed();
+      if (!away) {
+        markUsed();
+      }
+      away = true;
     };
     const onReturn = () => {
+      away = false;
       const { activeConversationId, leaveForNow } = useUiStore.getState();
       if (
         activeConversationId !== null &&
-        optionsRef.current.status === 'ready' &&
+        optionsRef.current.status !== 'streaming' &&
+        optionsRef.current.status !== 'submitted' &&
         isAfterBreak('tab') &&
         !isWriting()
       ) {

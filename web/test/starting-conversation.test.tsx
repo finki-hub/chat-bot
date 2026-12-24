@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useUiStore } from '@/lib/ui-store';
 import { useStartingConversation } from '@/lib/use-starting-conversation';
@@ -31,6 +31,10 @@ describe('useStartingConversation', () => {
     });
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('continues the last conversation after a short break', () => {
     lastUsed(1, localStorage);
 
@@ -60,6 +64,17 @@ describe('useStartingConversation', () => {
       path: '/?c=bookmarked',
       resumable: null,
     });
+  });
+
+  it('opens a bookmark in a tab left long ago', () => {
+    lastUsed(48, sessionStorage);
+    history.replaceState(null, '', '/?c=bookmarked');
+    vi.stubGlobal('performance', {
+      getEntriesByType: () => [{ type: 'navigate' }],
+      now: () => 0,
+    });
+
+    expect(open().active).toBe('bookmarked');
   });
 
   it('starts anew when a tab is restored after a long break', () => {

@@ -14,7 +14,11 @@ const STORAGE_VERSION = 1;
 
 type PersistedUiState = Pick<
   UiState,
-  'activeConversationId' | 'model' | 'reasoning' | 'webSearch'
+  | 'activeConversationId'
+  | 'model'
+  | 'reasoning'
+  | 'resumableConversationId'
+  | 'webSearch'
 >;
 
 const LEGACY_MODEL_MIGRATIONS = new Map([
@@ -55,6 +59,9 @@ const persistedUiState = (value: unknown): Partial<PersistedUiState> => {
     typeof activeConversationId === 'string'
   ) {
     state.activeConversationId = activeConversationId;
+  }
+  if (typeof value['resumableConversationId'] === 'string') {
+    state.resumableConversationId = value['resumableConversationId'];
   }
   if (typeof model === 'string') state.model = model;
   if (typeof reasoning === 'boolean') state.reasoning = reasoning;
@@ -173,6 +180,7 @@ export const useUiStore = create<UiState>()(
         activeConversationId: state.activeConversationId,
         model: state.model,
         reasoning: state.reasoning,
+        resumableConversationId: state.resumableConversationId,
         webSearch: state.webSearch,
       }),
       // Hydrate manually after mount (see Providers) to avoid SSR/client
