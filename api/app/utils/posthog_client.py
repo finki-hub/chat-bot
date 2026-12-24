@@ -60,6 +60,7 @@ class _State:
 
     def __init__(self) -> None:
         self.revisions: dict[str, str] = {}
+        self.feedback_survey: tuple[str, str] | None = None
 
 
 _state = _State()
@@ -74,6 +75,11 @@ def init_posthog(settings: Settings) -> None:
         }.items()
         if re.fullmatch(r"[0-9a-f]{40}", value)
     }
+    survey_id = settings.POSTHOG_FEEDBACK_SURVEY_ID.strip()
+    question_id = settings.POSTHOG_FEEDBACK_QUESTION_ID.strip()
+    _state.feedback_survey = (
+        (survey_id, question_id) if survey_id and question_id else None
+    )
     if not settings.POSTHOG_KEY:
         return
 
@@ -212,6 +218,33 @@ def capture_sponsored_event(
         {key: value for key, value in optional_fields.items() if value is not None},
     )
     capture(distinct_id, event, properties)
+
+
+def capture_feedback_survey(
+    *,
+    feedback_id: UUID,
+    response_id: UUID,
+    feedback_type: Literal["like", "dislike"],
+) -> None:
+    """Send a rating as a PostHog survey answer, which LLM traces show as feedback.
+
+    The submission id is the stored row's id, which a changed vote keeps, so the new
+    rating replaces the old one while other raters of the same answer stay separate.
+    """
+    if _state.feedback_survey is None:
+        return
+    survey_id, question_id = _state.feedback_survey
+    capture(
+        "feedback",
+        "survey sent",
+        {
+            "$survey_id": survey_id,
+            f"$survey_response_{question_id}": 1 if feedback_type == "like" else 2,
+            "$survey_submission_id": str(feedback_id),
+            "$survey_completed": True,
+            "$ai_trace_id": str(response_id),
+        },
+    )
 
 
 def _exception_type(exc: BaseException) -> str:

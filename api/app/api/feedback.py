@@ -19,7 +19,7 @@ from app.schemas.feedback import (
     FeedbackSchema,
 )
 from app.utils.auth import verify_api_key
-from app.utils.posthog_client import capture
+from app.utils.posthog_client import capture, capture_feedback_survey
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +134,11 @@ async def submit_feedback(
             "embeddings_model": feedback.embeddings_model,
             "query_transform_model": feedback.query_transform_model,
         },
+    )
+    capture_feedback_survey(
+        feedback_id=ack.id,
+        response_id=feedback.response_id,
+        feedback_type=feedback.feedback_type,
     )
 
     logger.info(

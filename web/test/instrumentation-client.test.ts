@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type InitPostHog = (key: string, config: Partial<PostHogConfig>) => void;
 
 const posthog = vi.hoisted(() => ({
+  capture:
+    vi.fn<
+      (event: string, properties: Readonly<Record<string, unknown>>) => void
+    >(),
   init: vi.fn<InitPostHog>(),
   register: vi.fn<(properties: Readonly<Record<string, string>>) => void>(),
 }));
@@ -244,6 +248,7 @@ describe('client instrumentation', () => {
         $host: 'chat.example',
         $pathname: '/committee/:id/:id',
         distinct_id: ANONYMOUS_ID,
+        ...(name === '$pageview' && { referrer_kind: 'direct' }),
       });
     }
 
@@ -263,6 +268,7 @@ describe('client instrumentation', () => {
     ).toStrictEqual({
       $current_url: 'https://chat.example/',
       $geoip_disable: true,
+      referrer_kind: 'direct',
     });
     /* eslint-enable camelcase -- end of PostHog snake_case properties. */
   });
@@ -320,6 +326,47 @@ describe('client instrumentation', () => {
     const result = beforeSend(event);
 
     expect(result).toBeNull();
+  });
+
+  it('sends uncaught errors redacted, and never from a shared conversation', async () => {
+    const addEventListener = vi.spyOn(globalThis, 'addEventListener');
+    const beforeSend = await importBeforeSend();
+    const registered = addEventListener.mock.calls.map(([type]) => type);
+
+    expect(registered).toContain('error');
+    expect(registered).toContain('unhandledrejection');
+
+    addEventListener.mockRestore();
+
+    /* eslint-disable camelcase -- PostHog wire fields. */
+    const exception = {
+      $exception_list: [{ type: 'TypeError', value: 'private message' }],
+      $exception_message: 'private message',
+      distinct_id: ANONYMOUS_ID,
+    };
+    const event = {
+      event: '$exception',
+      properties: exception,
+      uuid: 'event-id',
+    };
+
+    expect(beforeSend({ ...event })?.properties).toStrictEqual({
+      $exception_fingerprint: 'chat-bot-web:TypeError',
+      $exception_list: [
+        {
+          mechanism: { handled: false, synthetic: false },
+          type: 'TypeError',
+          value: 'Redacted',
+        },
+      ],
+      $geoip_disable: true,
+      distinct_id: ANONYMOUS_ID,
+    });
+
+    /* eslint-enable camelcase -- end of PostHog wire fields. */
+    history.replaceState({}, '', '/share/secret-token');
+
+    expect(beforeSend({ ...event, properties: exception })).toBeNull();
   });
 
   it('filters enrichment through the installed SDK capture pipeline', async () => {

@@ -3,6 +3,8 @@ import { posthog } from 'posthog-js';
 // external scripts.
 import 'posthog-js/dist/web-vitals';
 
+import { observeErrors, sanitizeException } from '@/lib/browser-errors';
+import { pageviewReferrerKind } from '@/lib/referrer-kind';
 import { getAnonUserId } from '@/lib/user';
 
 const SHARED_CONVERSATION_PATH_PREFIX = '/share/';
@@ -45,6 +47,7 @@ const COMMON_PROPERTIES = [
 /* eslint-disable camelcase -- PostHog event names are snake_case. */
 const EVENT_PROPERTIES = new Map(
   Object.entries({
+    $exception: [],
     $pageview: ['$current_url', '$host', '$pathname'],
     $web_vitals: [
       '$current_url',
@@ -151,12 +154,23 @@ if (
           ? reduceUrl(currentUrl)
           : undefined;
       const keptPathname = kept['$pathname'];
+      const exception =
+        event.event === '$exception' ? sanitizeException(event.properties) : {};
+      if (exception === null) {
+        return null;
+      }
       event.properties = {
         ...kept,
         ...(reducedUrl !== undefined && { $current_url: reducedUrl }),
         ...(typeof keptPathname === 'string' && {
           $pathname: maskPathname(keptPathname),
         }),
+        ...(event.event === '$pageview' && {
+          referrer_kind: pageviewReferrerKind(
+            event.properties['navigation_type'],
+          ),
+        }),
+        ...exception,
         // Stops PostHog from resolving the IP to a city, postal code and
         // coordinates.
         $geoip_disable: true,
@@ -200,6 +214,10 @@ if (
     service: 'chat-bot-web',
     ...(appRevision !== undefined &&
       appRevision.length > 0 && { app_revision: appRevision }),
+  });
+  // before_send drops these on shared conversations, like every other event.
+  observeErrors(globalThis, (properties) => {
+    posthog.capture('$exception', properties);
   });
   /* eslint-enable camelcase -- end of PostHog snake_case options. */
 }
