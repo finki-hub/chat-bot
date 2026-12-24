@@ -27,11 +27,10 @@ export const ProfessorAvatar = ({
   photo: null | string;
 }) => {
   const [failed, setFailed] = useState(false);
-  const src = photoUrl(photo);
 
   return (
     <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-muted-foreground ring-1 ring-border">
-      {src === undefined || failed ? (
+      {!photo || failed ? (
         toInitials(name)
       ) : (
         <Image
@@ -42,7 +41,10 @@ export const ProfessorAvatar = ({
             setFailed(true);
           }}
           referrerPolicy="no-referrer"
-          src={src}
+          src={photo}
+          // The optimizer only fetches from the faculty's site; a few photos are
+          // on other faculties' sites and load as they are.
+          unoptimized={photoUrl(photo) === undefined}
           width={44}
         />
       )}
