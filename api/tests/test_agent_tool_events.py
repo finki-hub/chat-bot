@@ -383,6 +383,7 @@ _LIVE_TOOLS = [
     "get_diploma",
     "get_master",
     "recommend_diploma_committee",
+    "find_publications",
 ]
 
 

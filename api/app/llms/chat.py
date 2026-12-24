@@ -20,6 +20,7 @@ from app.llms.prompts import (
     to_history_messages,
 )
 from app.llms.provider_credentials import LlmProviderCredentials
+from app.llms.publication_tools import build_publication_tools
 from app.llms.recommendation_tools import build_recommendation_tools
 from app.llms.retrieval_result import CitationRefs, strip_citation_markers
 from app.llms.search_tools import KnowledgeSearch
@@ -100,7 +101,11 @@ async def handle_chat(
         ],
     )
 
-    tools = build_recommendation_tools(db) if db is not None else []
+    tools = (
+        [*build_recommendation_tools(db), *build_publication_tools(db)]
+        if db is not None
+        else []
+    )
     # Only the web client turns `[N]` markers into links to its sources.
     citations = CitationRefs() if payload.interface == "web" else None
     search = (

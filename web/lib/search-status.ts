@@ -84,6 +84,7 @@ const DATA_TOOL_LABELS: ReadonlyArray<readonly [string, TKey]> = [
   ['course', 'toolLabel.courses'],
   ['staff', 'toolLabel.staff'],
   ['leadership', 'toolLabel.leadership'],
+  ['publication', 'toolLabel.publications'],
   ['theses', 'toolLabel.theses'],
   ['stats', 'toolLabel.stats'],
   ['room', 'toolLabel.rooms'],

@@ -405,6 +405,7 @@ export const messages = {
   'toolLabel.masters': 'Проверка на магистерските работи',
   'toolLabel.partners': 'Проверка на партнерските компании',
   'toolLabel.payments': 'Проверка на уплатите',
+  'toolLabel.publications': 'Пребарување на научните трудови',
   'toolLabel.quote': 'Барање цитат',
   'toolLabel.rooms': 'Проверка на просториите',
   'toolLabel.serviceStatus': 'Проверка дали работат сервисите',
