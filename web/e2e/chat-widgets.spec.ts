@@ -573,6 +573,63 @@ test.describe('chat widgets', () => {
     }
   });
 
+  test('eases cards in under a new answer', async ({ page }) => {
+    await page.addInitScript(() => {
+      addEventListener('animationstart', ({ target }) => {
+        if (
+          target instanceof HTMLElement &&
+          target.dataset['testid'] === 'widget-timetable'
+        ) {
+          target.dataset['eased'] = 'true';
+        }
+      });
+    });
+    const server = await startChatStreamServer({
+      gapMs: 60,
+      head: chunks(),
+      tail: [],
+    });
+
+    try {
+      await ask(page, server.url);
+      await expect(page.getByTestId('widget-timetable')).toHaveAttribute(
+        'data-eased',
+        'true',
+      );
+    } finally {
+      await server.close();
+    }
+  });
+
+  test('changes the theme everywhere at once', async ({ page }) => {
+    await mockModels(page);
+    await installMockChatState(page, { streamUrl: 'http://127.0.0.1:9/' });
+    await page.goto('/');
+    const toggle = page.getByRole('button', { name: 'Промени тема' });
+    await expect(toggle).toBeVisible();
+
+    const fading = await toggle.evaluate(
+      async (button) =>
+        new Promise<number>((resolve) => {
+          new MutationObserver(() => {
+            requestAnimationFrame(() => {
+              resolve(
+                document
+                  .getAnimations()
+                  .filter((animation) => animation instanceof CSSTransition)
+                  .length,
+              );
+            });
+          }).observe(document.documentElement, {
+            attributeFilter: ['data-kb-theme'],
+          });
+          (button as HTMLButtonElement).click();
+        }),
+    );
+
+    expect(fading).toBe(0);
+  });
+
   test('shows the course the answer talks about with its weekly topics', async ({
     page,
   }) => {

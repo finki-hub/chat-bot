@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { MessageResponse } from '@/components/ai-elements/message';
+import { Reveal } from '@/components/ui/reveal';
 import { formatDuration } from '@/lib/duration';
 import { t } from '@/lib/i18n';
 
@@ -53,13 +54,15 @@ export const ReasoningDisclosure = ({
         )}
       </button>
       {open ? (
-        <div
-          className="mt-1 border-l-2 border-border pl-3 text-sm text-muted-foreground"
-          data-testid="reasoning-panel"
-          id={panelId}
-        >
-          <MessageResponse>{text}</MessageResponse>
-        </div>
+        <Reveal>
+          <div
+            className="mt-1 border-l-2 border-border pl-3 text-sm text-muted-foreground"
+            data-testid="reasoning-panel"
+            id={panelId}
+          >
+            <MessageResponse>{text}</MessageResponse>
+          </div>
+        </Reveal>
       ) : null}
     </div>
   );

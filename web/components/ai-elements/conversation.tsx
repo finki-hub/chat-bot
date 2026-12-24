@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import { usePresence } from "@/lib/use-presence";
 import { cn } from "@/lib/utils";
 import { ArrowDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -83,6 +84,7 @@ export const ConversationScrollButton = ({
 }: ConversationScrollButtonProps) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
   const reducedMotion = usePrefersReducedMotion();
+  const { exiting, mounted } = usePresence(!isAtBottom, reducedMotion ? 0 : 150);
 
   const handleScrollToBottom = useCallback(() => {
     if (reducedMotion) {
@@ -94,11 +96,12 @@ export const ConversationScrollButton = ({
   }, [reducedMotion, scrollToBottom]);
 
   return (
-    !isAtBottom && (
+    mounted && (
       <Button
         aria-label={t('conversation.scrollToLatest')}
         className={cn(
-          "absolute bottom-4 left-[50%] translate-x-[-50%] rounded-full pointer-coarse:size-11 dark:bg-background dark:hover:bg-muted",
+          "absolute bottom-4 left-[50%] translate-x-[-50%] rounded-full pointer-coarse:size-11 dark:bg-background dark:hover:bg-muted motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
+          exiting && "pointer-events-none motion-safe:opacity-0",
           className
         )}
         onClick={handleScrollToBottom}

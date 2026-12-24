@@ -36,6 +36,7 @@ import { readAt } from '@/lib/consultation-fields';
 import { relativeDay } from '@/lib/day-text';
 import { t } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
+import { cn } from '@/lib/utils';
 
 const WHITESPACE = /\s+/u;
 const SHOWN_SLOTS = 4;
@@ -160,16 +161,25 @@ const initials = (name: string): string =>
     .toLocaleUpperCase('mk');
 
 const SlotRow = ({
+  added,
   slot,
   today,
 }: {
+  // Shown by „Прикажи ги сите“, so it fades in.
+  added: boolean;
   slot: ConsultationSlot;
   today: string;
 }) => {
   const relative = relativeDay(dayNumber(slot.date) - dayNumber(today));
 
   return (
-    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 first:pt-0 last:pb-0">
+    <li
+      className={cn(
+        'flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5 first:pt-0 last:pb-0',
+        added &&
+          'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300',
+      )}
+    >
       <span className="w-36 shrink-0 whitespace-nowrap text-sm font-medium">
         <time dateTime={slot.date}>{shortDate(slot.date)}</time>
         {relative === undefined ? null : (
@@ -255,8 +265,9 @@ const Consultations = ({
       )}
       {shown.length > 0 ? (
         <ul className="divide-y divide-border/50">
-          {shown.map((slot) => (
+          {shown.map((slot, index) => (
             <SlotRow
+              added={index >= SHOWN_SLOTS}
               key={`${slot.date}-${slot.starts}-${slot.place ?? ''}`}
               slot={slot}
               today={today}

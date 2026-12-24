@@ -12,6 +12,7 @@ import { type ReactNode, useId, useState } from 'react';
 
 import { MessageResponse } from '@/components/ai-elements/message';
 import { ActivityPulse, Elapsed } from '@/components/chat/activity-line';
+import { Reveal } from '@/components/ui/reveal';
 import { formatDuration } from '@/lib/duration';
 import { t } from '@/lib/i18n';
 import {
@@ -151,32 +152,34 @@ export const ToolCall = ({
         />
       </button>
       {open ? (
-        <dl
-          className="flex flex-col gap-1 border-t border-border/60 px-3 py-2 text-xs"
-          data-testid="tool-call-panel"
-          id={panelId}
-        >
-          {query === null ? null : (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted-foreground">
-                {t('toolCall.input')}
-              </dt>
-              <dd className="min-w-0 break-words">{query}</dd>
-            </div>
-          )}
-          {result === null ? null : (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted-foreground">
-                {t('toolCall.result')}
-              </dt>
-              <dd
-                className={`min-w-0 break-words ${status === 'error' ? 'text-destructive' : ''}`}
-              >
-                {result}
-              </dd>
-            </div>
-          )}
-        </dl>
+        <Reveal>
+          <dl
+            className="flex flex-col gap-1 border-t border-border/60 px-3 py-2 text-xs"
+            data-testid="tool-call-panel"
+            id={panelId}
+          >
+            {query === null ? null : (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted-foreground">
+                  {t('toolCall.input')}
+                </dt>
+                <dd className="min-w-0 break-words">{query}</dd>
+              </div>
+            )}
+            {result === null ? null : (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted-foreground">
+                  {t('toolCall.result')}
+                </dt>
+                <dd
+                  className={`min-w-0 break-words ${status === 'error' ? 'text-destructive' : ''}`}
+                >
+                  {result}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Reveal>
       ) : null}
     </div>
   );
@@ -268,28 +271,30 @@ export const ToolCallGroup = ({
         />
       </button>
       {open ? (
-        <div
-          className="flex flex-col gap-2 border-l border-border/60 pl-3"
-          id={panelId}
-        >
-          {reasoning === undefined ? null : (
-            <div
-              className="text-sm text-muted-foreground"
-              data-testid="reasoning-panel"
-            >
-              <p className="mb-1 text-xs font-medium text-foreground/80">
-                {t('thread.reasoning')}
-              </p>
-              <MessageResponse>{reasoning.text}</MessageResponse>
-            </div>
-          )}
-          {parts.map((part) => (
-            <ToolCall
-              key={part.toolCallId}
-              part={part}
-            />
-          ))}
-        </div>
+        <Reveal>
+          <div
+            className="flex flex-col gap-2 border-l border-border/60 pl-3"
+            id={panelId}
+          >
+            {reasoning === undefined ? null : (
+              <div
+                className="text-sm text-muted-foreground"
+                data-testid="reasoning-panel"
+              >
+                <p className="mb-1 text-xs font-medium text-foreground/80">
+                  {t('thread.reasoning')}
+                </p>
+                <MessageResponse>{reasoning.text}</MessageResponse>
+              </div>
+            )}
+            {parts.map((part) => (
+              <ToolCall
+                key={part.toolCallId}
+                part={part}
+              />
+            ))}
+          </div>
+        </Reveal>
       ) : null}
     </div>
   );

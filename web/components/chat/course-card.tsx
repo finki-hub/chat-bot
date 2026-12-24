@@ -4,6 +4,7 @@ import { BookOpen, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { useAnswer, useInAnswer } from '@/components/chat/answer-context';
+import { Reveal } from '@/components/ui/reveal';
 import {
   type Course,
   type CourseChannels,
@@ -156,31 +157,33 @@ const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
           : `${t('widgets.course.topics')} (${String(weeks.length)})`}
       </button>
       {expanded ? (
-        <ol
-          className="divide-y divide-border/50 pb-1.5"
-          id={listId}
-        >
-          {weeks.map((week) => (
-            <li
-              className="flex gap-3 py-1.5"
-              key={week.week}
-            >
-              <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
-                {week.week}.
-              </span>
-              <span className="min-w-0 text-xs">
-                {week.lecture === undefined ? null : (
-                  <span className="block">{week.lecture}</span>
-                )}
-                {week.exercise === undefined ? null : (
-                  <span className="block text-muted-foreground">
-                    {t('widgets.course.exercises')}: {week.exercise}
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <Reveal>
+          <ol
+            className="divide-y divide-border/50 pb-1.5"
+            id={listId}
+          >
+            {weeks.map((week) => (
+              <li
+                className="flex gap-3 py-1.5"
+                key={week.week}
+              >
+                <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {week.week}.
+                </span>
+                <span className="min-w-0 text-xs">
+                  {week.lecture === undefined ? null : (
+                    <span className="block">{week.lecture}</span>
+                  )}
+                  {week.exercise === undefined ? null : (
+                    <span className="block text-muted-foreground">
+                      {t('widgets.course.exercises')}: {week.exercise}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
       ) : null}
     </div>
   );
