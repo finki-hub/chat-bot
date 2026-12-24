@@ -5,6 +5,8 @@ from collections.abc import Iterable
 from typing import Literal
 from unicodedata import combining, name, normalize
 
+from app.llms.query_normalization import romanized_macedonian_variant
+
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
 OTHER_TOPIC = "other"
@@ -337,12 +339,14 @@ def classify_topic(query: str, earlier_questions: Iterable[str] = ()) -> str:
 
 
 def classify_language(query: str) -> str:
-    """Coarse script-based language label of ``query``: "mk", "en" or "other" (label only)."""
+    """Coarse language label of ``query``: "mk", "en" or "other" (label only).
+
+    Macedonian in Latin letters counts as "mk"."""
     cyrillic = sum("Ѐ" <= ch <= "ӿ" for ch in query)
     latin = sum(("a" <= ch <= "z") or ("A" <= ch <= "Z") for ch in query)
     if cyrillic == 0 and latin == 0:
         return "other"
-    if cyrillic >= latin:
+    if cyrillic >= latin or romanized_macedonian_variant(query) is not None:
         return "mk"
     return "en"
 
