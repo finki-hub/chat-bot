@@ -75,6 +75,10 @@ test('clicking a link opens the shared confirmation modal', async ({
   await page.getByRole('button', { name: 'Откажи' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
+  await link.click({ button: 'middle' });
+  await expect(dialog).toContainText('example.org');
+  expect(page.context().pages()).toHaveLength(1);
+
   await server.close();
 });
 
@@ -214,6 +218,53 @@ test('delete-all clears the entire history after confirmation', async ({
 
   await page.getByTestId('confirm-action').click();
   await expect(items).toHaveCount(0);
+
+  await server.close();
+});
+
+test('a long link wraps inside its sentence on a phone', async ({ page }) => {
+  await page.setViewportSize({ height: 800, width: 390 });
+  const server = await mockBackend(
+    page,
+    answer(
+      'Пријавата е на [страницата за пријавување дипломска работа на факултетот](https://finki.ukim.mk/diplomska), а документите се носат лично.',
+    ),
+  );
+  await page.goto('/');
+  await send(page, MORE_QUESTION);
+
+  const link = page.getByTestId(ANSWER_TEXT).getByRole('link');
+
+  await expect(link).toHaveCSS('display', 'inline');
+  await expect(link).toHaveAttribute('href', 'https://finki.ukim.mk/diplomska');
+
+  await server.close();
+});
+
+test('a long feedback comment keeps the send button on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 800, width: 390 });
+  const server = await mockBackend(page, answer('Одговор.'));
+  await page.route('**/api/feedback', async (route) => {
+    await route.fulfill({
+      body: '{}',
+      contentType: 'application/json',
+      status: 200,
+    });
+  });
+  await page.goto('/');
+  await send(page, MORE_QUESTION);
+  await page.getByTestId('dislike-button').click();
+
+  const dialog = page.getByTestId('feedback-reason-dialog');
+  await dialog
+    .getByRole('textbox')
+    .fill('Одговорот не беше точен. '.repeat(20));
+
+  await expect(dialog.getByRole('button', { name: 'Испрати' })).toBeInViewport({
+    ratio: 1,
+  });
 
   await server.close();
 });

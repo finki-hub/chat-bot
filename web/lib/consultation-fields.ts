@@ -42,7 +42,8 @@ export const offsetTime = (value: unknown): string | undefined =>
     ? value
     : undefined;
 
-const READ_AT = new Intl.DateTimeFormat('mk', {
+// Chrome has no Macedonian dates and would write "12/12, 09:40 PM".
+const READ_AT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
@@ -50,7 +51,9 @@ const READ_AT = new Intl.DateTimeFormat('mk', {
   timeZone: 'Europe/Skopje',
 });
 
+const DAY_AND_MONTH = /^(?<day>\d+)\/(?<month>\d+)/u;
+
 // When stale slots were read, as "12.12., 21:40" in Skopje time.
 export const readAt = (value: string): string =>
-  READ_AT.format(new Date(value));
+  READ_AT.format(new Date(value)).replace(DAY_AND_MONTH, '$<day>.$<month>.');
 /* eslint-enable unicorn/prefer-temporal -- end of the date helpers. */

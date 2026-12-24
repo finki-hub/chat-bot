@@ -8,10 +8,12 @@ import { Thread } from '@/components/chat/thread';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
 import { serverTime } from '@/lib/server-time';
+import { MONTHS } from '@/lib/widgets';
 
-const DATE_FORMAT = new Intl.DateTimeFormat('mk-MK', {
+// Chrome has no Macedonian dates and would write them in English.
+const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
-  month: 'long',
+  month: 'numeric',
   timeZone: 'Europe/Skopje',
   year: 'numeric',
 });
@@ -24,7 +26,16 @@ const formatUpdated = (value: string | undefined): null | string => {
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
   const date = new Date(serverTime(value));
 
-  return Number.isNaN(date.getTime()) ? null : DATE_FORMAT.format(date);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  const [day = '', month = '', year = ''] = DATE_FORMAT.format(date).split(
+    '/',
+    3,
+  );
+
+  return `${String(Number(day))} ${MONTHS[Number(month) - 1] ?? ''} ${year}`;
 };
 
 // A read-only conversation someone shared. It says how old it is, since
@@ -43,7 +54,7 @@ export const SharedChatScreen = ({
   return (
     <div className="flex h-dvh w-full flex-col bg-background">
       <header className="shrink-0 border-b border-border/60 bg-background pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-3 px-4">
+        <div className="mx-auto flex min-h-14 w-full max-w-3xl items-center gap-3 px-4 py-1.5">
           <a
             aria-label={t('header.title')}
             className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -58,7 +69,7 @@ export const SharedChatScreen = ({
             />
           </a>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-bold leading-tight tracking-tight sm:text-lg">
+            <h1 className="line-clamp-2 wrap-anywhere text-base font-bold leading-tight tracking-tight sm:text-lg">
               {title}
             </h1>
             {updated === null ? null : (
@@ -91,7 +102,10 @@ export const SharedChatScreen = ({
       <footer className="shrink-0 border-t border-border/60 bg-background pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4">
           <p className="text-sm text-muted-foreground">{t('shared.ctaHint')}</p>
-          <Button asChild>
+          <Button
+            asChild
+            className="pointer-coarse:min-h-11"
+          >
             <a
               data-testid="shared-cta"
               href="/"

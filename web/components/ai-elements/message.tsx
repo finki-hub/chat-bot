@@ -9,14 +9,14 @@ import { code } from "@streamdown/code";
 import { math } from "@streamdown/math";
 import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
-import type { ComponentProps, HTMLAttributes } from "react";
-import { memo, useMemo } from "react";
-import {
-  type LinkSafetyConfig,
-  type LinkSafetyModalProps,
-  Streamdown,
-  defaultRemarkPlugins,
-} from "streamdown";
+import type {
+  ComponentProps,
+  HTMLAttributes,
+  MouseEvent,
+  ReactNode,
+} from "react";
+import { memo, useMemo, useState } from "react";
+import { Streamdown, defaultRemarkPlugins } from "streamdown";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];
@@ -109,37 +109,71 @@ export const messageRemarkPlugins = [
   normalizeGeneratedMarkdownLinks,
 ] satisfies NonNullable<MessageResponseProps["remarkPlugins"]>;
 
-const LinkSafetyModal = ({
-  isOpen,
-  onClose,
-  onConfirm,
-  url,
-}: LinkSafetyModalProps) => (
-  <ConfirmDialog
-    confirmLabel={t("link.open")}
-    description={
-      <>
-        {t("link.confirmDescription")}
-        <span className="mt-2 block font-medium break-all text-foreground">
-          {url}
-        </span>
-      </>
-    }
-    onConfirm={onConfirm}
-    onOpenChange={(open) => {
-      if (!open) {
-        onClose();
-      }
-    }}
-    open={isOpen}
-    title={t("link.confirmTitle")}
-  />
-);
+const INCOMPLETE_LINK = "streamdown:incomplete-link";
 
-const linkSafety: LinkSafetyConfig = {
-  enabled: true,
-  onLinkCheck: isTrustedLinkUrl,
-  renderModal: (props: LinkSafetyModalProps) => <LinkSafetyModal {...props} />,
+// Streamdown draws links as buttons, which cannot wrap inside a sentence and
+// have no "copy link" menu on phones. Sites outside the faculty ask first.
+const AnswerLink = ({
+  children,
+  href,
+}: {
+  children?: ReactNode;
+  href?: string | undefined;
+}) => {
+  const [confirming, setConfirming] = useState(false);
+  const className = "wrap-anywhere font-medium text-primary underline";
+
+  if (href === undefined || href === "" || href === INCOMPLETE_LINK) {
+    return <span className={className}>{children}</span>;
+  }
+
+  const confirmFirst = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (!isTrustedLinkUrl(href)) {
+      event.preventDefault();
+      setConfirming(true);
+    }
+  };
+
+  return (
+    <>
+      <a
+        className={cn(
+          className,
+          "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        )}
+        data-streamdown="link"
+        href={href}
+        onAuxClick={(event) => {
+          // The middle button opens links too; the right one only its menu.
+          if (event.button === 1) {
+            confirmFirst(event);
+          }
+        }}
+        onClick={confirmFirst}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {children}
+      </a>
+      <ConfirmDialog
+        confirmLabel={t("link.open")}
+        description={
+          <>
+            {t("link.confirmDescription")}
+            <span className="mt-2 block font-medium break-all text-foreground">
+              {href}
+            </span>
+          </>
+        }
+        onConfirm={() => {
+          window.open(href, "_blank", "noreferrer");
+        }}
+        onOpenChange={setConfirming}
+        open={confirming}
+        title={t("link.confirmTitle")}
+      />
+    </>
+  );
 };
 
 // A web page or a shared chat could use an image to track the reader, so only
@@ -150,7 +184,7 @@ export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => {
     // Kept between renders, so a streaming answer redraws only its new blocks.
     const allComponents = useMemo(
-      () => ({ img: imageText, ...components }),
+      () => ({ a: AnswerLink, img: imageText, ...components }),
       [components]
     );
 
@@ -162,7 +196,6 @@ export const MessageResponse = memo(
       )}
       plugins={streamdownPlugins}
       components={allComponents}
-      linkSafety={linkSafety}
       remarkPlugins={messageRemarkPlugins}
       {...props}
     />

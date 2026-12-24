@@ -122,6 +122,7 @@ export const FeedbackReasonDialog = ({
               {t('feedback.comment')}
             </label>
             <Textarea
+              className="max-h-32 sideways:max-h-16"
               id={commentId}
               maxLength={FEEDBACK_COMMENT_MAX}
               onChange={(event) => {
