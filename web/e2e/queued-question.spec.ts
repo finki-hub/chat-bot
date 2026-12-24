@@ -8,7 +8,13 @@ const ANSWER_ID = 'txt-queued-answer';
 const NEXT = 'А за наредната година?';
 const INPUT = 'composer-input';
 
-const startAnswer = async (page: Page) => {
+const FINISHED: UiChunk[] = [
+  { delta: ' 200 евра.', id: ANSWER_ID, type: 'text-delta' },
+  { id: ANSWER_ID, type: 'text-end' },
+  { type: 'finish' },
+];
+
+const startAnswer = async (page: Page, tail = FINISHED) => {
   const chatServer = await startChatStreamServer({
     gapMs: 0,
     head: [
@@ -17,11 +23,7 @@ const startAnswer = async (page: Page) => {
       { delta: 'Школарината е', id: ANSWER_ID, type: 'text-delta' },
     ] satisfies UiChunk[],
     holdTail: true,
-    tail: [
-      { delta: ' 200 евра.', id: ANSWER_ID, type: 'text-delta' },
-      { id: ANSWER_ID, type: 'text-end' },
-      { type: 'finish' },
-    ],
+    tail,
   });
   await mockModels(page);
   await installMockChatState(page, { streamUrl: chatServer.url });
@@ -51,6 +53,27 @@ test('sends the next question once the answer is finished', async ({
   await expect(page.getByText(NEXT)).toBeVisible();
   await expect.poll(() => chatServer.requests.length).toBe(2);
   expect(chatServer.requests[1]?.body.toString()).toContain(NEXT);
+  await chatServer.close();
+});
+
+test('keeps it in the box when the answer fails', async ({ page }) => {
+  const chatServer = await startAnswer(page, [
+    {
+      data: { code: 'agent_error', message: 'Грешка.' },
+      transient: true,
+      type: 'data-error',
+    },
+    ...FINISHED,
+  ]);
+  await page.getByTestId(INPUT).press('Enter');
+  await expect(page.getByTestId('question-queued')).toBeVisible();
+
+  chatServer.releaseTail();
+
+  await expect(page.getByTestId('question-queued')).toHaveCount(0);
+  await expect(page.getByTestId('composer-submit')).toBeEnabled();
+  await expect(page.getByTestId(INPUT)).toHaveValue(NEXT);
+  expect(chatServer.requests).toHaveLength(1);
   await chatServer.close();
 });
 

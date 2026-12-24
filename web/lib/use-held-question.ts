@@ -10,6 +10,7 @@ type HeldQuestion = {
 type UseHeldQuestionOptions = Omit<HeldQuestion, 'afterAnswer'> & {
   // The student should see what went wrong before asking on.
   readonly answerFailed: boolean;
+  readonly answerPending: boolean;
   readonly ready: boolean;
   readonly send: () => Promise<void>;
   // Nothing can answer any more, so the question must not go out later.
@@ -20,6 +21,7 @@ type UseHeldQuestionOptions = Omit<HeldQuestion, 'afterAnswer'> & {
 // held until it can be answered.
 export const useHeldQuestion = ({
   answerFailed,
+  answerPending,
   conversationId,
   ready,
   send,
@@ -38,6 +40,7 @@ export const useHeldQuestion = ({
     setQuestion(null);
   }
   const held = question !== null;
+  const pending = answerPending && question?.afterAnswer === true;
 
   const sendRef = useRef(send);
   useEffect(() => {
@@ -45,7 +48,7 @@ export const useHeldQuestion = ({
   });
   const sendingRef = useRef(false);
   useEffect(() => {
-    if (!held || !ready || sendingRef.current) {
+    if (!held || !ready || pending || sendingRef.current) {
       return;
     }
     const release = async () => {
@@ -58,7 +61,7 @@ export const useHeldQuestion = ({
       }
     };
     void release();
-  }, [held, ready]);
+  }, [held, pending, ready]);
 
   return {
     cancel: () => {

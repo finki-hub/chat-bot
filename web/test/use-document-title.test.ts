@@ -52,3 +52,17 @@ test('keeps the title when the tab is open or the answer failed', () => {
 
   expect(document.title).toBe(TITLE);
 });
+
+test('waits for an answer that finished while the connection was down', () => {
+  showTab(false);
+  const { rerender } = renderHook(useDocumentTitle, {
+    initialProps: { failed: false, status: 'streaming', title: TITLE },
+  });
+  rerender({ failed: false, status: 'error', title: TITLE });
+
+  expect(document.title).toBe(TITLE);
+
+  rerender({ failed: false, status: 'ready', title: TITLE });
+
+  expect(document.title).toBe(READY);
+});

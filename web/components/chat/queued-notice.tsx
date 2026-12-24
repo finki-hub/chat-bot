@@ -13,7 +13,7 @@ export const QueuedNotice = ({ onCancel }: { onCancel: () => void }) => (
       aria-hidden="true"
       className="size-3.5 shrink-0"
     />
-    <output>{t('composer.queued')}</output>
+    <span aria-hidden="true">{t('composer.queued')}</span>
     <Button
       aria-label={t('composer.queuedCancel')}
       className="size-11 rounded-full sm:pointer-fine:size-7"

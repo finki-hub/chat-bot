@@ -360,6 +360,28 @@ describe('Composer', () => {
       expect(onSubmit).not.toHaveBeenCalled();
     });
 
+    it('waits while a dropped answer is loaded', async () => {
+      const { at, onSubmit, view } = await queue('{Enter}');
+
+      view.rerender(at({ status: 'error' }));
+
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      view.rerender(at({ status: 'ready' }));
+      await waitFor(() => {
+        expect(onSubmit).toHaveBeenCalledOnce();
+      });
+    });
+
+    it('does not offer to queue after a failed answer', () => {
+      setup({ answerFailed: true, status: 'streaming' });
+      fireEvent.change(screen.getByTestId(COMPOSER_INPUT_TEST_ID), {
+        target: { value: 'А потоа?' },
+      });
+
+      expect(screen.queryByTestId(QUEUE_TEST_ID)).toBeNull();
+    });
+
     it('can be told not to send it', async () => {
       const { at, onSubmit, user, view } = await queue('{Enter}');
 

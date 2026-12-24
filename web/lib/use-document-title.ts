@@ -15,6 +15,8 @@ export const useDocumentTitle = ({
   title,
 }: UseDocumentTitleOptions): void => {
   const busy = status === 'streaming' || status === 'submitted';
+  // The connection dropped; the finished answer may still be loaded.
+  const pending = status === 'error' && !failed;
   const wasBusyRef = useRef(false);
   const answeredRef = useRef(false);
   const titleRef = useRef(title);
@@ -22,13 +24,13 @@ export const useDocumentTitle = ({
   useEffect(() => {
     if (busy) {
       answeredRef.current = false;
-    } else if (wasBusyRef.current) {
-      answeredRef.current = document.hidden && status === 'ready' && !failed;
+    } else if (!pending && wasBusyRef.current) {
+      answeredRef.current = document.hidden && !failed;
     }
-    wasBusyRef.current = busy;
+    wasBusyRef.current = busy || (pending && wasBusyRef.current);
     titleRef.current = title;
     document.title = answeredRef.current ? t('app.answerReady') : title;
-  }, [busy, failed, status, title]);
+  }, [busy, failed, pending, title]);
 
   useEffect(() => {
     const onVisibilityChange = () => {

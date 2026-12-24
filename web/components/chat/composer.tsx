@@ -94,6 +94,8 @@ const modelPlaceholderText = ({
 type UseSubmissionOptions = {
   readonly answerable: boolean;
   readonly answerFailed: boolean;
+  // The connection dropped; the finished answer may still be loaded.
+  readonly answerPending: boolean;
   readonly clear: () => void;
   readonly conversationId: null | string;
   readonly disabled: boolean;
@@ -110,6 +112,7 @@ type UseSubmissionOptions = {
 const useSubmission = ({
   answerable,
   answerFailed,
+  answerPending,
   clear,
   conversationId,
   disabled,
@@ -144,6 +147,7 @@ const useSubmission = ({
 
   const { cancel, held, hold } = useHeldQuestion({
     answerFailed,
+    answerPending,
     conversationId,
     ready: modelAvailable && !isBusy,
     send: submit,
@@ -155,7 +159,7 @@ const useSubmission = ({
   const queued = held && isBusy;
 
   const requestSubmit = (): void => {
-    if (submitBlocked) {
+    if (submitBlocked || (isBusy && answerFailed)) {
       return;
     }
     if (isBusy) {
@@ -183,6 +187,7 @@ const useSubmission = ({
 
   return {
     cancel,
+    canQueue: isBusy && !queued && !answerFailed && !submitBlocked,
     onButtonClick,
     queued,
     requestSubmit,
@@ -295,6 +300,7 @@ export const Composer = ({
 
   const {
     cancel,
+    canQueue,
     onButtonClick,
     queued,
     requestSubmit,
@@ -304,7 +310,8 @@ export const Composer = ({
     answerable: models.some((entry) =>
       isModelAvailable(entry, availableProviders),
     ),
-    answerFailed: answerFailed || status === 'error',
+    answerFailed,
+    answerPending: status === 'error',
     clear: () => {
       setValue('');
       focusInput();
@@ -349,7 +356,17 @@ export const Composer = ({
             value={value}
           />
           <LengthNotice question={value.trim()} />
-          {queued ? <QueuedNotice onCancel={cancel} /> : null}
+          <output className="sr-only">
+            {queued ? t('composer.queued') : null}
+          </output>
+          {queued ? (
+            <QueuedNotice
+              onCancel={() => {
+                cancel();
+                focusInput();
+              }}
+            />
+          ) : null}
           <ComposerActions
             availableProviders={availableProviders}
             disabled={disabled}
@@ -362,7 +379,12 @@ export const Composer = ({
             onButtonClick={onButtonClick}
             onModelChange={onModelChange}
             onQueue={
-              isBusy && !queued && !submitBlocked ? requestSubmit : undefined
+              canQueue
+                ? () => {
+                    requestSubmit();
+                    focusInput();
+                  }
+                : undefined
             }
             onReasoningChange={onReasoningChange}
             reasoning={reasoning}
