@@ -79,6 +79,43 @@ async def get_all_paper_authors(db: Database) -> list[list[str]]:
     return out
 
 
+async def get_paper_author_names(db: Database) -> list[str]:
+    rows = await db.fetch(
+        """
+        SELECT DISTINCT jsonb_array_elements_text(canonical_authors) AS name
+        FROM professor_document
+        """,
+    )
+    return [row["name"] for row in rows]
+
+
+async def get_professor_documents_by_authors(
+    db: Database,
+    authors: list[str],
+) -> list[tuple[str, str, int | None, list[str]]]:
+    """The papers of any of the authors as (id, title, year, authors), newest first."""
+    rows = await db.fetch(
+        """
+        SELECT external_id, title, year, canonical_authors
+        FROM professor_document
+        WHERE canonical_authors ?| $1::text[]
+        ORDER BY year DESC NULLS LAST, title, external_id
+        """,
+        authors,
+    )
+    return [
+        (
+            row["external_id"],
+            row["title"],
+            row["year"],
+            json.loads(row["canonical_authors"])
+            if isinstance(row["canonical_authors"], str)
+            else list(row["canonical_authors"]),
+        )
+        for row in rows
+    ]
+
+
 async def get_closest_professor_documents(
     db: Database,
     embedded_query: list[float],
