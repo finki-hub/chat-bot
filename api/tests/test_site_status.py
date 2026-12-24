@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.llms import agents, mcp
+from app.llms.prompts import to_history_messages
 from app.llms.site_status import SERVICE_STATUS_TOOL, down_sites_note
 from tests.test_agent_error_log_privacy import TestAgentGraph
 from tests.test_agent_tool_events import _frames, _Graph, _text
@@ -59,6 +60,13 @@ def status_tool(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
                 "[status](https://status.finki-hub.com/status/finki))."
             ),
         ),
+        (
+            "Submit the request through Молби at http://molbi.finki.ukim.mk.",
+            (
+                "⚠️ **Молби** is down right now (checked 24.12.2026 12:39, "
+                "[status](https://status.finki-hub.com/status/finki))."
+            ),
+        ),
         ("Види https://courses.finki.ukim.mk.", None),
         ("Пиши на studentski@finki.ukim.mk.", None),
         ("Students submit молби at the faculty.", None),
@@ -72,7 +80,7 @@ async def test_names_the_mentioned_sites_that_are_down(
 
 
 async def test_an_answer_without_sites_is_not_checked(status_tool: AsyncMock) -> None:
-    assert await down_sites_note("Предметот носи 6 кредити.") is None
+    assert await down_sites_note("Цената е 6.200 ден. до 15.09.2026.") is None
     status_tool.assert_not_awaited()
 
 
@@ -85,6 +93,18 @@ async def test_an_unknown_status_adds_nothing(
     status_tool.return_value = [{"type": "text", "text": '{"error": "непознато"}'}]
 
     assert await down_sites_note("Види во iKnow.") is None
+
+
+def test_history_drops_the_note() -> None:
+    note = f"\n\n⚠️ **Students** и **iKnow** моментално не работат {DETAILS}"
+    english = "\n\n⚠️ **iKnow** is down right now (checked 24.12.2026 12:39)."
+    kept = "Провери во iKnow.\n\n⚠️ **Важно:** рокот истекува."
+
+    history = to_history_messages(
+        [("assistant", kept + note), ("assistant", kept + english), ("user", note)],
+    )
+
+    assert [message.content for message in history] == [kept, kept, note]
 
 
 @pytest.mark.parametrize("looked_up", [False, True])

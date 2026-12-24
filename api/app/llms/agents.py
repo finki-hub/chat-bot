@@ -648,7 +648,6 @@ async def create_agent_token_generator[ResponseT](
                     started = tool_runs.pop(event["run_id"], None)
                     if started is not None:
                         name, start, arg_len, tool_input = started
-                        status_checked = status_checked or name == SERVICE_STATUS_TOOL
                         is_error = kind == "on_tool_error"
                         output = None if is_error else event["data"].get("output")
                         artifact = _tool_artifact(output)
@@ -656,6 +655,9 @@ async def create_agent_token_generator[ResponseT](
                             not is_error
                             and _tool_succeeded(output)
                             and artifact.get("failed") is not True
+                        )
+                        status_checked = status_checked or (
+                            succeeded and name == SERVICE_STATUS_TOOL
                         )
                         found = _search_sources(artifact)
                         capture_tool_called(

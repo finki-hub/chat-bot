@@ -9,6 +9,7 @@ from langchain_core.messages import (
     SystemMessage,
 )
 
+from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
@@ -132,6 +133,8 @@ def to_history_messages(
     'user' becomes a HumanMessage; anything else becomes an AIMessage.
     """
     return [
-        HumanMessage(content=content) if role == "user" else AIMessage(content=content)
+        HumanMessage(content=content)
+        if role == "user"
+        else AIMessage(content=without_down_note(content))
         for role, content in history
     ]
