@@ -51,6 +51,11 @@ def test_system_prompt_points_weak_answers_to_the_right_place():
     )
 
 
+def test_only_web_points_to_the_table_download() -> None:
+    assert "CSV (Excel)" in markdown_instructions("web")
+    assert "CSV (Excel)" not in markdown_instructions("discord")
+
+
 def test_discord_answers_point_to_a_channel_instead_of_an_invite():
     assert "не праќај линк за покана" in markdown_instructions("discord")
     assert "не праќај линк за покана" not in markdown_instructions("web")
