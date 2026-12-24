@@ -368,6 +368,7 @@ export const messages = {
   'thread.followUps': 'Предлози за следна порака',
   'thread.loading': 'Се вчитува разговорот…',
   'thread.reasoning': 'Размислување',
+  'thread.resume': 'Продолжи',
   'thread.thinking': 'Размислување…',
   'thread.unanswered': 'Одговорот не е завршен.',
   'toolCall.done': 'Завршено',

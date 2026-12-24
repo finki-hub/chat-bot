@@ -1,5 +1,6 @@
 'use client';
 
+import { posthog } from 'posthog-js';
 import {
   useCallback,
   useEffect,
@@ -22,12 +23,15 @@ import { SidebarUserIdentity } from '@/components/shell/sidebar-user-identity';
 import { t } from '@/lib/i18n';
 import { isModelAvailable, recoverSelectedModel } from '@/lib/model-catalog';
 import { isReasoningEnabledForModel } from '@/lib/reasoning';
+import { SITE_TITLE } from '@/lib/site-metadata';
 import { DEFAULT_MODEL, useUiStore } from '@/lib/ui-store';
+import { useConversationVisits } from '@/lib/use-conversation-visits';
 import { useConversations } from '@/lib/use-conversations';
 import { useCredentials } from '@/lib/use-credentials';
 import { useFollowUpSuggestions } from '@/lib/use-follow-up-suggestions';
 import { useHealth } from '@/lib/use-health';
 import { useModels } from '@/lib/use-models';
+import { useStartingConversation } from '@/lib/use-starting-conversation';
 
 const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -52,7 +56,37 @@ const valueForConversation = <T extends { conversationId: string }>(
 ): T | undefined =>
   value !== null && value.conversationId === activeId ? value : undefined;
 
-export const ChatScreen = () => {
+const useDocumentTitle = (
+  activeId: null | string,
+  conversationTitle: string,
+): void => {
+  useEffect(() => {
+    document.title =
+      activeId === null ? SITE_TITLE : `${conversationTitle} · ${SITE_TITLE}`;
+  }, [activeId, conversationTitle]);
+};
+
+const useResumable = (
+  conversations: ReadonlyArray<{ id: string; title: string }>,
+  onSelect: (id: string) => void,
+) => {
+  const id = useUiStore((s) => s.resumableConversationId);
+  const title = conversations.find(
+    (conversation) => conversation.id === id,
+  )?.title;
+
+  return id === null || title === undefined
+    ? undefined
+    : {
+        onResume: () => {
+          posthog.capture('conversation_resumed');
+          onSelect(id);
+        },
+        title,
+      };
+};
+
+const ChatWorkspace = () => {
   const model = useUiStore((s) => s.model);
   const setModel = useUiStore((s) => s.setModel);
   const reasoning = useUiStore((s) => s.reasoning);
@@ -202,6 +236,7 @@ export const ChatScreen = () => {
     conversations.find((conversation) => conversation.id === activeId)?.title ??
     valueForConversation(selectedConversationTitle, activeId)?.title ??
     t('conversation.untitled');
+  useDocumentTitle(activeId, activeConversationTitle);
   const handleSelectConversation = useCallback(
     (id: string) => {
       setPendingJump(null);
@@ -215,6 +250,12 @@ export const ChatScreen = () => {
     setSelectedConversationTitle(null);
     onNewChat();
   }, [onNewChat]);
+  useConversationVisits({
+    onNewChat: handleNewChat,
+    onSelect: handleSelectConversation,
+    status,
+  });
+  const resumable = useResumable(conversations, handleSelectConversation);
   const handleSelectSearchResult = useCallback(
     (
       conversationId: string,
@@ -343,6 +384,7 @@ export const ChatScreen = () => {
             }
             onRetry={unavailable ? undefined : retry}
             renderActions={renderActions}
+            resumable={resumable}
             retryPending={
               hydratingConversation && activeError?.code === 'history_load'
             }
@@ -350,6 +392,7 @@ export const ChatScreen = () => {
           />
           <Composer
             availableProviders={availableProviders}
+            conversationId={activeId}
             credentialsError={credentialsError}
             credentialsLoading={credentialsLoading}
             disabled={unavailable}
@@ -370,3 +413,6 @@ export const ChatScreen = () => {
     </div>
   );
 };
+
+export const ChatScreen = () =>
+  useStartingConversation() ? <ChatWorkspace /> : null;

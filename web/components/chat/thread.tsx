@@ -1,3 +1,4 @@
+import { History } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import type { ErrorNotice, MyUIMessage, StatusPart } from '@/lib/api-types';
@@ -51,8 +52,15 @@ export type ThreadProps = {
   onPickSuggestion?: (text: string) => unknown;
   onRetry?: () => void;
   renderActions?: (message: MyUIMessage) => ReactNode;
+  // The conversation left before a long break, offered on the welcome screen.
+  resumable?: ResumableConversation;
   retryPending?: boolean;
   status: 'error' | 'ready' | 'streaming' | 'submitted';
+};
+
+type ResumableConversation = {
+  readonly onResume: () => void;
+  readonly title: string;
 };
 
 const NON_BREAKING_SPACE = '\u{A0}';
@@ -65,7 +73,13 @@ const MESSAGE_ENTRANCE =
 
 // Appears as one short fade, suggestions included, so a fresh load is never
 // briefly blank or half-built.
-const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
+const Welcome = ({
+  onPick,
+  resumable,
+}: {
+  onPick?: (text: string) => void;
+  resumable?: ResumableConversation;
+}) => {
   // Until the browser's date is known, hidden questions keep the place.
   const now = useNow();
 
@@ -103,6 +117,21 @@ const Welcome = ({ onPick }: { onPick?: (text: string) => void }) => {
           ))}
         </div>
       ) : null}
+      {resumable ? (
+        <button
+          className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={resumable.onResume}
+          type="button"
+        >
+          <History
+            aria-hidden="true"
+            className="size-4 shrink-0"
+          />
+          <span className="truncate">
+            {t('thread.resume')}: {resumable.title}
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 };
@@ -114,6 +143,7 @@ type ThreadEmptyStateProps = Pick<
   | 'onManageCredentials'
   | 'onPickSuggestion'
   | 'onRetry'
+  | 'resumable'
   | 'retryPending'
 >;
 
@@ -140,13 +170,17 @@ const ThreadEmptyState = ({
   onManageCredentials,
   onPickSuggestion,
   onRetry,
+  resumable,
   retryPending,
 }: ThreadEmptyStateProps) => {
   if (activeError === undefined) {
     return hydrating ? (
       <LoadingConversation />
     ) : (
-      <Welcome onPick={onPickSuggestion} />
+      <Welcome
+        onPick={onPickSuggestion}
+        resumable={resumable}
+      />
     );
   }
 
@@ -256,6 +290,7 @@ export const Thread = ({
   onPickSuggestion,
   onRetry,
   renderActions,
+  resumable,
   retryPending,
   status,
 }: ThreadProps) => {
@@ -368,6 +403,7 @@ export const Thread = ({
             onManageCredentials={onManageCredentials}
             onPickSuggestion={onPickSuggestion}
             onRetry={onRetry}
+            resumable={resumable}
             retryPending={retryPending}
           />
         ) : (

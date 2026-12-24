@@ -24,6 +24,10 @@ vi.mock('next/navigation', () => ({
   redirect: redirectMock,
 }));
 
+const props = (c?: string) => ({
+  searchParams: Promise.resolve(c === undefined ? {} : { c }),
+});
+
 describe('HomePage auth gate', () => {
   beforeEach(() => {
     authMock.mockReset();
@@ -40,14 +44,24 @@ describe('HomePage auth gate', () => {
     authMock.mockResolvedValueOnce(null);
     const { default: HomePage } = await import('@/app/page');
 
-    await expect(HomePage()).rejects.toThrow('redirect:/signin?callbackUrl=/');
-    expect(redirectMock).toHaveBeenCalledWith('/signin?callbackUrl=/');
+    await expect(HomePage(props())).rejects.toThrow('redirect:/signin');
+    expect(redirectMock).toHaveBeenCalledWith('/signin?callbackUrl=%2F');
+  });
+
+  it('returns to the addressed conversation after signing in', async () => {
+    authMock.mockResolvedValueOnce(null);
+    const { default: HomePage } = await import('@/app/page');
+
+    await expect(HomePage(props('conv-1'))).rejects.toThrow('redirect:/signin');
+    expect(redirectMock).toHaveBeenCalledWith(
+      '/signin?callbackUrl=%2F%3Fc%3Dconv-1',
+    );
   });
 
   it('renders the chat screen for authenticated users', async () => {
     authMock.mockResolvedValueOnce({ user: { email: 'student@example.com' } });
     const { default: HomePage } = await import('@/app/page');
-    const result = await HomePage();
+    const result = await HomePage(props());
 
     render(result);
 
@@ -57,7 +71,7 @@ describe('HomePage auth gate', () => {
   it('renders the chat screen when the Playwright auth bypass is enabled', async () => {
     isPlaywrightAuthBypassEnabledMock.mockReturnValue(true);
     const { default: HomePage } = await import('@/app/page');
-    const result = await HomePage();
+    const result = await HomePage(props());
 
     render(result);
 

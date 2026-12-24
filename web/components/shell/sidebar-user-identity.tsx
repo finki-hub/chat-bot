@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { clearDrafts } from '@/lib/composer-drafts';
 import { t } from '@/lib/i18n';
 
 type SidebarUserIdentityProps = {
@@ -130,6 +131,7 @@ export const SidebarUserIdentity = ({
               <DropdownMenuItem
                 className="min-h-11"
                 onSelect={() => {
+                  clearDrafts();
                   void signOut();
                 }}
                 variant="destructive"

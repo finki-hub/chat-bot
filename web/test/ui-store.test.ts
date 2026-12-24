@@ -74,6 +74,7 @@ describe('versioned persisted model selection', () => {
           activeConversationId: 'saved-conversation',
           model: currentModel,
           reasoning: true,
+          resumableConversationId: null,
           webSearch: false,
         },
         version: 1,
