@@ -124,7 +124,7 @@ describe('Composer before the models load', () => {
       expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
     });
 
-    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('Прашање');
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('Прашање', true);
   });
 
   it('keeps the question ready to retry when sending fails', async () => {
@@ -242,7 +242,7 @@ describe('Composer', () => {
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith('Здраво');
+      expect(onSubmit).toHaveBeenCalledWith('Здраво', false);
     });
   });
 
@@ -334,7 +334,7 @@ describe('Composer', () => {
           expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
         });
 
-        expect(onSubmit).toHaveBeenCalledExactlyOnceWith('А потоа?');
+        expect(onSubmit).toHaveBeenCalledExactlyOnceWith('А потоа?', true);
       },
     );
 
@@ -589,7 +589,7 @@ describe('Composer', () => {
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: false });
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith('Прашање за Луна');
+      expect(onSubmit).toHaveBeenCalledWith('Прашање за Луна', false);
     });
   });
 

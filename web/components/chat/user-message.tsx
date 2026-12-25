@@ -52,6 +52,7 @@ export const UserMessage = ({
       <Message
         className={[anchorClassName, className].filter(Boolean).join(' ')}
         data-message-id={message.id}
+        data-question=""
         from="user"
         id={`message-${message.id}`}
         tabIndex={-1}
@@ -113,6 +114,7 @@ export const UserMessage = ({
     <Message
       className={[anchorClassName, className].filter(Boolean).join(' ')}
       data-message-id={message.id}
+      data-question=""
       from="user"
       id={`message-${message.id}`}
       tabIndex={-1}

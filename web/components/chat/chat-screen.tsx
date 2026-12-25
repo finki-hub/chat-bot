@@ -92,6 +92,7 @@ const ChatWorkspace = () => {
   const [sidebarSynced, setSidebarSynced] = useState(false);
   const [desktopSidebar, setDesktopSidebar] = useState(false);
   const [credentialSettingsOpen, setCredentialSettingsOpen] = useState(false);
+  const [queuedQuestion, setQueuedQuestion] = useState<string>();
   const [pendingJump, setPendingJump] = useState<null | {
     conversationId: string;
     messageId: string;
@@ -394,9 +395,15 @@ const ChatWorkspace = () => {
             onManageCredentials={openCredentialSettings}
             onPickSuggestion={
               // Suggestions bypass the composer's send gate, so hide them until the selected model is usable.
-              unavailable || !selectedModelAvailable ? undefined : submitMessage
+              unavailable || !selectedModelAvailable
+                ? undefined
+                : async (text) => {
+                    setQueuedQuestion(undefined);
+                    return submitMessage(text);
+                  }
             }
             onRetry={unavailable ? undefined : retry}
+            queuedQuestion={queuedQuestion}
             renderActions={renderActions}
             resumable={resumable}
             retryPending={
@@ -418,7 +425,10 @@ const ChatWorkspace = () => {
             onModelChange={setModel}
             onReasoningChange={setReasoning}
             onStop={handleStop}
-            onSubmit={submitMessage}
+            onSubmit={async (text, queued) => {
+              setQueuedQuestion(queued ? text : undefined);
+              return submitMessage(text);
+            }}
             reasoning={reasoningActive}
             showDisclaimer={messages.length === 0}
             status={status}

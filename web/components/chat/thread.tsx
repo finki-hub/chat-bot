@@ -8,6 +8,7 @@ import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
+  ScrollToNewQuestion,
 } from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { ActivityLine } from '@/components/chat/activity-line';
@@ -51,6 +52,8 @@ export type ThreadProps = {
   onManageCredentials?: (returnFocusTarget: HTMLElement) => void;
   onPickSuggestion?: (text: string) => unknown;
   onRetry?: () => void;
+  // The last question that waited for an answer to finish before it was sent.
+  queuedQuestion?: string;
   renderActions?: (message: MyUIMessage) => ReactNode;
   // The conversation left before a long break, offered on the welcome screen.
   resumable?: ResumableConversation;
@@ -289,6 +292,7 @@ export const Thread = ({
   onManageCredentials,
   onPickSuggestion,
   onRetry,
+  queuedQuestion,
   renderActions,
   resumable,
   retryPending,
@@ -303,6 +307,7 @@ export const Thread = ({
   const lastAssistantId = messages.findLast((m) => m.role === 'assistant')?.id;
   const streaming = status === 'streaming' || status === 'submitted';
   const lastMessage = messages.at(-1);
+  const lastQuestion = messages.findLast((m) => m.role === 'user');
   const editQuestion = streaming ? undefined : onEditMessage;
   const settledLastMessageId = streaming ? undefined : lastMessage?.id;
   const awaitingReply = isAwaitingReply({
@@ -500,6 +505,15 @@ export const Thread = ({
           </div>
         ) : null}
       </ConversationContent>
+      <ScrollToNewQuestion
+        busy={streaming}
+        questionId={lastQuestion?.id}
+        queued={
+          queuedQuestion !== undefined &&
+          lastQuestion !== undefined &&
+          lastText(lastQuestion) === queuedQuestion
+        }
+      />
       {messages.length === 0 ? null : <ConversationScrollButton />}
     </Conversation>
   );

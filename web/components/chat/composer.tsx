@@ -54,7 +54,8 @@ export type ComposerProps = {
   onModelChange: (model: string) => void;
   onReasoningChange: (reasoning: boolean) => void;
   onStop: () => void;
-  onSubmit: (text: string) => Promise<boolean>;
+  // `queued`: it waited for an answer to finish, or for the models.
+  onSubmit: (text: string, queued: boolean) => Promise<boolean>;
   reasoning: boolean;
   showDisclaimer?: boolean;
   status: ComposerStatus;
@@ -103,7 +104,7 @@ type UseSubmissionOptions = {
   readonly loading: boolean;
   readonly modelAvailable: boolean;
   readonly onStop: () => void;
-  readonly onSubmit: (text: string) => Promise<boolean>;
+  readonly onSubmit: (text: string, queued: boolean) => Promise<boolean>;
   readonly value: string;
 };
 
@@ -133,10 +134,10 @@ const useSubmission = ({
     !sendable,
   ].some(Boolean);
 
-  const submit = async (): Promise<void> => {
+  const submit = async (afterWait: boolean): Promise<void> => {
     setSubmitting(true);
     try {
-      const accepted = await onSubmit(value.trim());
+      const accepted = await onSubmit(value.trim(), afterWait);
       if (accepted) {
         clear();
       }
@@ -150,7 +151,7 @@ const useSubmission = ({
     answerPending,
     conversationId,
     ready: modelAvailable && !isBusy,
-    send: submit,
+    send: () => submit(true),
     text: value,
     unanswerable: [disabled, !modelPending && !answerable].some(Boolean),
   });
@@ -170,7 +171,7 @@ const useSubmission = ({
     } else if (modelPending) {
       hold(false);
     } else {
-      void submit();
+      void submit(false);
     }
   };
 
