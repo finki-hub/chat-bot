@@ -509,6 +509,44 @@ def test_room_card_has_directions_and_booking_link() -> None:
     }
 
 
+def test_payment_card_keeps_the_prices_per_credit() -> None:
+    page = "https://payments.finki-hub.com/participation/"
+    widget = build_widget(
+        "list_payments",
+        {},
+        _mcp(
+            {
+                "payee": "Трезор",
+                "payments": [
+                    {
+                        "title": "Партиципација",
+                        "revenue_code": "723012",
+                        "programme": "41",
+                        "url": page,
+                        "credit_options": [
+                            {
+                                "label": "Државна квота",
+                                "price": 205,
+                                "url": f"{page}?choice=state",
+                            },
+                            {
+                                "label": "Лажна",
+                                "price": 1,
+                                "url": "https://evil.example/?choice=state",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ),
+    )
+
+    assert widget is not None
+    assert widget["items"][0]["creditPrices"] == [
+        {"label": "Државна квота", "price": 205, "url": f"{page}?choice=state"},
+    ]
+
+
 def test_payment_card_keeps_checked_fees_and_their_order_pages() -> None:
     widget = build_widget(
         "list_payments",

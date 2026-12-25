@@ -198,6 +198,12 @@ class _PaymentVariant(BaseModel):
     url: str | None = None
 
 
+class _CreditPrice(BaseModel):
+    label: str = Field(min_length=1)
+    price: float
+    url: str
+
+
 class _Payment(BaseModel):
     title: str = Field(min_length=1)
     group: str | None = None
@@ -205,6 +211,7 @@ class _Payment(BaseModel):
     amount_note: str | None = None
     per_item: str | None = None
     variants: list[_PaymentVariant] = Field(default_factory=list)
+    credit_options: list[_CreditPrice] = Field(default_factory=list)
     when: str | None = None
     budget_account: str | None = None
     revenue_code: str
@@ -685,6 +692,13 @@ def _payment(payment: _Payment, purpose_code: str | None) -> dict[str, object] |
         for variant in payment.variants[:_MAX_VARIANTS]
         if (label := _clean(variant.label, 60)) is not None
     ]
+    credit_prices = [
+        {"label": label, "price": price, "url": option.url}
+        for option in payment.credit_options[:_MAX_VARIANTS]
+        if (label := _clean(option.label, 60)) is not None
+        and (price := _amount(option.price)) is not None
+        and _PAYMENT_CHOICE.fullmatch(option.url)
+    ]
     return {
         "title": title,
         "revenueCode": revenue_code,
@@ -695,6 +709,7 @@ def _payment(payment: _Payment, purpose_code: str | None) -> dict[str, object] |
             amountNote=_clean(payment.amount_note, 200),
             perItem=_clean(payment.per_item, 80),
             variants=variants or None,
+            creditPrices=credit_prices or None,
             when=_clean(payment.when, 60),
             account=_clean(payment.budget_account, 80),
             programme=_code(payment.programme),

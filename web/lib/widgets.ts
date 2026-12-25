@@ -76,6 +76,9 @@ export type ConsultationsWidget = {
   updatedAt?: string;
 };
 
+// Participation per credit, for a kind of study; the page takes &credits= too.
+export type CreditPrice = { label: string; price: number; url: string };
+
 export type Exam = {
   // The codes of the buildings its rooms are in ("ТМФ").
   buildings?: readonly string[];
@@ -117,6 +120,7 @@ export type Payment = {
   amount?: number;
   // How the amount is worked out, when there is no fixed one.
   amountNote?: string;
+  creditPrices?: readonly CreditPrice[];
   group?: string;
   // "1000 ден. × Број на испити": the amount is per item.
   perItem?: string;
@@ -564,6 +568,23 @@ const toPaymentVariant = (value: unknown): null | PaymentVariant => {
       };
 };
 
+const toCreditPrice = (value: unknown): CreditPrice | null => {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const label = text(value['label'], 60);
+  const price = amountOf(value['price']);
+  const url = value['url'];
+
+  return label !== undefined &&
+    price !== undefined &&
+    typeof url === 'string' &&
+    PAYMENT_CHOICE_RE.test(url)
+    ? { label, price, url }
+    : null;
+};
+
 const toPayment = (value: unknown): null | Payment => {
   if (!isRecord(value)) {
     return null;
@@ -589,6 +610,13 @@ const toPayment = (value: unknown): null | Payment => {
         .filter((variant) => variant !== null)
     : [];
 
+  const creditPrices = Array.isArray(value['creditPrices'])
+    ? value['creditPrices']
+        .slice(0, MAX_VARIANTS)
+        .map(toCreditPrice)
+        .filter((price) => price !== null)
+    : [];
+
   return {
     revenueCode,
     title,
@@ -597,6 +625,7 @@ const toPayment = (value: unknown): null | Payment => {
       account: text(value['account'], 80),
       amount: amountOf(value['amount']),
       amountNote: text(value['amountNote'], 200),
+      creditPrices: creditPrices.length > 0 ? creditPrices : undefined,
       group: text(value['group'], 60),
       perItem: text(value['perItem'], 80),
       programme: paymentCode(value['programme']),
@@ -1355,6 +1384,54 @@ const shownVariants = (
   };
 };
 
+const CREDITS = /(?<![\d.,])(?<count>\d{1,3})[\s*]*(?:ектс|кредит)/giu;
+const MASTERS = /магист|едногодишн|двогодишн/u;
+
+// The kind of study and credits whose participation the answer works out, as a
+// variant that opens the order on both. Only when the answer covers one kind of
+// study and gives one such price: a wrong fee filled in is worse than none.
+const creditVariant = (
+  { creditPrices = [] }: Payment,
+  answer: string,
+): PaymentVariant | undefined => {
+  const content = nameText(answer);
+
+  if (MASTERS.test(content)) {
+    return undefined;
+  }
+
+  const [kind, ...otherKinds] = creditPrices.filter(
+    ({ label }) =>
+      wordStartIndex(content, nameText(label).slice(0, STEM_LENGTH)) !== -1,
+  );
+  const credits = [
+    ...new Set(
+      answer.matchAll(CREDITS).map(({ groups }) => Number(groups?.['count'])),
+    ),
+  ];
+  // The products of every kind, so that a sum for another one is not taken.
+  const [match, ...otherMatches] = creditPrices.flatMap(
+    ({ label, price, url }) =>
+      credits
+        .map((count) => ({ amount: Math.ceil(count * price), count }))
+        .filter(
+          ({ amount, count }) => count > 0 && writesAmount(answer, amount),
+        )
+        .map(({ amount, count }) => ({ amount, count, label, url })),
+  );
+
+  return match !== undefined &&
+    otherMatches.length === 0 &&
+    otherKinds.length === 0 &&
+    match.label === kind?.label
+    ? {
+        amount: match.amount,
+        label: `${match.label}, ${String(match.count)} кредити`,
+        url: `${match.url}&credits=${String(match.count)}`,
+      }
+    : undefined;
+};
+
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1399,13 +1476,20 @@ export const selectPayments = (
         .map(({ amount, label }) => feeIndex(answer, label, amount))
         .filter((index) => index !== -1);
 
+      const credit = creditVariant(payment, answer);
+
       if (indexes.length > 0 && !found.has(payment.url)) {
         found.set(payment.url, {
           index: Math.min(...indexes),
           item: {
             ...payment,
             ...shown,
-            orderUrl: orderUrl ?? payment.url,
+            ...(credit && {
+              amountNote: undefined,
+              named: [credit.label],
+              variants: [credit],
+            }),
+            orderUrl: credit?.url ?? orderUrl ?? payment.url,
             payee: widget.payee,
           },
         });
