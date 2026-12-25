@@ -7,15 +7,16 @@ from app.llms.pricing import HOSTED_PRICING, cost_usd
 @pytest.mark.parametrize(
     ("model", "expected_price"),
     [
-        (Model.GPT_6_ASTRA, (10.00, 50.00)),
-        (Model.GPT_6_1_SOL, (2.00, 10.00)),
-        (Model.GPT_5_6_TERRA, (2.00, 12.00)),
+        (Model.GPT_6_3_ASTRA, (8.00, 40.00)),
+        (Model.GPT_6_2_SOL, (2.00, 10.00)),
+        (Model.GPT_6_1_TERRA, (1.00, 5.00)),
         (Model.GPT_6_LUNA, (0.10, 0.50)),
         (Model.CLAUDE_HAIKU_5_5, (0.10, 0.50)),
-        (Model.GEMINI_3_8_FLASH, (0.75, 3.75)),
-        (Model.CLAUDE_FABLE_5_1, (10.00, 50.00)),
-        (Model.OPENROUTER_DEEPSEEK_V4_1_FLASH, (0.15, 0.60)),
-        (Model.OPENROUTER_QWEN3_8_MAX_0902, (2.00, 6.00)),
+        (Model.GEMINI_HELIUM, (1.50, 7.50)),
+        (Model.GEMINI_4_NEON, (3.00, 15.00)),
+        (Model.CLAUDE_FABLE_5_2, (8.00, 40.00)),
+        (Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214, (0.15, 0.60)),
+        (Model.OPENROUTER_QWEN4_MAX, (1.425, 4.275)),
     ],
 )
 def test_new_curated_models_have_static_token_price_estimates(

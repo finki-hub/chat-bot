@@ -69,7 +69,7 @@ def test_refresh_rejects_malformed_payload_without_writes() -> None:
 def test_refresh_allows_new_curated_id_without_preseeded_snapshot() -> None:
     current = SnapshotCatalog.model_validate_json(_snapshot_payload())
     without_new = SnapshotCatalog(
-        models=tuple(entry for entry in current.models if entry.id != "gpt-6-astra"),
+        models=tuple(entry for entry in current.models if entry.id != "gpt-6.3-astra"),
     )
 
     snapshot_bytes, _ = refresh.build_refresh_outputs(
@@ -79,13 +79,13 @@ def test_refresh_allows_new_curated_id_without_preseeded_snapshot() -> None:
     )
 
     refreshed = SnapshotCatalog.model_validate_json(snapshot_bytes)
-    assert refreshed.models[0].id == "gpt-6-astra"
+    assert refreshed.models[0].id == "gpt-6.3-astra"
 
 
 def test_refresh_merges_partial_nested_remote_metadata() -> None:
     snapshot_bytes, _ = refresh.build_refresh_outputs(
         _remote_payload(
-            overrides={"gpt-6-astra": {"reasoning": False}},
+            overrides={"gpt-6.3-astra": {"reasoning": False}},
         ),
         _snapshot_payload(),
         refreshed_at="2026-09-14T00:00:00Z",
@@ -117,11 +117,11 @@ def test_refresh_outputs_preserve_order_and_provenance_hashes() -> None:
     assert provenance["snapshot_sha256"] == sha256(snapshot_bytes).hexdigest()
     assert provenance["remote_coverage"] == {"complete": True, "missing": []}
     expected_verified_sources = {
-        "gpt-6-astra": "https://developers.openai.com/api/docs/models/gpt-6-astra",
-        "gemini-3.8-flash": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
-        "claude-fable-5-1": "https://platform.claude.com/docs/en/models/fable-5-1/overview",
-        "openrouter:deepseek/deepseek-v4.1-flash": "https://openrouter.ai/api/v1/models",
-        "openrouter:qwen/qwen3.8-max-0902": "https://openrouter.ai/api/v1/models",
+        "gpt-6.3-astra": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+        "gemini-helium": "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
+        "claude-fable-5-2": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+        "openrouter:deepseek/deepseek-v4.1-flash-1214": "https://openrouter.ai/api/v1/models",
+        "openrouter:qwen/qwen4-max": "https://openrouter.ai/api/v1/models",
     }
     assert provenance["verified_id_sources"] == expected_verified_sources
     checked_in_provenance = json.loads(refresh.PROVENANCE_PATH.read_bytes())

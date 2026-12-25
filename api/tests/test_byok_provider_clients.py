@@ -33,7 +33,7 @@ def test_openai_byok_client_does_not_inherit_deployment_base_url(monkeypatch) ->
     assert captured_base_urls == [openai.OPENAI_DEFAULT_BASE_URL]
 
 
-def test_gpt_6_astra_uses_chat_completions_effort_without_temperature(
+def test_gpt_6_3_astra_uses_responses_effort_without_temperature(
     monkeypatch,
 ) -> None:
     captured: list[dict] = []
@@ -45,7 +45,7 @@ def test_gpt_6_astra_uses_chat_completions_effort_without_temperature(
     monkeypatch.setattr(openai, "ChatOpenAI", OpenAICapturingClient)
 
     openai.get_openai_llm(
-        Model.GPT_6_ASTRA,
+        Model.GPT_6_3_ASTRA,
         temperature=0.7,
         top_p=0.9,
         max_tokens=1024,
@@ -54,16 +54,17 @@ def test_gpt_6_astra_uses_chat_completions_effort_without_temperature(
     )
 
     request = captured[0]
-    assert request["use_responses_api"] is False
-    assert request["reasoning_effort"] == "medium"
+    assert request["use_responses_api"] is True
+    assert request["reasoning"] == {"effort": "medium", "summary": "auto"}
+    assert "reasoning_effort" not in request
     assert request["temperature"] is None
 
 
 @pytest.mark.parametrize(
     ("model", "upstream_model"),
     [
-        (Model.GPT_6_1_SOL, None),
-        (Model.GPT_6_1_SOL, "sponsored/sol"),
+        (Model.GPT_6_2_SOL, None),
+        (Model.GPT_6_2_SOL, "sponsored/sol"),
         (Model.GPT_6_LUNA, None),
         (Model.GPT_6_LUNA, "sponsored/luna"),
     ],
@@ -263,7 +264,19 @@ def test_gemini_3_reasoning_uses_thinking_level(monkeypatch) -> None:
     assert "thinking_budget" not in request
 
 
-def test_gemini_3_8_reasoning_uses_thinking_level(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("model", "expected_level"),
+    [
+        (Model.GEMINI_HELIUM, "low"),
+        (Model.GEMINI_4_NEON, "low"),
+        (Model.GEMINI_3_5_FLASH_LITE, None),
+    ],
+)
+def test_gemini_without_reasoning_does_not_fall_back_to_high_thinking(
+    monkeypatch,
+    model: Model,
+    expected_level: str | None,
+) -> None:
     captured: list[dict] = []
 
     class GoogleCapturingClient:
@@ -273,7 +286,28 @@ def test_gemini_3_8_reasoning_uses_thinking_level(monkeypatch) -> None:
     monkeypatch.setattr(google, "ChatGoogleGenerativeAI", GoogleCapturingClient)
 
     google.get_google_llm(
-        Model.GEMINI_3_8_FLASH,
+        model,
+        temperature=0.2,
+        top_p=0.8,
+        max_tokens=128,
+        credential=ChatCredentialSecret(provider="google", api_key="user-key"),
+    )
+
+    assert captured[0].get("thinking_level") == expected_level
+    assert "include_thoughts" not in captured[0]
+
+
+def test_gemini_reasoning_uses_thinking_level(monkeypatch) -> None:
+    captured: list[dict] = []
+
+    class GoogleCapturingClient:
+        def __init__(self, **kwargs):
+            captured.append(kwargs)
+
+    monkeypatch.setattr(google, "ChatGoogleGenerativeAI", GoogleCapturingClient)
+
+    google.get_google_llm(
+        Model.GEMINI_HELIUM,
         temperature=0.2,
         top_p=0.8,
         max_tokens=128,
@@ -334,7 +368,7 @@ def test_claude_haiku_omits_sampling_parameters(monkeypatch) -> None:
     assert request["effort"] == "medium"
 
 
-def test_claude_sonnet_5_5_uses_between_tools_without_reasoning(monkeypatch) -> None:
+def test_claude_sonnet_5_6_thinks_at_low_effort_without_reasoning(monkeypatch) -> None:
     captured: list[dict] = []
 
     class AnthropicCapturingClient:
@@ -344,7 +378,7 @@ def test_claude_sonnet_5_5_uses_between_tools_without_reasoning(monkeypatch) -> 
     monkeypatch.setattr(anthropic, "ChatAnthropic", AnthropicCapturingClient)
 
     anthropic.get_anthropic_llm(
-        Model.CLAUDE_SONNET_5_5,
+        Model.CLAUDE_SONNET_5_6,
         temperature=0.2,
         top_p=0.8,
         max_tokens=1024,
@@ -352,8 +386,8 @@ def test_claude_sonnet_5_5_uses_between_tools_without_reasoning(monkeypatch) -> 
     )
 
     request = captured[0]
-    assert request["thinking"] == {"type": "between_tools"}
-    assert request["effort"] == "medium"
+    assert request["thinking"] == {"type": "adaptive"}
+    assert request["effort"] == "low"
     assert request["temperature"] is None
     assert request["max_tokens"] == 1024
 
@@ -374,25 +408,25 @@ def test_claude_sonnet_5_5_uses_between_tools_without_reasoning(monkeypatch) -> 
             "high",
         ),
         (
-            Model.CLAUDE_SONNET_5_5,
+            Model.CLAUDE_SONNET_5_6,
             False,
-            {"type": "between_tools"},
-            "medium",
+            {"type": "adaptive"},
+            "low",
         ),
         (
-            Model.CLAUDE_SONNET_5_5,
+            Model.CLAUDE_SONNET_5_6,
             True,
             {"type": "adaptive", "display": "summarized"},
             "high",
         ),
         (
-            Model.CLAUDE_OPUS_5_5,
+            Model.CLAUDE_OPUS_5_6,
             False,
             {"type": "adaptive", "display": "summarized"},
             "medium",
         ),
         (
-            Model.CLAUDE_OPUS_5_5,
+            Model.CLAUDE_OPUS_5_6,
             True,
             {"type": "adaptive", "display": "summarized"},
             "high",
@@ -458,7 +492,7 @@ def test_claude_fable_uses_always_on_adaptive_thinking(monkeypatch) -> None:
     monkeypatch.setattr(anthropic, "ChatAnthropic", AnthropicCapturingClient)
 
     anthropic.get_anthropic_llm(
-        Model.CLAUDE_FABLE_5_1,
+        Model.CLAUDE_FABLE_5_2,
         temperature=0.2,
         top_p=0.8,
         max_tokens=128,
@@ -610,7 +644,7 @@ def test_sponsored_openrouter_client_omits_alias_reasoning_for_unknown_upstream(
     None
 ):
     llm = openrouter.get_openrouter_llm(
-        Model.OPENROUTER_QWEN3_8_MAX_0902,
+        Model.OPENROUTER_QWEN4_MAX,
         temperature=0.0,
         top_p=1.0,
         max_tokens=1024,
@@ -627,7 +661,7 @@ def test_sponsored_openrouter_client_omits_alias_reasoning_for_unknown_upstream(
 
 def test_sponsored_openrouter_client_uses_known_upstream_reasoning() -> None:
     llm = openrouter.get_openrouter_llm(
-        Model.OPENROUTER_QWEN3_8_MAX_0902,
+        Model.OPENROUTER_QWEN4_MAX,
         temperature=0.0,
         top_p=1.0,
         max_tokens=1024,
@@ -635,7 +669,7 @@ def test_sponsored_openrouter_client_uses_known_upstream_reasoning() -> None:
             provider="openrouter",
             api_key="sponsored-key",
         ),
-        upstream_model="minimax/minimax-m3",
+        upstream_model="deepseek/deepseek-v4-pro-0813",
     )
 
     assert llm.reasoning == {"effort": "none"}
@@ -644,10 +678,11 @@ def test_sponsored_openrouter_client_uses_known_upstream_reasoning() -> None:
 @pytest.mark.parametrize(
     ("model", "expected_reasoning"),
     [
-        (Model.OPENROUTER_KIMI_K3, {"effort": "high"}),
-        (Model.OPENROUTER_QWEN3_8_MAX_0902, {"effort": "high"}),
-        (Model.OPENROUTER_QWEN3_8_27B, {"effort": "medium"}),
-        (Model.OPENROUTER_MINIMAX_M3, {}),
+        (Model.OPENROUTER_KIMI_K3_1_PRO, {"effort": "high"}),
+        (Model.OPENROUTER_QWEN4_MAX, {"effort": "high"}),
+        (Model.OPENROUTER_QWEN4_35B, {"effort": "high"}),
+        (Model.OPENROUTER_MINIMAX_M4, {"effort": "high"}),
+        (Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214, {}),
         (Model.OPENROUTER_GROK_4_7, {"effort": "high"}),
     ],
 )
@@ -683,7 +718,7 @@ def test_openrouter_client_uses_supported_reasoning_configuration(
 
 @pytest.mark.parametrize(
     "model",
-    [Model.OPENROUTER_MINIMAX_M3],
+    [Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214],
 )
 def test_openrouter_sdk_serializes_default_reasoning_configuration(
     model: Model,
@@ -739,8 +774,8 @@ def test_openrouter_client_disables_optional_reasoning(monkeypatch) -> None:
 @pytest.mark.parametrize(
     "model",
     [
-        Model.OPENROUTER_GLM_5_3,
-        Model.OPENROUTER_QWEN3_8_MAX_0902,
+        Model.OPENROUTER_GLM_5_4,
+        Model.OPENROUTER_MINIMAX_M4,
         Model.OPENROUTER_GROK_4_7,
     ],
 )

@@ -50,8 +50,8 @@ def _payload(
     embeddings_model: Model = Model.BGE_M3_LOCAL,
 ):
     query_transform_model = (
-        Model.GEMINI_3_8_FLASH
-        if inference_model == Model.GEMINI_3_8_FLASH
+        Model.GEMINI_HELIUM
+        if inference_model == Model.GEMINI_HELIUM
         else Model.GPT_5_4_MINI
     )
     return ChatSchema.model_validate(
@@ -230,7 +230,7 @@ async def test_discord_non_sponsored_model_requires_the_web_app(monkeypatch):
         user_credentials=credentials(openai=True),
         admit=admit,
         resolve_func=resolve_credentials,
-        inference_model=Model.GPT_6_1_SOL,
+        inference_model=Model.GPT_6_2_SOL,
         interface="discord",
     )
 
@@ -250,11 +250,11 @@ async def test_discord_non_sponsored_model_requires_the_web_app(monkeypatch):
         (settings(), credentials(openai=False), Model.GPT_6_LUNA),
         (
             settings(
-                sponsored_model_id="gemini-3.8-flash",
+                sponsored_model_id="gemini-helium",
                 sponsored_provider="google",
             ),
             credentials(openai=False),
-            Model.GEMINI_3_8_FLASH,
+            Model.GEMINI_HELIUM,
         ),
     ],
 )

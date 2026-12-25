@@ -132,7 +132,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
 
     // Model display names render (not raw ids).
     await expect(
-      page.getByRole('option', { exact: true, name: 'GPT-6 Astra' }),
+      page.getByRole('option', { exact: true, name: 'GPT-6.3 Astra' }),
     ).toBeVisible();
     await expect(
       page.getByRole('option', { name: 'Qwen3 30B Thinking' }),
@@ -198,13 +198,13 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
           }),
         );
       },
-      { key: STORAGE_KEY, model: 'claude-sonnet-5-5' },
+      { key: STORAGE_KEY, model: 'claude-sonnet-5-6' },
     );
 
     await page.goto('/');
     await hideDevelopmentOverlay(page);
     const trigger = page.getByTestId('composer-model');
-    await expect(trigger).toContainText('Claude Sonnet 5.5');
+    await expect(trigger).toContainText('Claude Sonnet 5.6');
     await trigger.click();
 
     const unavailable = page
@@ -213,7 +213,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     await expect(unavailable).toHaveAttribute('aria-disabled', 'true');
     await expect(unavailable).toContainText('Потребен е API клуч');
     await unavailable.dispatchEvent('click');
-    await expect(trigger).toContainText('Claude Sonnet 5.5');
+    await expect(trigger).toContainText('Claude Sonnet 5.6');
     await page.screenshot({
       animations: 'disabled',
       path: 'test-results/model-selector-unavailable-desktop.png',

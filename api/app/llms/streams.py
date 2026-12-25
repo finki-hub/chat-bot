@@ -117,12 +117,11 @@ async def stream_response_with_agent(
             )
 
         case (
-            Model.GPT_6_ASTRA
-            | Model.GPT_6_1_SOL
-            | Model.GPT_5_6_TERRA
+            Model.GPT_6_3_ASTRA
+            | Model.GPT_6_2_SOL
+            | Model.GPT_6_1_TERRA
             | Model.GPT_6_LUNA
             | Model.GPT_5_4_MINI
-            | Model.GPT_5_4_NANO
         ):
             _tag_provider(observation, "openai")
             return await stream_openai_agent_response(
@@ -144,11 +143,7 @@ async def stream_response_with_agent(
                 ),
             )
 
-        case (
-            Model.GEMINI_3_8_FLASH
-            | Model.GEMINI_3_1_PRO_PREVIEW
-            | Model.GEMINI_3_5_FLASH_LITE
-        ):
+        case Model.GEMINI_HELIUM | Model.GEMINI_4_NEON | Model.GEMINI_3_5_FLASH_LITE:
             _tag_provider(observation, "google")
             return await stream_google_agent_response(
                 user_prompt,
@@ -165,9 +160,9 @@ async def stream_response_with_agent(
             )
 
         case (
-            Model.CLAUDE_FABLE_5_1
-            | Model.CLAUDE_OPUS_5_5
-            | Model.CLAUDE_SONNET_5_5
+            Model.CLAUDE_FABLE_5_2
+            | Model.CLAUDE_OPUS_5_6
+            | Model.CLAUDE_SONNET_5_6
             | Model.CLAUDE_HAIKU_5_5
         ):
             _tag_provider(observation, "anthropic")

@@ -184,7 +184,7 @@ class ChatSchema(BaseModel):
     @model_validator(mode="after")
     def _qwen_reasoning_budget_must_fit(self) -> Self:
         if (
-            self.inference_model == Model.OPENCODE_GO_QWEN3_8_MAX
+            self.inference_model == Model.OPENCODE_GO_QWEN4_MAX
             and self.reasoning
             and self.max_tokens <= 1024
         ):

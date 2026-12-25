@@ -64,8 +64,8 @@ async def test_agent_stream_emits_thinking_only_when_requested(
 @pytest.mark.parametrize(
     ("model", "reasoning", "expected"),
     [
-        (Model.CLAUDE_SONNET_5_5, False, False),
-        (Model.CLAUDE_SONNET_5_5, True, True),
+        (Model.CLAUDE_SONNET_5_6, False, False),
+        (Model.CLAUDE_SONNET_5_6, True, True),
         (Model.CLAUDE_HAIKU_5_5, False, False),
     ],
 )
@@ -110,9 +110,9 @@ async def test_anthropic_agent_hides_thinking_when_reasoning_is_off(
 @pytest.mark.parametrize(
     ("model", "expected"),
     [
-        (Model.CLAUDE_OPUS_5_5, True),
-        (Model.CLAUDE_FABLE_5_1, True),
-        (Model.CLAUDE_SONNET_5_5, False),
+        (Model.CLAUDE_OPUS_5_6, True),
+        (Model.CLAUDE_FABLE_5_2, True),
+        (Model.CLAUDE_SONNET_5_6, False),
     ],
 )
 async def test_stream_router_forces_reasoning_for_mandatory_anthropic_models(

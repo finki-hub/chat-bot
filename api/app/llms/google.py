@@ -24,6 +24,12 @@ from app.schemas.chat_credentials import ChatCredentialSecret
 
 logger = logging.getLogger(__name__)
 
+# These models always think, at high effort when no level is sent.
+_REASONING_OFF_LEVELS: dict[Model, str] = {
+    Model.GEMINI_HELIUM: "low",
+    Model.GEMINI_4_NEON: "low",
+}
+
 
 def get_google_embedder(
     model: Model,
@@ -56,6 +62,8 @@ def get_google_llm(
     if reasoning:
         client_kwargs["include_thoughts"] = True
         client_kwargs["thinking_level"] = "medium"
+    elif model in _REASONING_OFF_LEVELS:
+        client_kwargs["thinking_level"] = _REASONING_OFF_LEVELS[model]
     credential = require_provider_credential("google", credential)
     return ChatGoogleGenerativeAI(
         model=model.value if upstream_model is None else upstream_model,

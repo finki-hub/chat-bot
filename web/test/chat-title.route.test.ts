@@ -13,7 +13,7 @@ const { getAuthenticatedChatUserIdMock } = vi.hoisted(() => ({
 }));
 
 const API_USER_ID = 'api-user-1';
-const CLAUDE_MODEL = 'claude-sonnet-5-5';
+const CLAUDE_MODEL = 'claude-sonnet-5-6';
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000123';
 
 vi.mock('@/lib/env', () => ({

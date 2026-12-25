@@ -11,7 +11,7 @@ const titleInput = {
       role: 'user' as const,
     },
   ],
-  queryTransformModel: 'claude-sonnet-5-5',
+  queryTransformModel: 'claude-sonnet-5-6',
 };
 
 describe('generateChatTitle', () => {

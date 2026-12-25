@@ -36,10 +36,11 @@ _PROVIDER_ROUTING = {
 }
 _REASONING_EFFORT_BY_MODEL: Final[dict[Model, str]] = {
     Model.OPENROUTER_DEEPSEEK_V4_PRO_0813: "high",
-    Model.OPENROUTER_GLM_5_3: "high",
-    Model.OPENROUTER_KIMI_K3: "high",
-    Model.OPENROUTER_QWEN3_8_MAX_0902: "high",
-    Model.OPENROUTER_QWEN3_8_27B: "medium",
+    Model.OPENROUTER_GLM_5_4: "high",
+    Model.OPENROUTER_KIMI_K3_1_PRO: "high",
+    Model.OPENROUTER_QWEN4_MAX: "high",
+    Model.OPENROUTER_QWEN4_35B: "high",
+    Model.OPENROUTER_MINIMAX_M4: "high",
     Model.OPENROUTER_GROK_4_7: "high",
 }
 

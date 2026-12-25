@@ -1,150 +1,18 @@
 {
   "source": "https://models.dev/api.json",
-  "refreshed_at": "2026-10-11T10:18:03Z",
-  "sha256": "0f6e03cfb79703b466f51fd591484d58103c0f8125650502de2511ba391424cc",
-  "snapshot_sha256": "65819378c943fedb6e96a2e3a5610f8863a82b22c0c7959be714d2d474a11165",
-  "opencode_go_metadata": {
-    "source": "https://models.dev/api.json (opencode-go provider)",
-    "verified_at": "2026-10-13",
-    "endpoint_and_pricing_source": "https://opencode.ai/v2/docs/console/go",
-    "note": "Nine additive Go entries only. Prices are standard/off-peak estimates, not subscription billing or long-context/peak rates. Existing provider metadata is unchanged."
-  },
+  "refreshed_at": "2026-12-25T01:26:01Z",
+  "sha256": "8a4c4ab9b99e52744507dca450ec3ccd90e8cfe042ccece0d66acab07b06239e",
+  "snapshot_sha256": "c0812f29254d76d0b186df960ad2c0b0a87b0e037d86462b792bfd70ec2b4a18",
   "remote_coverage": {
-    "complete": false,
-    "missing": [
-      "gpt-6.1-sol",
-      "gpt-6-luna",
-      "gemini-3.5-flash-lite",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
-      "claude-haiku-5-5",
-      "openrouter:x-ai/grok-4.7"
-    ]
-  },
-  "manual_metadata": {
-    "source": "OpenCode registry evidence",
-    "vendor_verified": "per-model",
-    "note": "Replacement-model metadata recorded manually because models.dev did not provide it. Each entry's source states whether its price is vendor-verified or registry evidence.",
-    "models": {
-      "gpt-6.1-sol": {
-        "source": "https://developers.openai.com/api/docs/pricing (standard tier, <=272K input), verified 2026-10-14",
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 2.0,
-          "output": 10.0
-        },
-        "limits": null
-      },
-      "gpt-6-luna": {
-        "source": "https://developers.openai.com/api/docs/pricing (standard tier, <=272K input), verified 2026-10-14",
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 0.1,
-          "output": 0.5
-        },
-        "limits": null
-      },
-      "gemini-3.5-flash-lite": {
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 0.3,
-          "output": 2.5
-        },
-        "source": "OpenCode registry evidence (not vendor-verified)"
-      },
-      "claude-opus-5-5": {
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 4.0,
-          "output": 20.0
-        },
-        "source": "Anthropic first-party API pricing, verified 2026-10-14"
-      },
-      "claude-sonnet-5-5": {
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 2.0,
-          "output": 10.0
-        },
-        "source": "Anthropic first-party API pricing, verified 2026-10-14"
-      },
-      "claude-haiku-5-5": {
-        "fields": [
-          "id",
-          "name",
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 0.1,
-          "output": 0.5
-        },
-        "base_tier_registry_pricing_usd_per_1m": {
-          "input": 0.1,
-          "output": 0.5
-        },
-        "high_context_threshold_input_tokens": 100000,
-        "high_context_pricing_usd_per_1m": {
-          "input": 0.5,
-          "output": 2.5
-        },
-        "source": "Anthropic first-party API pricing (base tier, <=100K input), verified 2026-10-14",
-        "note": "Snapshot and runtime estimates use the base tier; prompts above 100K input tokens bill at the high-context tier."
-      },
-      "openrouter:x-ai/grok-4.7": {
-        "source": "requested model mapping; no current registry metadata available",
-        "fields": [
-          "id",
-          "name"
-        ],
-        "pricing": null,
-        "limits": null
-      },
-      "gpt-5.6-terra": {
-        "source": "https://developers.openai.com/api/docs/pricing (standard tier, <=272K input), verified 2026-10-14",
-        "fields": [
-          "pricing.input",
-          "pricing.output"
-        ],
-        "pricing_usd_per_1m": {
-          "input": 2.0,
-          "output": 12.0
-        },
-        "note": "Runtime estimate in pricing.py corrected from 2.50/15.00; snapshot pricing already matched."
-      }
-    }
+    "complete": true,
+    "missing": []
   },
   "verified_id_sources": {
-    "gpt-6-astra": "https://developers.openai.com/api/docs/models/gpt-6-astra",
-    "gemini-3.8-flash": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
-    "claude-fable-5-1": "https://platform.claude.com/docs/en/models/fable-5-1/overview",
-    "openrouter:deepseek/deepseek-v4.1-flash": "https://openrouter.ai/api/v1/models",
-    "openrouter:qwen/qwen3.8-max-0902": "https://openrouter.ai/api/v1/models"
+    "gpt-6.3-astra": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    "gemini-helium": "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
+    "claude-fable-5-2": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+    "openrouter:deepseek/deepseek-v4.1-flash-1214": "https://openrouter.ai/api/v1/models",
+    "openrouter:qwen/qwen4-max": "https://openrouter.ai/api/v1/models"
   },
   "entitlement_verified": false
 }

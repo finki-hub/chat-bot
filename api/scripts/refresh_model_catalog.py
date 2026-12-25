@@ -18,11 +18,11 @@ SNAPSHOT_PATH = ROOT / "app" / "llms" / "models_snapshot.json"
 PROVENANCE_PATH = ROOT / "app" / "llms" / "models_snapshot_provenance.json"
 SOURCE = "https://models.dev/api.json"
 VERIFIED_ID_SOURCES = {
-    "gpt-6-astra": "https://developers.openai.com/api/docs/models/gpt-6-astra",
-    "gemini-3.8-flash": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
-    "claude-fable-5-1": "https://platform.claude.com/docs/en/models/fable-5-1/overview",
-    "openrouter:deepseek/deepseek-v4.1-flash": "https://openrouter.ai/api/v1/models",
-    "openrouter:qwen/qwen3.8-max-0902": "https://openrouter.ai/api/v1/models",
+    "gpt-6.3-astra": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+    "gemini-helium": "https://ai.google.dev/gemini-api/docs/models/gemini-helium",
+    "claude-fable-5-2": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+    "openrouter:deepseek/deepseek-v4.1-flash-1214": "https://openrouter.ai/api/v1/models",
+    "openrouter:qwen/qwen4-max": "https://openrouter.ai/api/v1/models",
 }
 
 

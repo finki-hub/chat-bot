@@ -34,7 +34,9 @@ OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
 
 # Models whose Responses API accepts `effort: none`; omitting reasoning keeps the
 # model default (medium), which adds seconds to short auxiliary calls.
-_REASONING_NONE_MODELS: frozenset[Model] = frozenset({Model.GPT_6_LUNA})
+_REASONING_NONE_MODELS: frozenset[Model] = frozenset(
+    {Model.GPT_6_1_TERRA, Model.GPT_6_LUNA}
+)
 
 
 def get_openai_embedder(
@@ -65,8 +67,8 @@ def get_openai_llm(
     """
     Return a user-scoped ChatOpenAI instance for the specified model and parameters.
 
-    OpenAI requests use the Responses API (`use_responses_api=True`) except for Astra,
-    whose documented Chat Completions surface is used for `reasoning_effort`.
+    OpenAI requests use the Responses API (`use_responses_api=True`); GPT-6.1 Terra and
+    the GPT-6.2 and later models accept tool calls only there.
     When `reasoning` is on, a `reasoning` config requests a summarized reasoning trace.
 
     Reasoning models reject sampling controls on the Responses API, so `top_p` is
@@ -77,13 +79,7 @@ def get_openai_llm(
     # for them — fold it out of the key when it isn't forwarded.
     forwards_top_p = model not in REASONING_CAPABLE_MODELS
     client_kwargs: dict[str, object] = {"use_responses_api": True}
-    if model == Model.GPT_6_ASTRA:
-        # Astra's documented Chat Completions surface uses reasoning_effort.  Keep this
-        # separate from the Responses-only reasoning summary shape used by older models.
-        client_kwargs["use_responses_api"] = False
-        if reasoning:
-            client_kwargs["reasoning_effort"] = "medium"
-    elif reasoning:
+    if reasoning:
         client_kwargs["reasoning"] = {"effort": "medium", "summary": "auto"}
     elif disable_reasoning and model in _REASONING_NONE_MODELS:
         client_kwargs["reasoning"] = {"effort": "none"}

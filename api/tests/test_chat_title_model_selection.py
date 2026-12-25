@@ -75,7 +75,7 @@ def test_chat_title_uses_cheapest_priced_model_for_active_provider(monkeypatch):
                             content="Кога е јунската сесија?",
                         ),
                     ],
-                    "provider_model": Model.CLAUDE_SONNET_5_5,
+                    "provider_model": Model.CLAUDE_SONNET_5_6,
                 },
             ),
             db,
