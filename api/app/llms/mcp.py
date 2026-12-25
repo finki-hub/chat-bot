@@ -1,12 +1,16 @@
 import asyncio
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Final, Protocol, assert_never
 
 from anyio import get_cancelled_exc_class
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_mcp_adapters.interceptors import (
+    MCPToolCallRequest,
+    MCPToolCallResult,
+)
 from langchain_mcp_adapters.sessions import (
     Connection,
     SSEConnection,
@@ -26,6 +30,9 @@ _USER_AGENT = "finki-hub-chat-bot"
 _REFRESH_LEAD_SECONDS: Final = 60.0
 _MIN_REFRESH_INTERVAL_SECONDS: Final = 60.0
 
+# The client itself would wait five minutes for a server that stopped responding.
+_TOOL_CALL_TIMEOUT_SECONDS: Final = 30.0
+
 settings = Settings()
 
 mcp_client: MultiServerMCPClient | None = None
@@ -37,6 +44,14 @@ class NamedTool(Protocol):
 
 mcp_tools: list[BaseTool] | None = None
 mcp_tools_fetched_at: float = 0.0
+
+
+async def _limit_call_time(
+    request: MCPToolCallRequest,
+    handler: Callable[[MCPToolCallRequest], Awaitable[MCPToolCallResult]],
+) -> MCPToolCallResult:
+    async with asyncio.timeout(_TOOL_CALL_TIMEOUT_SECONDS):
+        return await handler(request)
 
 
 def build_mcp_client() -> MultiServerMCPClient:
@@ -68,7 +83,10 @@ def build_mcp_client() -> MultiServerMCPClient:
         list(connections.keys()),
     )
 
-    mcp_client = MultiServerMCPClient(connections=connections)
+    mcp_client = MultiServerMCPClient(
+        connections=connections,
+        tool_interceptors=[_limit_call_time],
+    )
 
     return mcp_client
 

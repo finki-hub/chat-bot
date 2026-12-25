@@ -8,6 +8,7 @@ from langchain.agents.middleware import (
     ModelCallLimitMiddleware,
     ModelRequest,
     ToolCallLimitMiddleware,
+    ToolErrorMiddleware,
 )
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
@@ -296,7 +297,7 @@ async def test_failed_search_becomes_a_failed_result_not_an_error(monkeypatch) -
 
 
 def test_agent_middleware_limits_searches_tool_calls_and_model_calls() -> None:
-    search, web, tools, model, last = agent_middleware()
+    search, web, tools, model, last, errors = agent_middleware()
 
     assert isinstance(search, ToolCallLimitMiddleware)
     assert (search.tool_name, search.run_limit) == (SEARCH_TOOL_NAME, 4)
@@ -307,6 +308,7 @@ def test_agent_middleware_limits_searches_tool_calls_and_model_calls() -> None:
     assert isinstance(model, ModelCallLimitMiddleware)
     assert (model.run_limit, model.exit_behavior) == (10, "end")
     assert isinstance(last, AnswerOnLastModelCall)
+    assert isinstance(errors, ToolErrorMiddleware)
 
 
 @tool

@@ -95,7 +95,7 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
     captured_connections = {}
 
     class FakeClient:
-        def __init__(self, *, connections):
+        def __init__(self, *, connections, tool_interceptors):
             captured_connections.update(connections)
 
     monkeypatch.setattr(mcp, "MultiServerMCPClient", FakeClient)
