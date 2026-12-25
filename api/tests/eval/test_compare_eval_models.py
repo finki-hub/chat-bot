@@ -102,14 +102,14 @@ def test_prior_requested_only_schema_derives_nominal_budget():
     }
     modern: dict[str, JsonValue] = {
         "config": {
-            "initial_k": 30,
-            "per_query_k": 31,
+            "initial_k": 20,
+            "per_query_k": 21,
             "requested_initial_k": 20,
         },
         "results": [
             _result(
-                effective_initial_k=30,
-                effective_per_query_k=31,
+                effective_initial_k=20,
+                effective_per_query_k=21,
             ),
         ],
     }
@@ -118,8 +118,8 @@ def test_prior_requested_only_schema_derives_nominal_budget():
     comparison = compare_runs(prior, modern)
 
     assert prior_case.requested_config == EffectiveRetrievalConfig(
-        initial_k=30,
-        per_query_k=31,
+        initial_k=20,
+        per_query_k=21,
     )
     assert comparison.incomparable_configs == []
 

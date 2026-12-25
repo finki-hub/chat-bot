@@ -692,7 +692,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--initial-k",
         type=int,
-        default=30,
+        default=20,
         help="total ANN budget; per-variant k = initial_k//variant_count + 1",
     )
     p.add_argument("--top-k", type=int, default=10)
