@@ -55,6 +55,7 @@ const valueForConversation = <T extends { conversationId: string }>(
   value: null | T,
   activeId: null | string,
 ): T | undefined =>
+  // eslint-disable-next-line @typescript-eslint/prefer-optional-chain -- sonarjs/different-types-comparison wrongly rejects the optional chain.
   value !== null && value.conversationId === activeId ? value : undefined;
 
 const pageTitle = (activeId: null | string, conversationTitle: string) =>

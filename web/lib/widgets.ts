@@ -1550,9 +1550,9 @@ const mentionedNames = (
 };
 
 // Schedules write "Калкулус/ Математика 1", so its courses' names count too.
-const examNames = ({ courses, title }: Exam): string[] => [
+const examNames = ({ courses = [], title }: Exam): string[] => [
   title,
-  ...(courses ?? []),
+  ...courses,
 ];
 
 // The exams whose day the answer gives, soonest first. Many exams share a day,

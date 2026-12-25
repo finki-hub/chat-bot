@@ -74,10 +74,7 @@ describe('coarse-pointer targets', () => {
           aria-label="Исчисти"
           size="icon-xs"
         />
-        <InputGroupButton
-          aria-label="Текстуална акција"
-          size="xs"
-        />
+        <InputGroupButton aria-label="Текстуална акција" />
       </>,
     );
 
