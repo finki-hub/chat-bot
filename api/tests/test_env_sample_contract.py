@@ -18,12 +18,15 @@ COMPOSE_PATHS = (REPO_ROOT / "compose.yaml", REPO_ROOT / "compose.prod.yaml")
 # Secrets and example-only entries are excluded.
 _TUNING_KEYS = (
     "CHAT_HISTORY_MAX_TURNS",
+    "DATABASE_POOL_MAX_SIZE",
+    "DATABASE_POOL_MIN_SIZE",
     "DIPLOMA_RERANKER_MIN_SCORE",
     "RERANKER_MIN_SCORE",
     "SOURCE_RERANKER_MIN_SCORE",
     "SPONSORED_DAILY_USER_LIMIT",
     "SPONSORED_MAX_OUTPUT_TOKENS",
     "SPONSORED_REQUEST_LEASE_SECONDS",
+    "WEB_SEARCH_DAILY_LIMIT",
 )
 
 
@@ -50,7 +53,7 @@ def _compose_defaults(path: Path) -> dict[str, set[str]]:
     )
     defaults: dict[str, set[str]] = {}
     for key in _TUNING_KEYS:
-        values = re.findall(rf"\$\{{{key}:-([^}}]+)\}}", text)
+        values = re.findall(rf"(?m)^\s*{key}:\s*\$\{{{key}:-([^}}]+)\}}", text)
         if values:
             defaults[key] = set(values)
     return defaults
