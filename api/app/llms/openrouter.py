@@ -36,10 +36,11 @@ _PROVIDER_ROUTING = {
 }
 _REASONING_EFFORT_BY_MODEL: Final[dict[Model, str]] = {
     Model.OPENROUTER_DEEPSEEK_V4_PRO_0813: "high",
-    Model.OPENROUTER_GLM_5_3: "high",
-    Model.OPENROUTER_KIMI_K3: "high",
-    Model.OPENROUTER_QWEN3_8_MAX_0902: "high",
-    Model.OPENROUTER_QWEN3_8_27B: "medium",
+    Model.OPENROUTER_GLM_5_4: "high",
+    Model.OPENROUTER_KIMI_K3_1_PRO: "high",
+    Model.OPENROUTER_QWEN4_MAX: "high",
+    Model.OPENROUTER_QWEN4_35B: "high",
+    Model.OPENROUTER_MINIMAX_M4: "high",
     Model.OPENROUTER_GROK_4_7: "high",
 }
 
@@ -49,9 +50,11 @@ class _ReasoningConfig(TypedDict, total=False):
 
 
 def _reasoning_config(model: Model, requested: bool) -> _ReasoningConfig:
-    enabled = requested or model in OPENROUTER_MANDATORY_REASONING_MODELS
-    if not enabled:
-        return {"effort": "none"}
+    if not requested:
+        # Mandatory models cannot stop reasoning; high effort could spend a title's
+        # whole token budget before any text.
+        mandatory = model in OPENROUTER_MANDATORY_REASONING_MODELS
+        return {"effort": "low" if mandatory else "none"}
     effort = _REASONING_EFFORT_BY_MODEL.get(model)
     return {} if effort is None else {"effort": effort}
 

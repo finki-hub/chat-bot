@@ -90,7 +90,7 @@ def test_sponsored_resolution_targets_only_configured_model_id() -> None:
     )
 
     resolved = resolve_sponsored_inference(
-        "gemini-3.8-flash",
+        "gemini-helium",
         user_credential,
         settings,
     )
@@ -103,13 +103,13 @@ def test_sponsored_resolution_targets_only_configured_model_id() -> None:
 def test_sponsored_resolution_uses_configured_provider_for_credential_secret() -> None:
     settings = Settings(
         SPONSORED_MODEL_ENABLED=True,
-        SPONSORED_MODEL_ID="gemini-3.8-flash",
+        SPONSORED_MODEL_ID="gemini-helium",
         SPONSORED_MODEL_PROVIDER="google",
         SPONSORED_MODEL_API_KEY=SecretStr("sponsored-key"),
         SPONSORED_DAILY_GLOBAL_LIMIT=10,
     )
 
-    resolved = resolve_sponsored_inference("gemini-3.8-flash", None, settings)
+    resolved = resolve_sponsored_inference("gemini-helium", None, settings)
 
     assert resolved.credential == ChatCredentialSecret(
         provider="google",
@@ -170,7 +170,7 @@ def test_sponsored_query_transform_serves_byok_answers_without_a_transform_key()
         Model.GPT_6_LUNA,
         LlmProviderCredentials(anthropic=anthropic),
         SponsoredInferenceResolution(credential=anthropic, sponsored=False),
-        Model.CLAUDE_SONNET_5_5,
+        Model.CLAUDE_SONNET_5_6,
         _SPONSORED_SETTINGS,
         conversation_id="conversation",
     )
@@ -196,7 +196,7 @@ def test_sponsored_query_transform_needs_a_session_for_the_opencode_go_endpoint(
         Model.GPT_6_LUNA,
         None,
         SponsoredInferenceResolution(credential=None, sponsored=False),
-        Model.CLAUDE_SONNET_5_5,
+        Model.CLAUDE_SONNET_5_6,
         settings,
         conversation_id=None,
     ) == (Model.GPT_6_LUNA, None)

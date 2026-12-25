@@ -139,11 +139,7 @@ def test_go_sdk_wire_endpoint_auth_and_model(model, monkeypatch):
                     "total_tokens": 3,
                 },
             }
-        library = (
-            httpx2
-            if upstream in {"claude-haiku-5-5", "minimax-m3", "qwen3.8-max"}
-            else httpx
-        )
+        library = httpx2 if upstream in {"claude-haiku-5-5", "qwen4-max"} else httpx
         return library.Response(200, json=body)
 
     llm = make_llm(model)
@@ -232,12 +228,6 @@ def test_go_reasoning_uses_protocol_specific_supported_shapes(model):
         if model == Model.OPENCODE_GO_CLAUDE_HAIKU_5_5:
             assert payload["thinking"] == {"type": "adaptive", "display": "summarized"}
             assert payload["output_config"]["effort"] == "medium"
-        elif model == Model.OPENCODE_GO_MINIMAX_M3:
-            assert payload["thinking"] == {"type": "adaptive"}
-            # SDK versions may route sampling through extra_body internally;
-            # the emitted-wire tests below verify the actual top-level body.
-            assert llm.top_p == 0.8
-            assert llm.temperature == 0.2
         else:
             assert payload["thinking"] == {"type": "enabled", "budget_tokens": 4096}
             assert "temperature" not in payload
@@ -248,9 +238,7 @@ def test_go_reasoning_uses_protocol_specific_supported_shapes(model):
             assert "reasoning_effort" not in payload
             assert payload["store"] is False
         else:
-            assert payload["reasoning_effort"] == (
-                "max" if model == Model.OPENCODE_GO_KIMI_K3 else "high"
-            )
+            assert payload["reasoning_effort"] == "high"
             assert "reasoning" not in payload
     disabled = make_llm(model)
     if isinstance(disabled, ChatAnthropic):
@@ -419,7 +407,7 @@ def test_go_query_and_title_auxiliary_calls_retain_session(monkeypatch):
         result = await chat_title.generate_chat_title(
             ChatTitleSchema(
                 user_id=USER_ID,
-                provider_model=Model.OPENCODE_GO_KIMI_K3,
+                provider_model=Model.OPENCODE_GO_KIMI_K3_1_PRO,
                 messages=[ConversationTurn(role="user", content="test")],
             ),
             FakeChatDatabase(),
@@ -444,7 +432,7 @@ def test_go_stream_dispatch_tags_provider_and_retains_session(monkeypatch):
     async def run():
         await streams.stream_response_with_agent(
             "test",
-            Model.OPENCODE_GO_GLM_5_3,
+            Model.OPENCODE_GO_GLM_5_4,
             system_prompt="system",
             history=[],
             temperature=0,
@@ -466,8 +454,8 @@ def test_go_stream_dispatch_tags_provider_and_retains_session(monkeypatch):
     ("model", "expected_reasoning"),
     [
         (Model.OPENCODE_GO_GROK_4_7, True),
-        (Model.OPENCODE_GO_GLM_5_3, True),
-        (Model.OPENCODE_GO_KIMI_K3, True),
+        (Model.OPENCODE_GO_GLM_5_4, True),
+        (Model.OPENCODE_GO_KIMI_K3_1_PRO, True),
         (Model.OPENCODE_GO_DEEPSEEK_V4_1_FLASH, False),
     ],
 )
@@ -524,7 +512,7 @@ def test_go_agent_fallback_reuses_scoped_client_and_preserves_reasoning(
     async def run():
         response = await opencode_go.stream_opencode_go_agent_response(
             "private prompt",
-            Model.OPENCODE_GO_GLM_5_3,
+            Model.OPENCODE_GO_GLM_5_4,
             system_prompt="system",
             temperature=0,
             top_p=1,
@@ -1162,35 +1150,21 @@ def _messages_sdk_wire_payload(model, max_tokens, *, reasoning, top_p=0.95):
     return payload
 
 
-@pytest.mark.parametrize("max_tokens", [128, 1024, 1025])
-@pytest.mark.parametrize("top_p", [0.1, 0.95])
-@pytest.mark.parametrize("reasoning", [False, True])
-def test_go_minimax_sdk_wire_adaptive_thinking_and_sampling(
-    max_tokens, top_p, reasoning
-):
-    model = Model.OPENCODE_GO_MINIMAX_M3
-    payload = ChatSchema(
-        inference_model=model,
-        reasoning=reasoning,
-        max_tokens=max_tokens,
-        messages=[ConversationTurn(role="user", content="test")],
-        top_p=top_p,
-    )
-    assert payload.reasoning is reasoning
-    wire = _messages_sdk_wire_payload(
-        model, max_tokens, reasoning=reasoning, top_p=payload.top_p
-    )
-    assert wire["thinking"] == {"type": "adaptive" if reasoning else "disabled"}
-    assert wire["top_p"] == top_p
-    assert wire["temperature"] == 0.2
-    assert "output_config" not in wire
+@pytest.mark.parametrize(("reasoning", "effort"), [(False, "low"), (True, "high")])
+def test_go_minimax_uses_chat_completions_without_sampling(reasoning, effort):
+    llm = make_llm(Model.OPENCODE_GO_MINIMAX_M4, reasoning=reasoning)
+    assert isinstance(llm, opencode_go.GoChatCompletions)
+    payload = llm._get_request_payload([HumanMessage(content="test")])
+    assert payload["reasoning_effort"] == effort
+    assert "temperature" not in payload
+    assert "top_p" not in payload
 
 
 @pytest.mark.parametrize("max_tokens", [128, 1024])
 def test_go_qwen_incompatible_reasoning_budget_rejected_before_sdk(
     max_tokens, monkeypatch
 ):
-    model = Model.OPENCODE_GO_QWEN3_8_MAX
+    model = Model.OPENCODE_GO_QWEN4_MAX
     constructor = Mock()
     monkeypatch.setattr(ChatAnthropic, "model_validate", constructor)
     messages = [ConversationTurn(role="user", content="test")]
@@ -1215,7 +1189,7 @@ def test_go_qwen_incompatible_reasoning_budget_rejected_before_sdk(
 
 
 def test_go_qwen_valid_reasoning_budget_sdk_wire_is_unchanged():
-    model = Model.OPENCODE_GO_QWEN3_8_MAX
+    model = Model.OPENCODE_GO_QWEN4_MAX
     payload = ChatSchema(
         inference_model=model,
         reasoning=True,
@@ -1233,7 +1207,7 @@ def test_go_qwen_valid_reasoning_budget_sdk_wire_is_unchanged():
 
 @pytest.mark.parametrize("max_tokens", [128, 1024, 1025])
 @pytest.mark.parametrize(
-    "model", [Model.OPENCODE_GO_QWEN3_8_MAX, Model.OPENCODE_GO_CLAUDE_HAIKU_5_5]
+    "model", [Model.OPENCODE_GO_QWEN4_MAX, Model.OPENCODE_GO_CLAUDE_HAIKU_5_5]
 )
 def test_go_other_messages_off_small_budgets_keep_model_specific_knobs(
     model, max_tokens
@@ -1268,9 +1242,7 @@ def test_go_haiku_adaptive_small_budgets_unchanged(max_tokens):
     assert "top_p" not in wire
 
 
-@pytest.mark.parametrize(
-    "model", [Model.OPENCODE_GO_MINIMAX_M3, Model.OPENCODE_GO_QWEN3_8_MAX]
-)
+@pytest.mark.parametrize("model", [Model.OPENCODE_GO_QWEN4_MAX])
 @pytest.mark.parametrize("auxiliary", ["query", "title"])
 def test_go_messages_auxiliary_low_budget_off_sdk_wire(model, auxiliary, monkeypatch):
     requests = []
@@ -1326,7 +1298,4 @@ def test_go_messages_auxiliary_low_budget_off_sdk_wire(model, auxiliary, monkeyp
     assert wire["max_tokens"] == (
         128 if auxiliary == "query" else query_transform.QUERY_TRANSFORM_MAX_TOKENS
     )
-    if model == Model.OPENCODE_GO_MINIMAX_M3:
-        assert wire["top_p"] == (0.1 if auxiliary == "query" else 1.0)
-    else:
-        assert "top_p" not in wire
+    assert "top_p" not in wire

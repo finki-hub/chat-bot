@@ -41,7 +41,7 @@ beforeAll(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 });
 
-const CLAUDE = 'claude-sonnet-5-5';
+const CLAUDE = 'claude-sonnet-5-6';
 const GPT = 'gpt-5.4-mini';
 const RESPONSE_ID = 'resp-123';
 const FIRST_TITLE = 'Прв разговор';
@@ -449,7 +449,7 @@ const mockKeylessCatalog = (sponsoredAvailability: string) => {
             {
               availability: 'unavailable',
               id: CLAUDE,
-              name: 'Claude Sonnet 5.5',
+              name: 'Claude Sonnet 5.6',
               provider: 'anthropic',
             },
             {
@@ -928,8 +928,8 @@ describe('ChatPage persistence', () => {
           jsonOk({
             models: [
               {
-                id: 'claude-sonnet-5-5',
-                name: 'Claude Sonnet 5.5',
+                id: 'claude-sonnet-5-6',
+                name: 'Claude Sonnet 5.6',
                 provider: 'anthropic',
               },
               {
@@ -950,7 +950,7 @@ describe('ChatPage persistence', () => {
     renderChatPage();
 
     await waitFor(() => {
-      expect(useUiStore.getState().model).toBe('claude-sonnet-5-5');
+      expect(useUiStore.getState().model).toBe('claude-sonnet-5-6');
     });
   });
 
@@ -975,7 +975,7 @@ describe('ChatPage persistence', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('composer-model')).toHaveTextContent(
-        'Claude Sonnet 5.5',
+        'Claude Sonnet 5.6',
       );
     });
 

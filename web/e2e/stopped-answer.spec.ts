@@ -8,7 +8,7 @@ import { mockModels } from './helpers/models';
 import { startChatStreamServer, type UiChunk } from './helpers/sse';
 
 const CONVERSATION_ID = '33333333-4444-4555-8666-777777777777';
-const MODEL = 'claude-sonnet-5-5';
+const MODEL = 'claude-sonnet-5-6';
 const TITLE = 'Запрен одговор';
 const ANSWER_ID = 'assistant-first';
 const OLD_ANSWER = 'Стар одговор';

@@ -4,10 +4,18 @@ from unittest.mock import AsyncMock
 
 import pytest
 from langchain.agents.middleware import (
+    AgentState,
     ModelCallLimitMiddleware,
+    ModelRequest,
     ToolCallLimitMiddleware,
 )
-from langchain_core.messages import AIMessageChunk, ToolMessage
+from langchain_anthropic import ChatAnthropic
+from langchain_core.language_models import BaseChatModel
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import AIMessageChunk, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableBinding
+from langchain_core.tools import tool
+from pydantic import SecretStr
 
 from app.data.connection import Database
 from app.llms import agents, search_tools
@@ -20,6 +28,7 @@ from app.llms.retrieval_result import (
 )
 from app.llms.search_tools import KnowledgeSearch
 from app.llms.tools import (
+    MAX_MODEL_CALLS_PER_ANSWER,
     SEARCH_TOOL_NAME,
     AnswerOnLastModelCall,
     agent_middleware,
@@ -298,6 +307,57 @@ def test_agent_middleware_limits_searches_tool_calls_and_model_calls() -> None:
     assert isinstance(model, ModelCallLimitMiddleware)
     assert (model.run_limit, model.exit_behavior) == (10, "end")
     assert isinstance(last, AnswerOnLastModelCall)
+
+
+@tool
+def _lookup(query: str) -> str:
+    """Look something up."""
+    return query
+
+
+def _last_request(model: BaseChatModel) -> ModelRequest:
+    request = ModelRequest(
+        model=model,
+        messages=[HumanMessage(content="q")],
+        tools=[_lookup],
+        state=cast(
+            "AgentState",
+            {"messages": [], "run_model_call_count": MAX_MODEL_CALLS_PER_ANSWER - 1},
+        ),
+    )
+    last = AnswerOnLastModelCall._last_call(request)  # noqa: SLF001
+    assert last is not None
+    assert len(last.messages) == 2
+    return last
+
+
+@pytest.mark.parametrize(
+    "model_name", ["claude-sonnet-5-6", "anthropic/claude-sonnet-5-6"]
+)
+def test_last_call_keeps_the_tool_list_for_claude(model_name: str) -> None:
+    # Claude answers 400 when the tools before its thinking blocks have changed.
+    llm = ChatAnthropic(  # type: ignore[call-arg]
+        model=model_name,
+        api_key=SecretStr("key"),
+        thinking={"type": "adaptive"},
+        max_tokens=1024,
+    )
+    last = _last_request(llm)
+
+    bound = llm.bind_tools(last.tools, tool_choice=last.tool_choice)
+    payload = llm._get_request_payload(  # noqa: SLF001
+        last.messages,
+        **cast("RunnableBinding", bound).kwargs,
+    )
+    assert [entry["name"] for entry in payload["tools"]] == ["_lookup"]
+    assert payload["tool_choice"] == {"type": "none"}
+
+
+def test_last_call_drops_tools_for_other_models() -> None:
+    last = _last_request(FakeListChatModel(responses=["ok"]))
+
+    assert last.tools == []
+    assert last.tool_choice is None
 
 
 def test_interleaving_keeps_each_search_best_hits_within_cap() -> None:

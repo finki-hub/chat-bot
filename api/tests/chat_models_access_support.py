@@ -16,7 +16,7 @@ from app.schemas.chat_credentials import ChatCredentialSecret
 from app.utils.settings import Settings
 
 SPONSORED_ID = "gpt-6-luna"
-OTHER_MODEL_ID = "gpt-6.1-sol"
+OTHER_MODEL_ID = "gpt-6.2-sol"
 OPENROUTER_MODEL_ID = "openrouter:deepseek/deepseek-v4-pro-0813"
 USER_WITH_KEY = UUID("00000000-0000-4000-8000-000000000001")
 USER_WITHOUT_KEY = UUID("00000000-0000-4000-8000-000000000002")
@@ -93,9 +93,9 @@ def base_catalog() -> ModelCatalogResponse:
                 execution=execution,
             ),
             ModelDescriptor(
-                id="gemini-3.8-flash",
+                id="gemini-helium",
                 provider="google",
-                name="Gemini 3.8 Flash",
+                name="Gemini Helium",
                 execution=execution,
             ),
             ModelDescriptor(

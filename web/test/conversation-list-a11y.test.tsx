@@ -12,7 +12,7 @@ const LAST_ACTIVITY = '2025-03-14T10:05:00';
 const conversations: ConversationRow[] = [
   {
     id: 'c1',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     title: 'Прв разговор',
   },
   {

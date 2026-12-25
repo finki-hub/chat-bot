@@ -4,7 +4,7 @@ import { installMockChatState } from './helpers/chat-state';
 import { mockModels } from './helpers/models';
 import { startChatStreamServer, type UiChunk } from './helpers/sse';
 
-const MODEL = 'claude-sonnet-5-5';
+const MODEL = 'claude-sonnet-5-6';
 const ACCOUNT_MENU_NAME_PATTERN = /Корисничко мени:/u;
 const ANSWER_TEXT = 'answer-text';
 const MORE_QUESTION = 'Каде да видам повеќе?';

@@ -2,8 +2,9 @@
 
 Endpoints: https://opencode.ai/v2/docs/console/go
 Reasoning/sampling capabilities: models.dev's opencode-go registry and current
-vendor guides. Grok 4.7, GLM-5.3 and Kimi K3 cannot disable thinking; an off
-request selects low effort rather than retaining their high/max defaults.
+vendor guides. Grok 4.7, GLM-5.4, Kimi K3.1 Pro and MiniMax M4 cannot disable
+thinking; an off request selects low effort rather than retaining their high/max
+defaults.
 """
 
 import logging
@@ -54,8 +55,7 @@ _RESPONSES_MODELS = frozenset(
 _MESSAGES_MODELS = frozenset(
     {
         Model.OPENCODE_GO_CLAUDE_HAIKU_5_5,
-        Model.OPENCODE_GO_MINIMAX_M3,
-        Model.OPENCODE_GO_QWEN3_8_MAX,
+        Model.OPENCODE_GO_QWEN4_MAX,
     }
 )
 _DEEPSEEK_MODELS = frozenset(
@@ -159,7 +159,7 @@ def get_opencode_go_llm(
     else:
         options["temperature"] = None
     if model in _MESSAGES_MODELS:
-        _set_messages_thinking(options, model, reasoning, top_p, max_tokens)
+        _set_messages_thinking(options, model, reasoning, max_tokens)
         return ChatAnthropic.model_validate(options)
     options["use_responses_api"] = model in _RESPONSES_MODELS
     options["stream_usage"] = True
@@ -189,7 +189,7 @@ def _go_session_id(
         raise ValueError("Unsupported OpenCode Go model")
     if not conversation_id:
         raise ValueError("OpenCode Go requires a conversation ID")
-    if model == Model.OPENCODE_GO_QWEN3_8_MAX and reasoning and max_tokens <= 1024:
+    if model == Model.OPENCODE_GO_QWEN4_MAX and reasoning and max_tokens <= 1024:
         raise ValueError(
             "OpenCode Go Qwen reasoning requires max_tokens greater than 1024"
         )
@@ -200,7 +200,6 @@ def _set_messages_thinking(
     options: dict[str, object],
     model: Model,
     reasoning: bool,
-    top_p: float,
     max_tokens: int,
 ) -> None:
     """The thinking options of a model served through the Messages API."""
@@ -213,12 +212,6 @@ def _set_messages_thinking(
             else {"type": "disabled"}
         )
         options["effort"] = "medium"
-    elif model == Model.OPENCODE_GO_MINIMAX_M3:
-        # https://platform.minimax.io/docs/api-reference/text-anthropic-api
-        # M3 uses adaptive (not enabled/budget_tokens) and supports both
-        # temperature and top_p, including when thinking is requested.
-        options["thinking"] = {"type": "adaptive" if reasoning else "disabled"}
-        options["top_p"] = top_p
     elif reasoning:
         options["thinking"] = {
             "type": "enabled",
@@ -246,16 +239,15 @@ def _responses_reasoning(model: Model, reasoning: bool) -> dict[str, str]:
 def _completions_reasoning_effort(model: Model, reasoning: bool) -> str:
     """The reasoning effort of a model served through Chat Completions."""
     if reasoning:
-        return "max" if model == Model.OPENCODE_GO_KIMI_K3 else "high"
+        return "high"
     if model in _DEEPSEEK_MODELS:
         # https://api-docs.deepseek.com/api/create-chat-completion
         # DeepSeek defaults to enabled/high when effort is omitted. Go's
         # compatible route accepts the same explicit none disable contract.
         return "none"
     # https://docs.z.ai/guides/capabilities/thinking-mode
-    # https://platform.kimi.ai/docs/guide/kimi-k3-quickstart
-    # GLM-5.3 and Kimi K3 always think per their current vendor guides.
-    # Omission would retain default high/max thinking, not disable it.
+    # GLM-5.4, Kimi K3.1 Pro and MiniMax M4 always think. Omission would retain their
+    # default max thinking, not disable it.
     return "low"
 
 

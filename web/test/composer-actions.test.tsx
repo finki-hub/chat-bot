@@ -14,10 +14,10 @@ import { useUiStore } from '@/lib/ui-store';
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
 const LUNA_OPTION_NAME = /GPT-6 Luna.*Бесплатно/u;
-const GEMINI_ID = 'gemini-3.8-flash';
-const GEMINI_NAME = 'Gemini 3.8 Flash';
-const GEMINI_OPTION_NAME = /Gemini 3\.8 Flash.*Бесплатно/u;
-const GLM_ID = 'openrouter:z-ai/glm-5.3';
+const GEMINI_ID = 'gemini-helium';
+const GEMINI_NAME = 'Gemini Helium';
+const GEMINI_OPTION_NAME = /Gemini Helium.*Бесплатно/u;
+const GLM_ID = 'openrouter:z-ai/glm-5.4';
 
 const DEFAULT_MODEL = {
   id: LUNA_ID,
@@ -197,7 +197,7 @@ describe('ComposerActions mandatory reasoning', () => {
   it('shows mandatory reasoning as enabled and prevents disabling it', async () => {
     const props = createProps('byok', {
       id: GLM_ID,
-      name: 'GLM 5.3',
+      name: 'GLM 5.4',
       provider: 'openrouter',
     });
     render(<ComposerActions {...props} />);

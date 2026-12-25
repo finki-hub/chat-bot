@@ -75,9 +75,9 @@ def _context(
 
 def test_legacy_model_descriptor_payload_parses_without_access_fields() -> None:
     payload = {
-        "id": "gpt-6.1-sol",
+        "id": "gpt-6.2-sol",
         "provider": "openai",
-        "name": "GPT-6.1 Sol",
+        "name": "GPT-6.2 Sol",
         "execution": {
             "reasoning": True,
             "sampling": True,
@@ -121,7 +121,7 @@ def test_sponsored_overlay_covers_all_availability_states(
 
 def test_non_luna_overlay_never_grants_sponsored_access() -> None:
     resolved = overlay_model_access(
-        _descriptor("gpt-6.1-sol"),
+        _descriptor("gpt-6.2-sol"),
         _context(),
     )
 

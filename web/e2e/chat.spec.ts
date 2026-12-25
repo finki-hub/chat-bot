@@ -13,7 +13,7 @@ import {
 } from './helpers/sse';
 
 const RESPONSE_ID = '11111111-2222-3333-4444-555555555555';
-const INFERENCE_MODEL = 'claude-sonnet-5-5';
+const INFERENCE_MODEL = 'claude-sonnet-5-6';
 const PREAMBLE = 'Дозволете да проверам…';
 const STATUS_LABEL = '🔍 Пребарувам…';
 const TOOL = 'search_documents';
@@ -26,7 +26,7 @@ const TOTAL_DURATION_PATTERN = /\d{1,2},\d\sс/u;
 const OBSERVABLE_STAGE_GAP_MS = 5_000;
 const ANSWER_TEST_ID = 'answer-text';
 const ANSWER_PREVIEW = 'Резултатите од испитите се објавуваат';
-const SPONSORED_MODEL = 'gemini-3.8-flash';
+const SPONSORED_MODEL = 'gemini-helium';
 const SPONSORED_RESET_AT = '2099-01-01T12:00:00Z';
 const SPONSORED_RESET_TEXT = 'Повторно ќе биде достапно на 1 јан. 2099, 13:00.';
 const COMPOSER_INPUT = ['composer', 'input'].join('-');
@@ -37,7 +37,7 @@ const SPONSORED_CATALOG: ModelCatalog = {
     {
       availability: 'sponsored',
       id: SPONSORED_MODEL,
-      name: 'Gemini 3.8 Flash',
+      name: 'Gemini Helium',
       provider: 'google',
       sponsored_quota: {
         limit: 5,
@@ -539,7 +539,7 @@ test.describe('chat streaming (mocked BFF)', () => {
         timeout: 15_000,
       });
       await expect(page.getByTestId('composer-model')).toContainText(
-        'Gemini 3.8 Flash',
+        'Gemini Helium',
       );
       await expect(page.getByTestId('composer-input')).toBeEnabled();
       await page.getByTestId('composer-input').fill('Ново прашање');

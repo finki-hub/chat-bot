@@ -11,6 +11,7 @@ from langchain.agents.middleware import (
     ModelResponse,
     ToolCallLimitMiddleware,
 )
+from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import BaseTool
 
@@ -92,8 +93,12 @@ _LAST_CALL_NOTE = (
 )
 
 
+def _is_claude(model: object) -> bool:
+    return isinstance(model, ChatAnthropic) and "claude" in model.model
+
+
 class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):
-    """Offers no tools on the last model call the limit allows.
+    """Allows no tool calls on the last model call the limit allows.
 
     A model that calls one tool per turn reaches the model-call limit before the
     tool-call limit, and the run then ends without an answer.
@@ -104,11 +109,12 @@ class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):
         count = request.state.get("run_model_call_count", 0)
         if not isinstance(count, int) or count < MAX_MODEL_CALLS_PER_ANSWER - 1:
             return None
-        return request.override(
-            tools=[],
-            tool_choice=None,
-            messages=[*request.messages, HumanMessage(content=_LAST_CALL_NOTE)],
-        )
+        messages = [*request.messages, HumanMessage(content=_LAST_CALL_NOTE)]
+        # Claude rejects earlier thinking blocks once the tool list has changed, but
+        # `tool_choice` may change freely.
+        if _is_claude(request.model):
+            return request.override(tool_choice={"type": "none"}, messages=messages)
+        return request.override(tools=[], tool_choice=None, messages=messages)
 
     def wrap_model_call(
         self,

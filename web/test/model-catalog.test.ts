@@ -19,7 +19,7 @@ const ANTHROPIC = 'anthropic';
 const OLLAMA = 'ollama';
 const OPENROUTER = 'openrouter';
 const LIVE = 'live';
-const GPT = 'gpt-6-astra';
+const GPT = 'gpt-6.3-astra';
 const LUNA = 'gpt-6-luna';
 const RETIRED_GPT = 'gpt-5.4';
 const RETIRED_GPT_5_5 = 'gpt-5.5';
@@ -27,45 +27,43 @@ const RETIRED_DEEPSEEK_FLASH = 'openrouter:deepseek/deepseek-v4-flash';
 const RETIRED_DEEPSEEK_FLASH_DATED =
   'openrouter:deepseek/deepseek-v4-flash-0731';
 const RETIRED_QWEN_MAX_ALIAS = 'openrouter:qwen/qwen3.8-max';
-const QWEN_MAX = 'openrouter:qwen/qwen3.8-max-0902';
-const GPT_TERRA = 'gpt-5.6-terra';
+const QWEN_MAX = 'openrouter:qwen/qwen4-max';
+const GPT_TERRA = 'gpt-6.1-terra';
 const GPT_MINI = 'gpt-5.4-mini';
 const GPT_MINI_NAME = 'GPT-5.4 Mini';
-const GPT_NANO = 'gpt-5.4-nano';
-const GEMINI_PRO = 'gemini-3.1-pro-preview';
-const CLAUDE_OPUS = 'claude-opus-5-5';
+const GEMINI_PRO = 'gemini-4-neon';
+const CLAUDE_OPUS = 'claude-opus-5-6';
 const CLAUDE_LEGACY = 'claude-sonnet-4-6';
 const QWEN_THINKING = 'qwen3:30b-a3b-thinking-2507-q4_K_M';
 
 const EXPECTED_CURATED_IDS = [
-  'gpt-6-astra',
-  'gpt-6.1-sol',
-  'gpt-5.6-terra',
+  'gpt-6.3-astra',
+  'gpt-6.2-sol',
+  'gpt-6.1-terra',
   LUNA,
   GPT_MINI,
-  GPT_NANO,
-  'gemini-3.8-flash',
-  'gemini-3.1-pro-preview',
+  'gemini-helium',
+  'gemini-4-neon',
   'gemini-3.5-flash-lite',
-  'claude-fable-5-1',
-  'claude-opus-5-5',
-  'claude-sonnet-5-5',
+  'claude-fable-5-2',
+  'claude-opus-5-6',
+  'claude-sonnet-5-6',
   'claude-haiku-5-5',
-  'openrouter:deepseek/deepseek-v4.1-flash',
+  'openrouter:deepseek/deepseek-v4.1-flash-1214',
   'openrouter:deepseek/deepseek-v4-pro-0813',
-  'openrouter:z-ai/glm-5.3',
-  'openrouter:moonshotai/kimi-k3',
+  'openrouter:z-ai/glm-5.4',
+  'openrouter:moonshotai/kimi-k3.1-pro',
   QWEN_MAX,
-  'openrouter:qwen/qwen3.8-27b',
-  'openrouter:minimax/minimax-m3',
+  'openrouter:qwen/qwen4-35b-a3b',
+  'openrouter:minimax/minimax-m4',
   'openrouter:x-ai/grok-4.7',
   'opencode-go:gpt-6-luna',
   'opencode-go:grok-4.7',
   'opencode-go:claude-haiku-5-5',
-  'opencode-go:minimax-m3',
-  'opencode-go:qwen3.8-max',
-  'opencode-go:glm-5.3',
-  'opencode-go:kimi-k3',
+  'opencode-go:minimax-m4',
+  'opencode-go:qwen4-max',
+  'opencode-go:glm-5.4',
+  'opencode-go:kimi-k3.1-pro',
   'opencode-go:deepseek-v4.1-flash',
   'opencode-go:deepseek-v4-pro',
   'qwen3:30b-a3b-thinking-2507-q4_K_M',
@@ -84,20 +82,19 @@ const typedModels = [
     capabilities: { reasoning: true },
     description: 'OpenAI flagship reasoning model.',
     id: GPT,
-    name: 'GPT-6 Astra',
+    name: 'GPT-6.3 Astra',
     pricing: { input: 2.5, output: 15 },
     provider: OPENAI,
   },
-  { id: GPT_NANO, name: 'GPT-5.4 Nano', provider: OPENAI },
   { id: GPT_MINI, name: GPT_MINI_NAME, provider: OPENAI },
   {
     id: GEMINI_PRO,
-    name: 'Gemini 3.1 Pro Preview',
+    name: 'Gemini 4 Neon',
     provider: GOOGLE,
   },
   {
     id: CLAUDE_OPUS,
-    name: 'Claude Opus 5.5',
+    name: 'Claude Opus 5.6',
     provider: ANTHROPIC,
   },
   {
@@ -119,7 +116,7 @@ describe('parseModelCatalog', () => {
     expect(Object.keys(CURATED_MODEL_DESCRIPTORS)).toStrictEqual(
       EXPECTED_CURATED_IDS,
     );
-    expect(Object.keys(CURATED_MODEL_DESCRIPTORS)).toHaveLength(33);
+    expect(Object.keys(CURATED_MODEL_DESCRIPTORS)).toHaveLength(32);
     expect(Object.keys(CURATED_MODEL_DESCRIPTORS).slice(-3)).toStrictEqual([
       'qwen3:30b-a3b-thinking-2507-q4_K_M',
       'qwen3:30b-a3b-instruct-2507-q4_K_M',
@@ -132,11 +129,11 @@ describe('parseModelCatalog', () => {
 
     expect(catalog.source).toBe(LIVE);
     expect(catalog.version).toBe(1);
-    expect(catalog.models).toHaveLength(6);
+    expect(catalog.models).toHaveLength(5);
     expect(catalog.models[0]).toStrictEqual({
       description: 'OpenAI flagship reasoning model.',
       id: GPT,
-      name: 'GPT-6 Astra',
+      name: 'GPT-6.3 Astra',
       provider: OPENAI,
     });
     expect(catalog.models.at(-1)).toMatchObject({
@@ -237,7 +234,7 @@ describe('parseModelCatalog', () => {
     expect(parseModelCatalog([QWEN_MAX]).models).toStrictEqual([
       {
         id: QWEN_MAX,
-        name: 'Qwen3.8 Max 0902',
+        name: 'Qwen4 Max',
         provider: OPENROUTER,
       },
     ]);
@@ -307,12 +304,12 @@ describe('parseModelCatalog', () => {
         },
         {
           id: RETIRED_QWEN_MAX_ALIAS,
-          name: 'Qwen3.8 Max',
+          name: 'Qwen4 Max',
           provider: OPENROUTER,
         },
         {
           id: QWEN_MAX,
-          name: 'Qwen3.8 Max',
+          name: 'Qwen4 Max',
           provider: OPENROUTER,
         },
       ],
@@ -428,7 +425,6 @@ describe('groupModelsByProvider', () => {
     ]);
     expect(groups[0]?.models.map((model) => model.id)).toStrictEqual([
       GPT,
-      GPT_NANO,
       GPT_MINI,
     ]);
   });

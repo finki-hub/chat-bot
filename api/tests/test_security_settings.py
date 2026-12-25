@@ -321,13 +321,13 @@ def test_sponsored_model_config_rejects_retired_ids_even_when_disabled(
 def test_sponsored_model_accepts_visible_non_luna_profile():
     settings = Settings(
         SPONSORED_MODEL_ENABLED=True,
-        SPONSORED_MODEL_ID="gemini-3.8-flash",
+        SPONSORED_MODEL_ID="gemini-helium",
         SPONSORED_MODEL_PROVIDER="google",
         SPONSORED_MODEL_API_KEY=SecretStr("sponsored-secret"),
         SPONSORED_DAILY_GLOBAL_LIMIT=10,
     )
 
-    assert settings.SPONSORED_MODEL_ID == "gemini-3.8-flash"
+    assert settings.SPONSORED_MODEL_ID == "gemini-helium"
     assert settings.SPONSORED_MODEL_PROVIDER == "google"
 
 

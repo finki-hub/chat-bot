@@ -26,9 +26,9 @@ On shutdown, pending writes get up to five seconds before they are cancelled.
 
 Save a separate `opencode-go` credential through the existing chat-state credential
 API. The curated model IDs are `opencode-go:gpt-6-luna`, `opencode-go:grok-4.7`,
-`opencode-go:claude-haiku-5-5`, `opencode-go:minimax-m3`, `opencode-go:qwen3.8-max`,
-`opencode-go:glm-5.3`, `opencode-go:kimi-k3`, `opencode-go:deepseek-v4.1-flash`, and
-`opencode-go:deepseek-v4-pro`.
+`opencode-go:claude-haiku-5-5`, `opencode-go:minimax-m4`, `opencode-go:qwen4-max`,
+`opencode-go:glm-5.4`, `opencode-go:kimi-k3.1-pro`,
+`opencode-go:deepseek-v4.1-flash`, and `opencode-go:deepseek-v4-pro`.
 
 Send the conversation's UUID in `x-conversation-id` on chat and title requests.
 Main, title, and agent-setup fallback calls use `User-Agent: finki-hub/1.0` and that same `x-opencode-session` value.
@@ -40,18 +40,15 @@ The default base is `https://opencode.ai/inference/go/v1`; explicit default Go
 URLs normalize to the default. Custom proxies still require the exact configured
 `BYOK_ALLOWED_BASE_URLS` allowlist. Responses and Chat Completions use Bearer auth;
 Messages uses `x-api-key` and an SDK base without `/v1` to avoid duplicating it.
-Reasoning is protocol-specific. Grok 4.7, GLM-5.3 and Kimi K3 require reasoning,
-so the main chat flow keeps it enabled and does not expose an effective off
-setting; auxiliary query/title calls intentionally retain low effort. DeepSeek's
-off setting explicitly sends `reasoning_effort: none` (omission would enable
-default high thinking). An explicit off request for Grok 4.7, GLM-5.3 or Kimi K3
-maps to low effort, not disabled thinking. Messages models explicitly
-disable thinking and GPT-6 Luna uses `reasoning.effort: none` when off.
-MiniMax M3 sends `thinking.type: adaptive` when reasoning is requested and
-`disabled` when off, forwarding its supported `top_p` and `temperature` on both
-paths. Adaptive thinking accepts small positive output budgets without silently
-switching off; thinking counts toward `max_tokens`, so an exhausted budget may
-return no answer text. Qwen3.8 Max retains enabled thinking with a bounded budget
+Reasoning is protocol-specific. Grok 4.7, GLM-5.4, Kimi K3.1 Pro and MiniMax M4 require
+reasoning, so the main chat flow keeps it enabled and does not expose an effective off
+setting; auxiliary query/title calls intentionally retain low effort. DeepSeek's off
+setting explicitly sends `reasoning_effort: none` (omission would enable default high
+thinking). An explicit off request for Grok 4.7, GLM-5.4, Kimi K3.1 Pro or MiniMax M4
+maps to low effort, not disabled thinking. Messages models explicitly disable thinking
+and GPT-6 Luna uses `reasoning.effort: none` when off. MiniMax M4 uses Chat Completions
+and rejects sampling parameters. Qwen4 Max retains enabled thinking with a bounded
+budget
 of `min(4096, max_tokens - 1)` and requires `max_tokens > 1024` when reasoning is
 requested. Both chat-schema validation and the direct client factory reject
 incompatible Qwen reasoning budgets rather than downgrading the request.
@@ -64,28 +61,20 @@ Endpoint and usage evidence: <https://opencode.ai/v2/docs/console/go>.
 Standard/off-peak catalog prices are estimates, not subscription billing or
 long-context/peak rates. Live account validation is separate from mocked tests.
 
-Bounded live SDK validation on 2026-10-13 returned nonempty answers for all nine
-models. Go accepted Chat Completions' `max_completion_tokens` alias and explicit
-DeepSeek off mode; GLM/Kimi still emitted reasoning at low effort. One on-mode
-request per protocol succeeded, though the trivial prompt did not produce visible
-reasoning summaries for Responses/Messages. A DeepSeek streaming cancellation
-closed cleanly, and a two-request tool round returned preserved reasoning with a
-nonempty final answer. This smoke test does not establish every model/tool flow
-or verify hidden reasoning from absence of a visible trace.
-
-Follow-up MiniMax live validation on 2026-10-14 used a small combinatorics prompt:
-adaptive/on (`max_tokens=2048`, `top_p=0.95`) returned visible thinking and an
-answer; disabled/off (`max_tokens=128`, `top_p=0.1`) returned an answer without
-a thinking block. Both SDK-emitted requests asserted the configured sampling
-values. This verifies request forwarding and observed thinking behavior, not
-the statistical effect of changing `top_p`.
+Bounded live SDK validation on 2026-10-13 returned nonempty answers for the nine models
+curated then; GLM-5.4, Kimi K3.1 Pro, MiniMax M4 and Qwen4 Max have not been validated
+live. Go accepted Chat Completions' `max_completion_tokens` alias and explicit DeepSeek
+off mode; GLM and Kimi still emitted reasoning at low effort. One on-mode request per
+protocol succeeded, though the trivial prompt did not produce visible reasoning
+summaries for Responses/Messages. A DeepSeek streaming cancellation closed cleanly, and
+a two-request tool round returned preserved reasoning with a nonempty final answer. This
+smoke test does not establish every model/tool flow or verify hidden reasoning from
+absence of a visible trace.
 
 Thinking contracts: [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion),
 [Grok](https://docs.x.ai/developers/model-capabilities/text/reasoning),
 [GLM](https://docs.z.ai/guides/capabilities/thinking-mode), and
-[Kimi K3](https://platform.kimi.ai/docs/guide/kimi-k3-quickstart).
-MiniMax's model-specific Messages contract:
-<https://platform.minimax.io/docs/api-reference/text-anthropic-api>.
+[Kimi K3.1 Pro](https://platform.kimi.ai/docs/guide/kimi-k3-quickstart).
 
 ## Agent search
 

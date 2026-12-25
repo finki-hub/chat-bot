@@ -74,7 +74,7 @@ def test_chat_stream_emits_cost_diagnostics_when_pricing_is_known(monkeypatch):
     chunks, props = _run_captured_stream(
         monkeypatch,
         _body(),
-        Model.CLAUDE_SONNET_5_5,
+        Model.CLAUDE_SONNET_5_6,
     )
     meta = json.loads(chunks[-1].split("data:", 1)[1].strip())
 

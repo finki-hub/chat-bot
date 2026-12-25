@@ -9,27 +9,27 @@ import {
 describe('isReasoningCapableModel', () => {
   it('is true for reasoning-capable model families', () => {
     const capable = [
-      'claude-sonnet-5-5',
-      'claude-fable-5-1',
-      'claude-opus-5-5',
-      'gemini-3.8-flash',
+      'claude-sonnet-5-6',
+      'claude-fable-5-2',
+      'claude-opus-5-6',
+      'gemini-helium',
       'claude-haiku-5-5',
       'gpt-5.4-mini',
-      'gpt-6.1-sol',
+      'gpt-6.2-sol',
       'gpt-6-luna',
-      'gpt-6-astra',
-      'openrouter:deepseek/deepseek-v4.1-flash',
+      'gpt-6.3-astra',
+      'openrouter:deepseek/deepseek-v4.1-flash-1214',
       'openrouter:deepseek/deepseek-v4-pro-0813',
-      'openrouter:moonshotai/kimi-k3',
-      'openrouter:qwen/qwen3.8-max-0902',
+      'openrouter:moonshotai/kimi-k3.1-pro',
+      'openrouter:qwen/qwen4-max',
       'openrouter:x-ai/grok-4.7',
       'opencode-go:gpt-6-luna',
       'opencode-go:grok-4.7',
       'opencode-go:claude-haiku-5-5',
-      'opencode-go:minimax-m3',
-      'opencode-go:qwen3.8-max',
-      'opencode-go:glm-5.3',
-      'opencode-go:kimi-k3',
+      'opencode-go:minimax-m4',
+      'opencode-go:qwen4-max',
+      'opencode-go:glm-5.4',
+      'opencode-go:kimi-k3.1-pro',
       'opencode-go:deepseek-v4.1-flash',
       'opencode-go:deepseek-v4-pro',
       'qwen3:30b-a3b-thinking-2507-q4_K_M',
@@ -58,13 +58,14 @@ describe('isReasoningCapableModel', () => {
 
 describe('mandatory reasoning policy', () => {
   const mandatoryModels = [
-    'claude-opus-5-5',
-    'openrouter:z-ai/glm-5.3',
-    'openrouter:qwen/qwen3.8-max-0902',
+    'claude-opus-5-6',
+    'openrouter:z-ai/glm-5.4',
+    'openrouter:minimax/minimax-m4',
     'openrouter:x-ai/grok-4.7',
     'opencode-go:grok-4.7',
-    'opencode-go:glm-5.3',
-    'opencode-go:kimi-k3',
+    'opencode-go:glm-5.4',
+    'opencode-go:kimi-k3.1-pro',
+    'opencode-go:minimax-m4',
   ];
 
   it('identifies only models whose provider cannot disable reasoning', () => {
@@ -74,14 +75,13 @@ describe('mandatory reasoning policy', () => {
     expect(
       isReasoningMandatoryModel('openrouter:deepseek/deepseek-v4-pro-0813'),
     ).toBe(false);
-    expect(isReasoningMandatoryModel('openrouter:qwen/qwen3.8-max')).toBe(
-      false,
-    );
+    expect(isReasoningMandatoryModel('claude-sonnet-5-6')).toBe(false);
+    expect(isReasoningMandatoryModel('openrouter:qwen/qwen4-max')).toBe(false);
   });
 
   it('keeps adaptive Fable reasoning enabled', () => {
-    expect(isReasoningMandatoryModel('claude-fable-5-1')).toBe(true);
-    expect(isReasoningEnabledForModel('claude-fable-5-1', false)).toBe(true);
+    expect(isReasoningMandatoryModel('claude-fable-5-2')).toBe(true);
+    expect(isReasoningEnabledForModel('claude-fable-5-2', false)).toBe(true);
   });
 
   it('keeps mandatory reasoning enabled when the stored preference is false', () => {

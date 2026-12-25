@@ -9,14 +9,14 @@ import type { ModelDescriptor } from '@/lib/api-types';
 
 import { Composer } from '@/components/chat/composer';
 
-const CLAUDE_ID = 'claude-sonnet-5-5';
-const CLAUDE_NAME = 'Claude Sonnet 5.5';
+const CLAUDE_ID = 'claude-sonnet-5-6';
+const CLAUDE_NAME = 'Claude Sonnet 5.6';
 const GPT_ID = 'gpt-5.4-mini';
 const GPT_NAME = 'GPT-5.4 Mini';
-const GPT_PREMIUM_ID = 'gpt-5.6-terra';
-const GPT_PREMIUM_NAME = 'GPT-5.6 Terra';
-const GPT_CHEAP_ID = 'gpt-5.4-nano';
-const GPT_CHEAP_NAME = 'GPT-5.4 Nano';
+const GPT_PREMIUM_ID = 'gpt-6.1-terra';
+const GPT_PREMIUM_NAME = 'GPT-6.1 Terra';
+const GPT_CHEAP_ID = 'gpt-6.3-astra';
+const GPT_CHEAP_NAME = 'GPT-6.3 Astra';
 const OLLAMA_ID = 'llama3.2:latest';
 const OLLAMA_NAME = 'llama3.2:latest';
 const OLLAMA_OPTION_NAME = /llama3\.2:latest/u;

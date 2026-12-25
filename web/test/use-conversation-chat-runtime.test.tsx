@@ -144,7 +144,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
     const { result } = renderHook(() =>
       useConversationChatRuntime({
         activeId: 'legacy-model-conversation',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         preserveEmptyHydrationIdRef: { current: null },
         reasoning: false,
         refreshConversations,
@@ -159,7 +159,7 @@ describe('useConversationChatRuntime sponsored errors', () => {
     expect(regenerateMessage).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ messageId: oldHistoryAnswer.id }),
     );
-    expect(getChatExtras().model).toBe('claude-sonnet-5-5');
+    expect(getChatExtras().model).toBe('claude-sonnet-5-6');
     expect(result.current.messages.at(-1)?.metadata?.inferenceModel).toBe(
       'claude-sonnet-5',
     );

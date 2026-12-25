@@ -65,7 +65,7 @@ describe('/api/chat/suggestions', () => {
     const response = await post(
       jsonRequest({
         answer: 'Уписот чини 200 денари.',
-        providerModel: 'claude-sonnet-5-5',
+        providerModel: 'claude-sonnet-5-6',
         question: 'Колку чини уписот?',
       }),
     );
@@ -81,7 +81,7 @@ describe('/api/chat/suggestions', () => {
     expect(JSON.parse(init?.body as string)).toStrictEqual({
       answer: 'Уписот чини 200 денари.',
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
-      provider_model: 'claude-sonnet-5-5',
+      provider_model: 'claude-sonnet-5-6',
       question: 'Колку чини уписот?',
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
       user_id: 'api-user-1',

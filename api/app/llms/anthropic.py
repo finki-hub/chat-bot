@@ -62,17 +62,17 @@ def get_anthropic_llm(
     To stay within those limits we never forward `top_p`, and forward `temperature` only
     for models that accept it (see `ANTHROPIC_NO_SAMPLING_MODELS`).
 
-    Active Claude models use adaptive thinking when reasoning is enabled. Sonnet 5.5 uses
-    `between_tools` when reasoning is off; Haiku 5.5 disables thinking at medium effort;
-    Fable 5.1 and Opus 5.5 always keep reasoning on.
+    Active Claude models use adaptive thinking when reasoning is enabled. When it is
+    off, Haiku 5.5 disables thinking and Sonnet 5.6, which cannot, thinks at low effort.
+    Fable 5.2 and Opus 5.6 always keep reasoning on.
     """
     reasoning_requested = reasoning
     reasoning = reasoning or model in ANTHROPIC_MANDATORY_REASONING_MODELS
     thinking, effective_max = (None, max_tokens)
     if reasoning:
         thinking, effective_max = _thinking_config(model, max_tokens)
-    elif model == Model.CLAUDE_SONNET_5_5:
-        thinking = {"type": "between_tools"}
+    elif model == Model.CLAUDE_SONNET_5_6:
+        thinking = {"type": "adaptive"}
     elif model == Model.CLAUDE_HAIKU_5_5:
         thinking = {"type": "disabled"}
     temperature_arg = (
@@ -91,7 +91,8 @@ def get_anthropic_llm(
     # output_config.effort. At medium effort adaptive thinking usually skips
     # thinking, so an explicit reasoning request raises it to high.
     if model in ANTHROPIC_NO_SAMPLING_MODELS:
-        client_kwargs["effort"] = "high" if reasoning_requested else "medium"
+        off_effort = "low" if model == Model.CLAUDE_SONNET_5_6 else "medium"
+        client_kwargs["effort"] = "high" if reasoning_requested else off_effort
     # LangChain's generated Pydantic signature omits documented constructor aliases.
     return ChatAnthropic(**client_kwargs)  # type: ignore[arg-type]
 
@@ -232,8 +233,8 @@ async def stream_anthropic_agent_response(
 
         messages = build_agent_messages(system_prompt, history or [], user_prompt)
 
-        # Sonnet 5.5's `between_tools` mode returns progress notes as thinking blocks;
-        # keep them out of the stream when the user turned reasoning off.
+        # Sonnet 5.6 thinks even with reasoning off; keep that thinking out of the
+        # stream.
         return StreamingResponse(
             create_agent_token_generator(
                 agent,

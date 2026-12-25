@@ -30,34 +30,33 @@ PROVENANCE_PATH = (
 )
 
 EXPECTED_IDS = [
-    "gpt-6-astra",
-    "gpt-6.1-sol",
-    "gpt-5.6-terra",
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
     "gpt-6-luna",
     "gpt-5.4-mini",
-    "gpt-5.4-nano",
-    "gemini-3.8-flash",
-    "gemini-3.1-pro-preview",
+    "gemini-helium",
+    "gemini-4-neon",
     "gemini-3.5-flash-lite",
-    "claude-fable-5-1",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "claude-haiku-5-5",
-    "openrouter:deepseek/deepseek-v4.1-flash",
+    "openrouter:deepseek/deepseek-v4.1-flash-1214",
     "openrouter:deepseek/deepseek-v4-pro-0813",
-    "openrouter:z-ai/glm-5.3",
-    "openrouter:moonshotai/kimi-k3",
-    "openrouter:qwen/qwen3.8-max-0902",
-    "openrouter:qwen/qwen3.8-27b",
-    "openrouter:minimax/minimax-m3",
+    "openrouter:z-ai/glm-5.4",
+    "openrouter:moonshotai/kimi-k3.1-pro",
+    "openrouter:qwen/qwen4-max",
+    "openrouter:qwen/qwen4-35b-a3b",
+    "openrouter:minimax/minimax-m4",
     "openrouter:x-ai/grok-4.7",
     "opencode-go:gpt-6-luna",
     "opencode-go:grok-4.7",
     "opencode-go:claude-haiku-5-5",
-    "opencode-go:minimax-m3",
-    "opencode-go:qwen3.8-max",
-    "opencode-go:glm-5.3",
-    "opencode-go:kimi-k3",
+    "opencode-go:minimax-m4",
+    "opencode-go:qwen4-max",
+    "opencode-go:glm-5.4",
+    "opencode-go:kimi-k3.1-pro",
     "opencode-go:deepseek-v4.1-flash",
     "opencode-go:deepseek-v4-pro",
 ]
@@ -82,7 +81,7 @@ def _payload(*, name: str = "Remote GPT", description: str = "display only") -> 
     return (
         "{"
         '"openai":{"id":"openai","name":"OpenAI","models":{'
-        '"gpt-6-astra":{"id":"gpt-6-astra","name":"'
+        '"gpt-6.3-astra":{"id":"gpt-6.3-astra","name":"'
         + name
         + '","description":"'
         + description
@@ -91,7 +90,7 @@ def _payload(*, name: str = "Remote GPT", description: str = "display only") -> 
         '"limit":{"context":1000000,"input":900000,"output":100000},'
         '"cost":{"input":5.0,"output":30.0},"status":"available"},'
         '"remote-only":{"id":"remote-only","name":"Never executable"},'
-        '"gpt-5.6-terra":{"id":7,"name":"malformed"}'
+        '"gpt-6.1-terra":{"id":7,"name":"malformed"}'
         "}}}"
     ).encode()
 
@@ -101,7 +100,6 @@ def test_static_catalog_has_exact_order_and_providers_without_tiers() -> None:
 
     assert ids == EXPECTED_IDS
     assert [entry.provider for entry in MODEL_CATALOG] == [
-        "openai",
         "openai",
         "openai",
         "openai",
@@ -221,7 +219,7 @@ def test_partial_remote_metadata_preserves_snapshot_fields() -> None:
         await anyio.lowlevel.checkpoint()
         return (
             b'{"openai":{"id":"openai","name":"OpenAI","models":{'
-            b'"gpt-6-astra":{"id":"gpt-6-astra","name":"Remote GPT",'
+            b'"gpt-6.3-astra":{"id":"gpt-6.3-astra","name":"Remote GPT",'
             b'"description":null,"reasoning":true}}}}'
         )
 

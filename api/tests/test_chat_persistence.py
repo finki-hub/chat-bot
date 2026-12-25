@@ -84,7 +84,7 @@ async def test_chat_persistence_happy_path_orders_messages_and_clears_current_st
         ChatConversationCreate(
             id=uuid4(),
             user_id=OWNER_ID,
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
             title="Enrollment",
         ),
     )

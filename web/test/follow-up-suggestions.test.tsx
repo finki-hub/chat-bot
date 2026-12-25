@@ -52,7 +52,7 @@ const renderFollowUps = (
         activeError: undefined,
         conversationId: 'c1',
         messages,
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         status,
       }).followUps,
     { initialProps: { status: initialStatus } },
@@ -79,7 +79,7 @@ describe('useFollowUpSuggestions', () => {
     expect(fetchChatSuggestions).toHaveBeenCalledExactlyOnceWith({
       answer: 'Уписот чини 200 денари.',
       conversationId: 'c1',
-      providerModel: 'claude-sonnet-5-5',
+      providerModel: 'claude-sonnet-5-6',
       question: 'Колку чини уписот?',
     });
   });
@@ -91,7 +91,7 @@ describe('useFollowUpSuggestions', () => {
           activeError: undefined,
           conversationId: 'c1',
           messages: [QUESTION, ANSWER],
-          model: 'claude-sonnet-5-5',
+          model: 'claude-sonnet-5-6',
           status,
         }),
       { initialProps: { status: 'streaming' as Status } },
