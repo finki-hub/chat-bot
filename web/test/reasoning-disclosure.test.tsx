@@ -23,12 +23,7 @@ describe('ReasoningDisclosure', () => {
   });
 
   it('stays collapsed once finished', () => {
-    render(
-      <ReasoningDisclosure
-        streaming={false}
-        text={REASONING}
-      />,
-    );
+    render(<ReasoningDisclosure text={REASONING} />);
 
     expect(screen.getByRole('button')).toHaveAttribute(
       'aria-expanded',
@@ -52,12 +47,7 @@ describe('ReasoningDisclosure', () => {
     expect(screen.getByTestId(PANEL)).toHaveTextContent(REASONING);
 
     // Finishing does not close a panel the user opened.
-    view.rerender(
-      <ReasoningDisclosure
-        streaming={false}
-        text={REASONING}
-      />,
-    );
+    view.rerender(<ReasoningDisclosure text={REASONING} />);
 
     expect(screen.getByTestId(PANEL)).toBeInTheDocument();
 

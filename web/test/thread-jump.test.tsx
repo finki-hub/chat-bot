@@ -135,7 +135,6 @@ describe('Thread message jump', () => {
 
     rerender(
       <Thread
-        hydrating={false}
         jumpToMessageId="m2"
         messages={MESSAGES}
         onJumpHandled={onJumpHandled}
