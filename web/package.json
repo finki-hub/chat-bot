@@ -29,7 +29,7 @@
     "@streamdown/math": "^1.1.0",
     "@streamdown/mermaid": "^2.0.0",
     "@tanstack/react-query": "^5.108.9",
-    "ai": "^7.1.16",
+    "ai": "^7.1.17",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
