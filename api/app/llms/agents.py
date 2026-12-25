@@ -147,6 +147,54 @@ class SearchAttempt:
     top_score: float | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ToolRun:
+    name: str
+    ms: float
+    ok: bool
+
+
+# Shorter windows come from providers that send the answer in one piece.
+_MIN_WRITING_MS = 200.0
+
+
+@dataclass
+class ModelTiming:
+    """Time the model spent across the turns of one answer, tools excluded."""
+
+    turns: int = 0
+    total_ms: float = 0.0
+    # Writing speed of the last turn, from its first text to its end.
+    tokens_per_sec: float | None = None
+    _started: float | None = None
+    _first_text: float | None = None
+
+    def start(self) -> None:
+        self._started = time.perf_counter()
+        self._first_text = None
+
+    def text(self) -> None:
+        if self._first_text is None:
+            self._first_text = time.perf_counter()
+
+    def end(self, output: object) -> None:
+        if self._started is None:
+            return
+        now = time.perf_counter()
+        self.turns += 1
+        self.total_ms += (now - self._started) * 1000.0
+        self._started = None
+        self.tokens_per_sec = None
+        if self._first_text is None:
+            return
+        writing_ms = (now - self._first_text) * 1000.0
+        metadata = getattr(output, "usage_metadata", None) or {}
+        details = metadata.get("output_token_details") or {}
+        written = (metadata.get("output_tokens") or 0) - (details.get("reasoning") or 0)
+        if written > 0 and writing_ms >= _MIN_WRITING_MS:
+            self.tokens_per_sec = written / (writing_ms / 1000.0)
+
+
 @dataclass
 class StreamObservation:
     distinct_id: str
@@ -165,6 +213,8 @@ class StreamObservation:
     answer_chars: int = 0
     tool_call_count: int = 0
     tool_names: set[str] = field(default_factory=set)
+    tool_runs: list[ToolRun] = field(default_factory=list)
+    model_timing: ModelTiming = field(default_factory=ModelTiming)
     finish_reason: str = ""
     context_chars: int = 0
     search_hit: bool = False
@@ -609,6 +659,9 @@ async def create_agent_token_generator[ResponseT](
         else {"input": 0, "output": 0, "total": 0}
     )
     tool_runs: dict[str, tuple[str, float, int, object]] = {}
+    model_timing = (
+        observation.model_timing if observation is not None else ModelTiming()
+    )
     answer: list[str] = []
     status_checked = False
     try:
@@ -661,10 +714,11 @@ async def create_agent_token_generator[ResponseT](
                             succeeded and name == SERVICE_STATUS_TOOL
                         )
                         found = _search_sources(artifact)
+                        latency_ms = (time.perf_counter() - start) * 1000.0
                         capture_tool_called(
                             observation,
                             tool=name,
-                            latency_ms=(time.perf_counter() - start) * 1000.0,
+                            latency_ms=latency_ms,
                             success=succeeded,
                             arg_len=arg_len,
                             result_len=_content_len(output),
@@ -680,6 +734,9 @@ async def create_agent_token_generator[ResponseT](
                         if observation is not None:
                             observation.tool_call_count += 1
                             observation.tool_names.add(name)
+                            observation.tool_runs.append(
+                                ToolRun(name=name, ms=latency_ms, ok=succeeded),
+                            )
                             if artifact.get("hit") is True:
                                 observation.search_hit = True
                             query = artifact.get("query")
@@ -738,8 +795,13 @@ async def create_agent_token_generator[ResponseT](
                             yield widget_event(event["run_id"], widget)
                     continue
 
+                if kind == "on_chat_model_start":
+                    model_timing.start()
+                    continue
+
                 if kind == "on_chat_model_end":
                     output = event["data"].get("output")
+                    model_timing.end(output)
                     _accumulate_usage(usage, output)
                     if observation is not None:
                         reason = _finish_reason(output)
@@ -762,6 +824,7 @@ async def create_agent_token_generator[ResponseT](
                 if not text:
                     continue
 
+                model_timing.text()
                 if tool_since_text:
                     tool_since_text = False
                     text = "\n\n" + text.lstrip()

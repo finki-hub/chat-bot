@@ -33,7 +33,7 @@ const HELLO_TOKEN_FRAME = 'event: token\ndata: {"text":"Здраво"}\n\n';
 const THINKING_FRAME =
   'event: thinking\ndata: {"text":"Проверувам правила."}\n\n';
 const DIAGNOSTICS_FRAME =
-  'event: meta\ndata: {"timing":{"thinking_ms":400,"total_ms":1700,"ttft_ms":200},"tokens":{"input":10,"output":20,"total":30}}\n\n';
+  'event: meta\ndata: {"timing":{"first_event_ms":200,"model_ms":900,"model_turns":2,"thinking_ms":400,"tokens_per_sec":25,"tools":[],"total_ms":1700,"ttft_ms":1100},"tokens":{"input":10,"output":20,"total":30}}\n\n';
 const SERVER_USER_MESSAGE_ID = '018f0f36-2b1d-7cc0-a50b-5f2d90c91d31';
 const TARGET_ASSISTANT_ID = '018f0f36-2b1d-7cc0-a50b-5f2d90c91d32';
 
@@ -381,16 +381,21 @@ describe('POST /api/chat', () => {
         metadata: {
           diagnostics: {
             candidateCount: null,
+            modelMs: 900,
+            modelTurns: 2,
+            serverFirstTextMs: 1_100,
             serverTotalMs: 1_700,
             serverTtftMs: 200,
             spans: {},
             thinkingMs: 400,
             tokens: { input: 10, output: 20, total: 30 },
+            tokensPerSecond: 25,
+            tools: [],
             topDistance: null,
           },
           inferenceModel: MODEL,
           responseId: RESPONSE_ID,
-          timing: { totalMs: 1_700, ttftMs: 200 },
+          timing: { totalMs: 1_700, ttftMs: 1_100 },
         },
         parts: [
           {

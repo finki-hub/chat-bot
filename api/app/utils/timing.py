@@ -54,6 +54,8 @@ class RequestTimings:
         self._t0 = time.perf_counter()
         self._thinking_t0: float | None = None
         self.spans: dict[str, float] = {}
+        self.first_event_ms: float | None = None
+        # The first text of the answer; tool calls and thinking come earlier.
         self.ttft_ms: float | None = None
         self.total_ms: float | None = None
         self.thinking_ms: float | None = None
@@ -88,6 +90,10 @@ class RequestTimings:
     def record(self, name: str, elapsed_ms: float) -> None:
         self.spans[name] = self.spans.get(name, 0.0) + elapsed_ms
 
+    def mark_first_event(self) -> None:
+        if self.first_event_ms is None:
+            self.first_event_ms = (time.perf_counter() - self._t0) * 1000.0
+
     def mark_ttft(self) -> None:
         if self.ttft_ms is None:
             self.ttft_ms = (time.perf_counter() - self._t0) * 1000.0
@@ -105,6 +111,7 @@ class RequestTimings:
 
     def as_record(self) -> dict[str, object]:
         return {
+            "first_event_ms": _round(self.first_event_ms),
             "ttft_ms": _round(self.ttft_ms),
             "total_ms": _round(self.total_ms),
             "thinking_ms": _round(self.thinking_ms),

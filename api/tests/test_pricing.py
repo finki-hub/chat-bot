@@ -1,7 +1,7 @@
 import pytest
 
 from app.llms.models import Model
-from app.llms.pricing import HOSTED_PRICING, cost_usd
+from app.llms.pricing import CACHED_INPUT_PRICING, HOSTED_PRICING, cost_usd
 
 
 @pytest.mark.parametrize(
@@ -37,3 +37,18 @@ def test_new_curated_models_have_static_token_price_estimates(
 def test_models_without_reliable_prices_remain_unpriced(model: Model) -> None:
     assert model not in HOSTED_PRICING
     assert cost_usd(model, 1_000_000, 1_000_000) is None
+
+
+def test_cached_input_is_charged_at_the_cache_price() -> None:
+    costs = cost_usd(Model.GPT_6_LUNA, 1_000_000, 0, 900_000)
+
+    assert costs is not None
+    assert costs[0] == pytest.approx(0.1 * 0.10 + 0.9 * 0.01)
+
+
+def test_every_priced_model_has_a_cheaper_cache_price() -> None:
+    assert CACHED_INPUT_PRICING.keys() == HOSTED_PRICING.keys()
+    assert all(
+        CACHED_INPUT_PRICING[model] < price[0]
+        for model, price in HOSTED_PRICING.items()
+    )

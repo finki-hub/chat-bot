@@ -99,8 +99,8 @@ describe('GET /api/chat/[id]/history persisted messages', () => {
           id: '018f0f36-2b1d-7cc0-a50b-5f2d90c91d32',
           metadata: {
             diagnostics: {
+              serverFirstTextMs: 200,
               serverTotalMs: 1_700,
-              serverTtftMs: 200,
               thinkingMs: 400,
             },
             inferenceModel: MODEL,
@@ -136,8 +136,8 @@ describe('GET /api/chat/[id]/history persisted messages', () => {
           id: '018f0f36-2b1d-7cc0-a50b-5f2d90c91d32',
           metadata: {
             diagnostics: {
+              serverFirstTextMs: 200,
               serverTotalMs: 1_700,
-              serverTtftMs: 200,
               thinkingMs: 400,
             },
             inferenceModel: MODEL,
