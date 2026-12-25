@@ -78,7 +78,7 @@
 {"id": "course-literature", "category": "courses", "query": "Која е литературата за предметот Оперативни системи?", "must": [["tanenbaum", "таненбаум"], ["modern operating systems"]], "language": "any"}
 {"id": "course-enrollments", "category": "courses", "query": "Колку студенти го запишале предметот Веројатност и статистика во 2021/22 и во 2022/23?", "must": [["901"], ["928"]]}
 {"id": "dissertation-mentor", "category": "people", "query": "Кој бил ментор на докторската дисертација за ЕЕГ-сигнали кај деца со аутизам?", "must": [["мишковски"]]}
-{"id": "publications-of-staff", "category": "people", "query": "Кои научни трудови ги објави Ефтим Здравевски?", "must": [["здравевски"]], "tools": ["find_publications", "query_data"], "language": "any"}
+{"id": "publications-of-staff", "category": "people", "query": "Кои научни трудови ги објави Ефтим Здравевски?", "must": [["doi.org"]], "tools": ["find_publications", "query_data"], "language": "any"}
 {"id": "room-largest", "category": "locations", "query": "Која просторија на ФИНКИ собира најмногу луѓе и колку?", "must": [["голем амфитеатар", "големиот амфитеатар"], ["250"]]}
 {"id": "room-building", "category": "locations", "query": "Во која зграда е лабораторијата 138?", "must": [["тмф", "технолошко-металуршки"]]}
 {"id": "program-three-years-english", "category": "programs", "query": "Колку кредити има тригодишната програма на англиски јазик Software Engineering and Information Systems?", "must": [["180"]], "language": "any"}
