@@ -8,7 +8,9 @@ from tests.eval.live_eval import (
     LiveResult,
     compare,
     load_cases,
+    load_results,
     normalize,
+    pass_rate,
     score,
 )
 
@@ -89,17 +91,35 @@ def test_compare_reports_regressions_and_fixes() -> None:
     good = "Казната е 1000 денари."
     bad = "Не знам."
     baseline = {
-        "a": LiveResult("a", good, (), None),
-        "b": LiveResult("b", bad, (), None),
-        "c": LiveResult("c", good, (), None),
+        "a": (LiveResult("a", good, (), None),),
+        "b": (LiveResult("b", bad, (), None),),
+        "c": (LiveResult("c", good, (), None),),
     }
     current = {
-        "a": LiveResult("a", bad, (), None),
-        "b": LiveResult("b", good, (), None),
-        "c": LiveResult("c", good, (), None),
+        "a": (LiveResult("a", bad, (), None),),
+        "b": (LiveResult("b", good, (), None),),
+        "c": (LiveResult("c", good, (), None),),
     }
 
     assert compare(cases, current, baseline) == (["a"], ["b"])
+
+
+def test_repeated_answers_are_compared_by_how_many_pass(tmp_path: Path) -> None:
+    def saved(name: str, *answers: str) -> Path:
+        path = tmp_path / name
+        path.write_text(
+            "".join(json.dumps({"id": "case", "answer": a}) + "\n" for a in answers),
+            encoding="utf-8",
+        )
+        return path
+
+    good, bad = "Казната е 1000 денари.", "Не знам колку е казната."
+    before = load_results(saved("before.jsonl", good, good, bad))
+    after = load_results(saved("after.jsonl", good, bad, bad))
+
+    assert pass_rate(_case(), before["case"]) == pytest.approx(2 / 3)
+    assert compare((_case(),), after, before) == (["case"], [])
+    assert compare((_case(),), before, after) == ([], ["case"])
 
 
 def test_invalid_case_is_rejected(tmp_path: Path) -> None:
