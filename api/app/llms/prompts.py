@@ -34,7 +34,8 @@ _WEB_MARKDOWN_INSTRUCTIONS = _load_prompt("web_format.txt")
 # effort. Conditional, because romanized Macedonian is also in Latin letters.
 _ENGLISH_ANSWER_NOTE = (
     "If the question above is in English, even when it contains Macedonian names, "
-    "answer in English unless it asks for another language. Keep official Macedonian names of requests, forms and "
+    "answer in English, unless the user asked for another language in it or earlier in "
+    "the conversation. Keep official Macedonian names of requests, forms and "
     "documents, with a short translation in brackets."
 )
 
