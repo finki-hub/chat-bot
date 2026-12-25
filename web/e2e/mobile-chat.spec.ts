@@ -667,7 +667,7 @@ test('mobile sharing opens the system share menu with the link', async ({
   await page.goto('/?c=conversation-1');
   const menu = page.getByRole('button', {
     exact: true,
-    name: 'Дејства за разговорот',
+    name: 'Дејства за разговорот: Споделен разговор',
   });
   const shareItem = page.getByRole('menuitem', { name: 'Споделен разговор' });
   const send = page.getByRole('button', { name: 'Испрати ја врската' });

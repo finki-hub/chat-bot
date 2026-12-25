@@ -11,6 +11,7 @@ import {
 } from '@/components/chat/share-conversation-button';
 import {
   type ConversationSharing,
+  isActiveShare,
   shareLabel,
 } from '@/components/chat/use-conversation-sharing';
 import {
@@ -53,7 +54,11 @@ export const ConversationMenu = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <IconButton
-            aria-label={t('conversation.actions')}
+            aria-label={
+              isActiveShare(sharing.state)
+                ? `${t('conversation.actions')}: ${shareLabel(sharing.state)}`
+                : t('conversation.actions')
+            }
             className="relative"
             ref={triggerRef}
           >
