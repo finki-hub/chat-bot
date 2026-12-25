@@ -336,14 +336,23 @@ export const semesterCalendar = (
 };
 const DAY_MS = 86_400_000;
 
-// The date and minute where the student is, as YYYY-MM-DDTHH:MM.
-export const localNow = (now: Date = new Date()): string => {
-  const offset = now.getTimezoneOffset() * 60_000;
+// Swedish dates are written as ISO ones.
+const SKOPJE_NOW = new Intl.DateTimeFormat('sv-SE', {
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+  minute: '2-digit',
+  month: '2-digit',
+  timeZone: 'Europe/Skopje',
+  year: 'numeric',
+});
 
-  return new Date(now.getTime() - offset).toISOString().slice(0, 16);
-};
+// The date and minute at the faculty, wherever the student is, as
+// YYYY-MM-DDTHH:MM.
+export const localNow = (now: Date = new Date()): string =>
+  SKOPJE_NOW.format(now).replace(' ', 'T');
 
-// Today's date where the student is, as YYYY-MM-DD.
+// Today's date at the faculty, as YYYY-MM-DD.
 export const localToday = (now: Date = new Date()): string =>
   localNow(now).slice(0, 10);
 

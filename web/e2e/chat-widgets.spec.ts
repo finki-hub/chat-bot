@@ -14,8 +14,11 @@ const ANSWER = [
 const SCREENSHOTS = process.env['WIDGET_SCREENSHOTS'];
 
 const isoDaysAgo = (days: number): string =>
+  // The cards count days in Skopje; Swedish dates are written as ISO ones.
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
-  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  new Date(Date.now() - days * 86_400_000).toLocaleDateString('sv-SE', {
+    timeZone: 'Europe/Skopje',
+  });
 
 // Day | starts | ends | course | kind | room | staff
 const CLASSES = `
@@ -585,13 +588,16 @@ test.describe('chat widgets', () => {
       });
     });
     const server = await startChatStreamServer({
-      gapMs: 60,
-      head: chunks(),
-      tail: [],
+      gapMs: 0,
+      head: chunks().slice(0, 3),
+      holdTail: true,
+      tail: chunks().slice(3),
     });
 
     try {
+      // The answer is on screen, still being written, before its cards come.
       await ask(page, server.url);
+      server.releaseTail();
       await expect(page.getByTestId('widget-timetable')).toHaveAttribute(
         'data-eased',
         'true',

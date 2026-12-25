@@ -1,5 +1,12 @@
-import { ChevronDown, ExternalLink, Wallet } from 'lucide-react';
-import { useId, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 
 import type { ShownPayment } from '@/lib/widgets';
 
@@ -11,12 +18,158 @@ import { denars } from '@/lib/denars';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-const Fact = ({ label, value }: { label: string; value: string }) => (
-  <div className="min-w-0">
-    <dt className="text-[11px] text-muted-foreground">{label}</dt>
-    <dd className="text-sm font-medium break-words tabular-nums">{value}</dd>
-  </div>
-);
+const COPIED_MS = 1_500;
+const CODE = /^[\dA-Z]+$/u;
+const ACCOUNT = /(?<!\d)\d{15}(?!\d)/u;
+
+// What a payment form takes: the account without its bank, or the code itself.
+const copyValue = (value: string): string | undefined =>
+  CODE.test(value) ? value : ACCOUNT.exec(value)?.[0];
+
+const CopyFact = ({ label, value }: { label: string; value: string }) => {
+  const [state, setState] = useState<'copied' | 'failed' | 'idle'>('idle');
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setState('idle');
+    }, COPIED_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [state]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setState('copied');
+    } catch {
+      setState('failed');
+    }
+  };
+  const Icon = { copied: Check, failed: X, idle: Copy }[state];
+  const feedback = {
+    copied: t('actions.copied'),
+    failed: t('committee.copyFailed'),
+    idle: null,
+  }[state];
+
+  return (
+    <>
+      <button
+        aria-label={`${t('actions.copy')}: ${label}`}
+        className="relative ml-1.5 inline-flex rounded p-0.5 align-middle text-muted-foreground transition-colors after:absolute after:-inset-1 after:content-[''] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:after:-inset-3"
+        onClick={() => {
+          void copy();
+        }}
+        title={t('actions.copy')}
+        type="button"
+      >
+        <Icon
+          aria-hidden="true"
+          className={cn(
+            'size-3.5',
+            state === 'copied' && 'text-primary',
+            state === 'failed' && 'text-destructive',
+          )}
+        />
+      </button>
+      <output
+        className={cn(
+          'text-xs font-normal text-destructive',
+          state === 'failed' ? 'ml-1' : 'sr-only',
+        )}
+      >
+        {feedback}
+      </output>
+    </>
+  );
+};
+
+const Fact = ({ label, value }: { label: string; value: string }) => {
+  const copyable = copyValue(value);
+
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium break-words tabular-nums">
+        {value}
+        {copyable === undefined ? null : (
+          <CopyFact
+            label={label}
+            value={copyable}
+          />
+        )}
+      </dd>
+    </div>
+  );
+};
+
+// The variants the answer talks about come first; two or more others wait
+// behind a button.
+const Variants = ({ payment }: { payment: ShownPayment }) => {
+  const [showAll, setShowAll] = useState(false);
+  const listId = useId();
+  const all = payment.variants ?? [];
+  // The order page also has a choice for typing an own amount.
+  const priced = all.filter((variant) => variant.amount !== undefined);
+  const variants = priced.length > 0 ? priced : all;
+  const named = variants.filter((variant) =>
+    payment.named.includes(variant.label),
+  );
+  const others = variants.filter(
+    (variant) => !payment.named.includes(variant.label),
+  );
+  const collapsible = named.length > 0 && others.length > 1;
+  const shown = collapsible && !showAll ? named : [...named, ...others];
+
+  return (
+    <>
+      <ul
+        className="mt-1 text-sm"
+        id={listId}
+      >
+        {shown.map((variant, index) => (
+          <li
+            className={cn(
+              'flex justify-between gap-3',
+              collapsible &&
+                index >= named.length &&
+                'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300',
+            )}
+            // Two variants may share a label.
+            // eslint-disable-next-line @eslint-react/no-array-index-key -- the named ones stay first.
+            key={`${index}-${variant.label}`}
+          >
+            <span>{variant.label}</span>
+            {variant.amount === undefined ||
+            variant.amount === payment.amount ? null : (
+              <span className="shrink-0 font-medium tabular-nums">
+                {denars(variant.amount)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {collapsible ? (
+        <Button
+          aria-controls={listId}
+          aria-expanded={showAll}
+          className="min-h-11 w-fit px-0 text-xs sm:pointer-fine:min-h-8"
+          onClick={() => {
+            setShowAll(!showAll);
+          }}
+          size="sm"
+          type="button"
+          variant="link"
+        >
+          {showAll
+            ? t('widgets.showLess')
+            : `${t('widgets.showAll')} (${String(variants.length)})`}
+        </Button>
+      ) : null}
+    </>
+  );
+};
 
 const Amount = ({ payment }: { payment: ShownPayment }) => {
   const amount =
@@ -31,26 +184,7 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
       {payment.amountNote === undefined ? null : (
         <p className="text-xs text-muted-foreground">{payment.amountNote}</p>
       )}
-      {payment.variants === undefined ? null : (
-        <ul className="mt-1 text-sm">
-          {payment.variants.map((variant, index) => (
-            <li
-              className="flex justify-between gap-3"
-              // Two variants may share a label.
-              // eslint-disable-next-line @eslint-react/no-array-index-key -- the list never reorders.
-              key={`${index}-${variant.label}`}
-            >
-              <span>{variant.label}</span>
-              {variant.amount === undefined ||
-              variant.amount === payment.amount ? null : (
-                <span className="font-medium tabular-nums">
-                  {denars(variant.amount)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {payment.variants === undefined ? null : <Variants payment={payment} />}
     </>
   );
 };
