@@ -24,7 +24,7 @@ _USER_AGENT = "finki-hub-chat-bot"
 
 # The background refresh runs this long before the list expires, so no answer waits.
 _REFRESH_LEAD_SECONDS: Final = 60.0
-_MIN_REFRESH_INTERVAL_SECONDS: Final = 30.0
+_MIN_REFRESH_INTERVAL_SECONDS: Final = 60.0
 
 settings = Settings()
 
@@ -129,11 +129,16 @@ async def get_mcp_tools() -> list[BaseTool]:
 
 async def keep_mcp_tools_fresh() -> None:
     """Load the tool list now and reload it shortly before it expires, until cancelled."""
+    task = asyncio.current_task()
     while True:
         try:
             await _refresh_mcp_tools()
         except Exception:
             logger.exception("Background refresh of MCP tools failed")
+        # Client cleanup can replace a cancellation with its own error, which the
+        # refresh then treats as a failed server.
+        if task is not None and task.cancelling():
+            return
         expires_in = (
             0.0
             if mcp_tools is None

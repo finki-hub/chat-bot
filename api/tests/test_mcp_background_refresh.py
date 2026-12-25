@@ -88,7 +88,7 @@ async def test_background_refresh_keeps_trying_while_servers_are_down(monkeypatc
     with pytest.raises(StopRefreshError):
         await mcp.keep_mcp_tools_fresh()
 
-    assert slept == [30.0, 30.0, 30.0]
+    assert slept == [60.0, 60.0, 60.0]
     assert client.calls == 3
 
 
@@ -112,3 +112,30 @@ async def test_app_runs_the_refresh_only_while_it_is_up(monkeypatch):
         assert events == ["started"]
 
     assert events == ["started", "stopped"]
+
+
+@pytest.mark.anyio
+async def test_refresh_stops_when_cancelling_a_load_raises_another_error(monkeypatch):
+    loading = asyncio.Event()
+
+    class CleanupFailsClient:
+        async def get_tools(self, *, server_name: str | None = None) -> list[ToolStub]:
+            loading.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError as exc:
+                raise RuntimeError(f"{server_name} cleanup failed") from exc
+            return []
+
+    # The clock stays real: a frozen one would also stop the timeout below.
+    monkeypatch.setattr(mcp, "build_mcp_client", CleanupFailsClient)
+    monkeypatch.setattr(mcp, "capture", lambda *_args: None)
+    monkeypatch.setattr(mcp, "settings", Settings(MCP_SERVERS=[SERVER]))
+    monkeypatch.setattr(mcp, "mcp_tools", None)
+    task = asyncio.create_task(mcp.keep_mcp_tools_fresh())
+    await loading.wait()
+    task.cancel()
+
+    done, _ = await asyncio.wait([task], timeout=1)
+
+    assert done == {task}

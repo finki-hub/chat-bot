@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
 import anyio
 from fastapi import FastAPI, Request, status
@@ -57,6 +57,10 @@ def _warn_on_insecure_defaults(current: Settings) -> None:
     )
 
 
+# Shutdown still has to store pending writes, so it never waits long for the refresh.
+_REFRESH_STOP_SECONDS = 5.0
+
+
 @asynccontextmanager
 async def _background_mcp_refresh(current: Settings) -> AsyncGenerator[None]:
     if not current.mcp_server_configs():
@@ -67,8 +71,7 @@ async def _background_mcp_refresh(current: Settings) -> AsyncGenerator[None]:
         yield
     finally:
         task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        await asyncio.wait([task], timeout=_REFRESH_STOP_SECONDS)
 
 
 @asynccontextmanager
