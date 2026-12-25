@@ -1201,6 +1201,8 @@ export type ShownPayment = Payment & {
 const MAX_SHOWN_PAYMENTS = 3;
 const STEM_LENGTH = 5;
 const MIN_NAME_WORD = 3;
+// "Индекс-продолжение" is two words, "Е-УКИМ" one.
+const NAME_BREAK = /\s+|(?<=\p{Letter}{3})-(?=\p{Letter}{3})/u;
 
 const wordStartIndex = (haystack: string, stem: string): number => {
   for (
@@ -1222,7 +1224,7 @@ const wordStartIndex = (haystack: string, stem: string): number => {
 const paymentNameIndex = (answer: string, name: string): number => {
   const words = name
     .toLocaleLowerCase('mk')
-    .split(WHITESPACE)
+    .split(NAME_BREAK)
     .filter((word) => word.length >= MIN_NAME_WORD);
   let first = -1;
 
@@ -1247,15 +1249,6 @@ const writesAmount = (answer: string, amount: number | undefined): boolean =>
     (number) => Number(number.replaceAll('.', '')) === amount,
   );
 
-// A price alone does not pick the variant: several fees may cost the same.
-const variantUrl = (payment: Payment, answer: string): string | undefined => {
-  const [only, ...others] = (payment.variants ?? []).filter(
-    ({ label }) => paymentNameIndex(answer, label) !== -1,
-  );
-
-  return others.length === 0 ? only?.url : undefined;
-};
-
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1278,6 +1271,15 @@ export const selectPayments = (
             writesAmount(answer, amount),
         )
         .map(({ label }) => label);
+      // The order opens on a variant only when no other one can be meant: a
+      // wrong fee filled in is worse than one left to choose.
+      const only = variants.find(({ label }) => label === named[0]);
+      const orderUrl =
+        only !== undefined &&
+        named.length === 1 &&
+        paymentNameIndex(answer, only.label) !== -1
+          ? only.url
+          : undefined;
       const indexes = [payment.title, ...variants.map(({ label }) => label)]
         .map((name) => paymentNameIndex(answer, name))
         .filter((index) => index !== -1);
@@ -1288,7 +1290,7 @@ export const selectPayments = (
           item: {
             ...payment,
             named,
-            orderUrl: variantUrl(payment, answer) ?? payment.url,
+            orderUrl: orderUrl ?? payment.url,
             payee: widget.payee,
           },
         });

@@ -198,6 +198,48 @@ describe('payment cards', () => {
     ]);
   });
 
+  it.each([
+    ['Ако го изгубите индексот, се плаќа 1.500 денари.', ''],
+    ['Дупликат индекс чини 1.500 денари.', '?choice=duplicate'],
+    ['Индекс-продолжение чини 300 денари.', '?choice=extension'],
+    ['Дупликат индекс е 1.500, а индекс-продолжение 300 денари.', ''],
+  ])(
+    'opens the order on a variant only when it is clear: %s',
+    (answer, query) => {
+      const url = 'https://payments.finki-hub.com/index/';
+      const [shown] = selectPayments(
+        [
+          {
+            ...payments,
+            items: [
+              {
+                amount: 300,
+                revenueCode: '723019',
+                title: 'Индекс',
+                url,
+                variants: [
+                  {
+                    amount: 300,
+                    label: 'Индекс-продолжение',
+                    url: `${url}?choice=extension`,
+                  },
+                  {
+                    amount: 1_500,
+                    label: 'Дупликат индекс',
+                    url: `${url}?choice=duplicate`,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        answer,
+      );
+
+      expect(shown?.orderUrl).toBe(`${url}${query}`);
+    },
+  );
+
   it('says when a copy did not work', async () => {
     vi.stubGlobal('navigator', {});
 
