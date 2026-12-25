@@ -6,19 +6,19 @@ import { usePresence } from "@/lib/use-presence";
 import { cn } from "@/lib/utils";
 import { ArrowDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const prefersReducedMotion = () =>
-  typeof matchMedia === "function" && matchMedia(REDUCED_MOTION_QUERY).matches;
+  typeof matchMedia === 'function' && matchMedia(REDUCED_MOTION_QUERY).matches;
 
 const usePrefersReducedMotion = () => {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
 
   useEffect(() => {
-    if (typeof matchMedia !== "function") {
+    if (typeof matchMedia !== 'function') {
       return;
     }
 
@@ -28,10 +28,10 @@ const usePrefersReducedMotion = () => {
     };
 
     setReducedMotion(media.matches);
-    media.addEventListener("change", handleChange);
+    media.addEventListener('change', handleChange);
 
     return () => {
-      media.removeEventListener("change", handleChange);
+      media.removeEventListener('change', handleChange);
     };
   }, []);
 
@@ -78,7 +78,7 @@ export const Conversation = ({
   ...props
 }: ConversationProps) => {
   const reducedMotion = usePrefersReducedMotion();
-  const scrollBehavior = reducedMotion ? "instant" : "smooth";
+  const scrollBehavior = reducedMotion ? 'instant' : 'smooth';
 
   return (
     <StickToBottom
@@ -109,28 +109,6 @@ export const ConversationContent = ({
 );
 
 const toEnd = (bottom: number): number => bottom;
-
-// Moves to a question just asked, wherever the reader was.
-export const ScrollToNewQuestion = ({
-  questionId,
-}: {
-  questionId: string | undefined;
-}) => {
-  const conversation = useStickToBottomContext();
-  const lastIdRef = useRef(questionId);
-
-  useEffect(() => {
-    if (questionId === undefined || questionId === lastIdRef.current) {
-      return;
-    }
-
-    lastIdRef.current = questionId;
-    conversation.targetScrollTop = null;
-    void conversation.scrollToBottom();
-  }, [conversation, questionId]);
-
-  return null;
-};
 
 // Whether the end of the conversation is in view; the library calls the resting
 // place under the last question the bottom.
@@ -167,6 +145,49 @@ const useAtEnd = (): boolean => {
   return atEnd;
 };
 
+// Moves to a question just asked, wherever the reader was. One that waited for
+// the last answer to finish comes on its own, so it leaves a reader who is
+// still in that answer where they are.
+export const ScrollToNewQuestion = ({
+  busy,
+  queued,
+  questionId,
+}: {
+  busy: boolean;
+  queued: boolean;
+  questionId: string | undefined;
+}) => {
+  const conversation = useStickToBottomContext();
+  const atEnd = useAtEnd();
+  const lastIdRef = useRef(questionId);
+
+  // A new answer, also to an edited or repeated question, is read from its start.
+  useLayoutEffect(() => {
+    if (busy) {
+      conversation.targetScrollTop = null;
+    }
+  }, [busy, conversation]);
+
+  // Before the page is painted, and so before it follows its new height.
+  useLayoutEffect(() => {
+    if (questionId === undefined || questionId === lastIdRef.current) {
+      return;
+    }
+
+    lastIdRef.current = questionId;
+
+    if (queued && !atEnd) {
+      conversation.stopScroll();
+      return;
+    }
+
+    conversation.targetScrollTop = null;
+    void conversation.scrollToBottom();
+  }, [atEnd, conversation, queued, questionId]);
+
+  return null;
+};
+
 export type ConversationScrollButtonProps = ComponentProps<typeof Button>;
 
 export const ConversationScrollButton = ({
@@ -178,9 +199,17 @@ export const ConversationScrollButton = ({
   const reducedMotion = usePrefersReducedMotion();
   const { exiting, mounted } = usePresence(!atEnd, reducedMotion ? 0 : 150);
 
-  // Follows the end from here on, until the next question.
+  // First to a question further down, then to the end, which it follows until
+  // the next question.
   const handleScrollToBottom = useCallback(() => {
-    conversation.targetScrollTop = toEnd;
+    const contentElement = conversation.contentRef.current;
+    const scrollElement = conversation.scrollRef.current;
+    const questionBelow =
+      contentElement !== null &&
+      scrollElement !== null &&
+      questionScrollTop({ contentElement, scrollElement }) >
+        scrollElement.scrollTop + AT_END_PX;
+    conversation.targetScrollTop = questionBelow ? null : toEnd;
 
     if (reducedMotion) {
       void conversation.scrollToBottom('instant');
@@ -193,12 +222,12 @@ export const ConversationScrollButton = ({
   return (
     mounted && (
       <Button
-        aria-label={t("conversation.scrollToLatest")}
+        aria-label={t('conversation.scrollToLatest')}
         className={cn(
           // Beside the messages where there is room, else at their edge.
           "absolute bottom-4 right-[max(1rem,calc(50%-28rem))] rounded-full pointer-coarse:size-11 dark:bg-background dark:hover:bg-muted motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150",
           exiting && "motion-safe:opacity-0",
-          className,
+          className
         )}
         inert={exiting}
         onClick={handleScrollToBottom}
@@ -207,7 +236,10 @@ export const ConversationScrollButton = ({
         variant="outline"
         {...props}
       >
-        <ArrowDownIcon aria-hidden="true" className="size-4" />
+        <ArrowDownIcon
+          aria-hidden="true"
+          className="size-4"
+        />
       </Button>
     )
   );

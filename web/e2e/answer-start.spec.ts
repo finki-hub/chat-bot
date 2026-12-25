@@ -142,3 +142,24 @@ test('a reader who scrolls during an answer is left alone', async ({
   );
   await chatServer.close();
 });
+
+test('a queued question waits below the answer being read', async ({
+  page,
+}) => {
+  const chatServer = await open(page);
+  await ask(page, FIRST);
+  await expectAtRest(page);
+  await page.getByTestId(INPUT).fill(NEXT);
+  await page.getByTestId('composer-queue').click();
+
+  chatServer.releaseTail();
+  await expect.poll(() => chatServer.requests.length).toBe(2);
+  await expect(page.locator('[data-question]')).toHaveCount(2);
+  await expect(page.getByText(LAST_LINE)).toHaveCount(2);
+  expect(await questionTop(page, FIRST)).toBeCloseTo(REST, 0);
+
+  // The arrow leads to the question first.
+  await page.getByRole('button', { name: ARROW }).click();
+  await expect.poll(() => questionTop(page, NEXT)).toBeCloseTo(REST, 0);
+  await chatServer.close();
+});
