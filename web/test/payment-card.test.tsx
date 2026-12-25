@@ -62,6 +62,8 @@ const INDEX = {
   url: 'https://payments.finki-hub.com/index/',
 };
 
+const CREDITS_NOTE = 'Се пресметува од бројот на кредити.';
+
 describe('payment cards', () => {
   it('writes amounts the Macedonian way', () => {
     expect(denars(2_000)).toBe('2.000 ден.');
@@ -352,7 +354,7 @@ describe('payment cards', () => {
             ...payments,
             items: [
               {
-                amountNote: 'Се пресметува од бројот на кредити.',
+                amountNote: CREDITS_NOTE,
                 revenueCode: '723012',
                 title: 'Партиципација',
                 url: 'https://payments.finki-hub.com/participation/',
@@ -382,12 +384,99 @@ describe('payment cards', () => {
       />,
     );
 
-    expect(
-      screen.getByText('Се пресметува од бројот на кредити.'),
-    ).toBeVisible();
+    expect(screen.getByText(CREDITS_NOTE)).toBeVisible();
     expect(screen.getByText('+ 200 ден. × Број на испити')).toBeVisible();
     // The order opens on it, so the closed row names it.
     expect(screen.getByText('Продолжување')).toBeVisible();
+  });
+
+  const participation = {
+    amountNote: CREDITS_NOTE,
+    revenueCode: '723012',
+    title: 'Партиципација',
+    url: 'https://payments.finki-hub.com/participation/',
+    variants: [
+      {
+        amount: 55_350,
+        label: 'Партиципација: Едногодишни магистерски студии',
+        url: 'https://payments.finki-hub.com/participation/?choice=masters',
+      },
+      {
+        amount: 38_438,
+        label: 'Партиципација: Двогодишни магистерски студии',
+        url: 'https://payments.finki-hub.com/participation/?choice=masters-two-year',
+      },
+    ],
+  };
+
+  it.each([
+    [
+      'both',
+      'Партиципацијата за едногодишните студии е 900 евра (55.350 денари), а за двегодишните 625 евра (38.438 денари).',
+      ['Едногодишни магистерски студии', 'Двогодишни магистерски студии'],
+      'https://payments.finki-hub.com/participation/',
+    ],
+    [
+      'one',
+      'Партиципацијата за двегодишни магистерски студии е 38.438 денари.',
+      ['Двогодишни магистерски студии'],
+      'https://payments.finki-hub.com/participation/?choice=masters-two-year',
+    ],
+  ])(
+    "shows the master's prices the answer names: %s",
+    (_, answer, labels, orderUrl) => {
+      const [shown] = selectPayments(
+        [{ ...payments, items: [participation] }],
+        answer,
+      );
+
+      expect(shown?.variants?.map(({ label }) => label)).toStrictEqual(labels);
+      expect(shown?.named).toStrictEqual(labels);
+      expect(shown?.amountNote).toBeUndefined();
+      expect(shown?.orderUrl).toBe(orderUrl);
+    },
+  );
+
+  it("leaves the master's prices out of other answers", () => {
+    const [shown] = selectPayments(
+      [{ ...payments, items: [participation] }],
+      'Партиципацијата во државна квота е 6.150 денари за 30 кредити.',
+    );
+
+    expect(shown?.variants).toBeUndefined();
+    expect(shown?.amountNote).toBe(CREDITS_NOTE);
+    expect(shown?.orderUrl).toBe(participation.url);
+    expect(
+      selectPayments(
+        [{ ...payments, items: [participation] }],
+        'Двогодишните магистерски студии имаат 120 кредити.',
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it("does not open the master's order when the answer covers a quota too", () => {
+    const [shown] = selectPayments(
+      [{ ...payments, items: [participation] }],
+      'Во државна квота партиципацијата е 6.150 денари, а за двогодишни магистерски студии 38.438 денари.',
+    );
+
+    expect(shown?.variants).toHaveLength(1);
+    expect(shown?.amountNote).toBe(CREDITS_NOTE);
+    expect(shown?.orderUrl).toBe(participation.url);
+  });
+
+  it('knows a fee by the first part of its name next to its price', () => {
+    const fee = {
+      amount: 100,
+      revenueCode: '723019',
+      title: 'Електронско запишување и заверување на семестар',
+      url: 'https://payments.finki-hub.com/semester-enrollment/',
+    };
+    const select = (answer: string) =>
+      selectPayments([{ ...payments, items: [fee] }], answer).length;
+
+    expect(select('Плаќаш 100 денари за електронско запишување.')).toBe(1);
+    expect(select('Електронското запишување е во iKnow.')).toBe(0);
   });
 
   it('gives no overall price when the variants differ', () => {
