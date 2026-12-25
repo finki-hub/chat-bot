@@ -17,6 +17,7 @@ from tests.eval import run_eval
 def test_main_async_json_reports_requested_and_effective_budget(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     golden_path = tmp_path / "golden.jsonl"
     output_path = tmp_path / "results.json"
@@ -75,6 +76,11 @@ def test_main_async_json_reports_requested_and_effective_budget(
         None,
         "MissingSourceError",
     ]
+    errors = capsys.readouterr().err
+    assert "moved: source not in the corpus: ('Q', 'Нема')" in errors
+    assert "gone: source not in the corpus: ('Q', 'Нема')" in errors
+    assert "Пракса" not in errors
+    assert payload["results"][1]["also"] == [{"type": "Q", "name": "Пракса"}]
     assert payload["config"] == {
         "embedding_model": Model.BGE_M3_LOCAL.value,
         "initial_k": 30,

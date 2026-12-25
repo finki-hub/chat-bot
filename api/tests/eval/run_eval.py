@@ -601,6 +601,9 @@ async def main_async(ns: argparse.Namespace) -> int:
     agg = Aggregate(model_threshold=MODEL_DISTANCE_THRESHOLDS.get(embedding_model, 0.5))
     try:
         corpus = await load_corpus_keys(db)
+        for ex in examples:
+            for key in () if ex.is_abstain else sorted(ex.accepted - corpus, key=str):
+                print(f"  ! {ex.id}: source not in the corpus: {key}", file=sys.stderr)
         sem = asyncio.Semaphore(ns.concurrency)
 
         async def run(ex: Example) -> Result:
@@ -665,6 +668,7 @@ async def main_async(ns: argparse.Namespace) -> int:
                     "category": r.example.category,
                     "cohort": r.example.cohort,
                     "anchor": r.example.anchor,
+                    "also": list(r.example.also),
                     "ann_ideal": r.ann_ideal,
                     "ann_prod": r.ann_prod,
                     "final": r.final,

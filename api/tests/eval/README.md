@@ -54,12 +54,11 @@ UUIDs) so the set survives re-ingestion:
 * `anchor.type` `Q` → an FAQ row, keyed by its unique `name`.
 * `anchor.type` `C` → a document chunk, keyed by `(document_name, chunk_index)` (the unique index).
 * `also` (optional) → other sources that fully answer the same question; finding any one
-  of them counts as a hit.
+  of them counts as a hit. The per-source breakdown goes by the main `anchor`.
 * `anchor.type` `none` → out-of-scope / prompt-injection; ideally retrieves nothing relevant.
 
-Cases whose sources have all left the corpus are reported as `MissingSourceError` and
-make the run exit **2**: point them at the source that answers the question now, or
-remove them.
+Sources that have left the corpus are listed at the start of a run. A case with none
+left is reported as `MissingSourceError` and makes the run exit **2**. Point such cases at the source that answers the question now, or remove them.
 
 The set covers every FAQ plus a stratified sample of substantive document chunks. For
 its first version an LLM wrote natural Macedonian-Cyrillic student
