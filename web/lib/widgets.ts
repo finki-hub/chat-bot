@@ -1258,6 +1258,50 @@ const writesAmount = (answer: string, amount: number | undefined): boolean =>
         Number(number.replaceAll('.', '').replace(',', '.')) === amount,
     );
 
+// A sentence or a line; the dots in "2.000" and "300 ден. за" end neither.
+const SENTENCE =
+  /(?:[^\n!.;?]|[!.;?](?!\s)|(?<=ден)\.(?!\s+\p{Uppercase_Letter}))+/gu;
+// Not "оцена", "причина" or "платформа".
+const MONEY =
+  /(?<!\p{Letter})(?:денар|(?:на|у)?пла[тќ](?!ф)|чин[аи]|цен[аи]|такс|трошо)/iu;
+const NUMBER_CELL = /\|[\s*]*\d/u;
+
+const isAboutMoney = (sentence: string): boolean =>
+  MONEY.test(sentence) ||
+  NUMBER_CELL.test(sentence) ||
+  sentence.match(PRICES) !== null;
+
+// Where the answer names the fee: all its words in one sentence, or anywhere
+// when its price is there too. Words spread over an answer mean nothing alone:
+// "диплома" and "други документи" are not "Документи по дипломирање". A fee of
+// one word and a set price, as "Индекс", is an everyday word unless its sentence
+// is about money or the next one gives its price.
+const feeIndex = (
+  answer: string,
+  name: string,
+  amount: number | undefined,
+): number => {
+  const oneWord = amount !== undefined && !NAME_BREAK.test(name);
+
+  const sentences = answer.matchAll(SENTENCE).toArray();
+
+  for (const [position, sentence] of sentences.entries()) {
+    const index = paymentNameIndex(sentence[0], name);
+    const next = sentences[position + 1]?.[0] ?? '';
+
+    if (
+      index !== -1 &&
+      (!oneWord || isAboutMoney(sentence[0]) || writesAmount(next, amount))
+    ) {
+      return sentence.index + index;
+    }
+  }
+
+  return !oneWord && writesAmount(answer, amount)
+    ? paymentNameIndex(answer, name)
+    : -1;
+};
+
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1276,7 +1320,7 @@ export const selectPayments = (
       const named = variants
         .filter(
           ({ amount, label }) =>
-            paymentNameIndex(answer, label) !== -1 ||
+            feeIndex(answer, label, undefined) !== -1 ||
             writesAmount(answer, amount),
         )
         .map(({ label }) => label);
@@ -1287,12 +1331,15 @@ export const selectPayments = (
       const orderUrl =
         only !== undefined &&
         named.length === 1 &&
-        paymentNameIndex(answer, only.label) !== -1 &&
+        feeIndex(answer, only.label, only.amount) !== -1 &&
         paymentNameIndex(payment.title, only.label) === -1
           ? only.url
           : undefined;
-      const indexes = [payment.title, ...variants.map(({ label }) => label)]
-        .map((name) => paymentNameIndex(answer, name))
+      const indexes = [
+        { amount: payment.amount, label: payment.title },
+        ...variants,
+      ]
+        .map(({ amount, label }) => feeIndex(answer, label, amount))
         .filter((index) => index !== -1);
 
       if (indexes.length > 0 && !found.has(payment.url)) {
