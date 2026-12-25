@@ -167,11 +167,8 @@ def test_go_sdk_wire_endpoint_auth_and_model(model, monkeypatch):
     assert str(request.url) == f"https://opencode.ai/inference/go/v1{endpoint}"
     assert request.headers["user-agent"] == "finki-hub/1.0"
     assert request.headers["x-opencode-session"] == SESSION
-    if endpoint == "/messages":
-        assert request.headers["x-api-key"] == GO_KEY
-        assert "authorization" not in request.headers
-    else:
-        assert request.headers["authorization"] == f"Bearer {GO_KEY}"
+    assert request.headers["authorization"] == f"Bearer {GO_KEY}"
+    assert "x-api-key" not in request.headers
     payload = json.loads(request.content)
     assert payload["model"] == upstream
     assert "openrouter_provider" not in payload
