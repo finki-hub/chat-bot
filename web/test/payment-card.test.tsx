@@ -312,6 +312,37 @@ describe('payment cards', () => {
     ).toHaveLength(count);
   });
 
+  it('lists several fees as rows that open', () => {
+    const fees = [
+      { amount: 1_000, title: 'Специфики на студиска програма' },
+      { amount: 350, title: 'Е-УКИМ' },
+      { amount: 750, title: 'ИКСА', when: 'зимски семестар' },
+    ].map((item, index) => ({
+      ...item,
+      revenueCode: '723012',
+      url: `https://payments.finki-hub.com/fee-${String(index)}/`,
+    }));
+    render(
+      <ChatWidgets
+        answer="Се плаќаат 1.000 денари за специфики на студиската програма, 350 денари за Е-УКИМ и 750 денари за ИКСА."
+        widgets={[{ ...payments, items: fees }]}
+      />,
+    );
+    const row = screen.getByRole('listitem', { name: 'ИКСА' });
+
+    expect(within(row).getByText('750 ден.')).toBeVisible();
+    expect(within(row).getByText('зимски семестар')).toBeVisible();
+    expect(
+      within(row).getByRole('link', { name: 'Пополни уплатница: ИКСА' }),
+    ).toHaveAttribute('href', 'https://payments.finki-hub.com/fee-2/');
+    expect(within(row).queryByText('723012')).toBeNull();
+
+    fireEvent.click(within(row).getByRole('button', { expanded: false }));
+
+    expect(within(row).getByText('723012')).toBeVisible();
+    expect(screen.getAllByText('723012')).toHaveLength(1);
+  });
+
   it('gives no overall price when the variants differ', () => {
     render(
       <ChatWidgets

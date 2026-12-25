@@ -513,6 +513,54 @@ test.describe('chat widgets', () => {
     }
   });
 
+  test('fits the fees of a semester on a narrow phone', async ({ page }) => {
+    const fees = [
+      { amount: 1_000, title: 'Специфики на студиска програма' },
+      { amount: 100, title: 'Електронско запишување и заверување на семестар' },
+      { amount: 350, title: 'Е-УКИМ' },
+      { amount: 750, title: 'ИКСА' },
+    ];
+    const server = await startChatStreamServer({
+      gapMs: 0,
+      head: chunks(
+        'Се плаќаат 1.000 денари за специфики на студиската програма, 100 денари за електронско запишување и заверување на семестар, 350 денари за Е-УКИМ и 750 денари за ИКСА.',
+        [
+          {
+            items: fees.map((fee, index) => ({
+              ...fee,
+              revenueCode: '723012',
+              url: `https://payments.finki-hub.com/fee-${String(index)}/`,
+              when: 'секој семестар',
+            })),
+            payee: 'Трезор на Министерството за финансии, 100000000063095',
+            type: 'payments',
+          },
+        ],
+      ),
+      tail: [],
+    });
+
+    try {
+      await page.setViewportSize({ height: 740, width: 320 });
+      await ask(page, server.url, {
+        expected: '1.000 денари',
+        question: 'Што се плаќа за семестар?',
+      });
+      const card = page.getByTestId('widget-payments');
+
+      await expect(card.getByRole('link')).toHaveCount(fees.length);
+      const { height, overflow } = await card.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        overflow: element.scrollWidth - element.clientWidth,
+      }));
+      expect(overflow).toBeLessThanOrEqual(0);
+      // All of them within one screen.
+      expect(height).toBeLessThan(740);
+    } finally {
+      await server.close();
+    }
+  });
+
   test('keeps the account numbers of fees behind a button on a phone', async ({
     page,
   }) => {

@@ -176,14 +176,20 @@ const Variants = ({ payment }: { payment: ShownPayment }) => {
   );
 };
 
+// With variants, the price per item comes on top of theirs.
+const extraPrice = (payment: ShownPayment): string | undefined =>
+  payment.variants === undefined ? undefined : payment.perItem;
+
+// The one price of the fee, if it has one.
+const price = (payment: ShownPayment): string | undefined =>
+  (payment.variants === undefined ? payment.perItem : undefined) ??
+  (payment.amount === undefined || !samePrice(payment)
+    ? undefined
+    : denars(payment.amount));
+
 const Amount = ({ payment }: { payment: ShownPayment }) => {
-  // With variants, the price per item comes on top of theirs.
-  const extra = payment.variants === undefined ? undefined : payment.perItem;
-  const amount =
-    (extra === undefined ? payment.perItem : undefined) ??
-    (payment.amount === undefined || !samePrice(payment)
-      ? undefined
-      : denars(payment.amount));
+  const extra = extraPrice(payment);
+  const amount = price(payment);
 
   return (
     <>
@@ -199,21 +205,38 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
   );
 };
 
-// On a phone the accounts and codes wait behind a button: the order page already
-// fills them in, and two fees would take more than a screen.
-const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
-  const [expanded, setExpanded] = useState(false);
-  const factsId = useId();
-  const facts = [
+type OrderFact = { label: string; value: string };
+
+const orderFacts = (payment: ShownPayment): OrderFact[] =>
+  [
     { label: t('widgets.payment.payee'), value: payment.payee },
     { label: t('widgets.payment.account'), value: payment.account },
     { label: t('widgets.payment.revenueCode'), value: payment.revenueCode },
     { label: t('widgets.payment.programme'), value: payment.programme },
     { label: t('widgets.payment.purposeCode'), value: payment.purposeCode },
-  ].filter(
-    (fact): fact is { label: string; value: string } =>
-      fact.value !== undefined,
-  );
+  ].filter((fact): fact is OrderFact => fact.value !== undefined);
+
+const Facts = ({ facts, id }: { facts: readonly OrderFact[]; id?: string }) => (
+  <dl
+    className="mt-2 grid gap-2 sm:grid-cols-2"
+    id={id}
+  >
+    {facts.map((fact) => (
+      <Fact
+        key={fact.label}
+        label={fact.label}
+        value={fact.value}
+      />
+    ))}
+  </dl>
+);
+
+// On a phone the accounts and codes wait behind a button: the order page already
+// fills them in, and two fees would take more than a screen.
+const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
+  const [expanded, setExpanded] = useState(false);
+  const factsId = useId();
+  const facts = orderFacts(payment);
 
   return (
     <li
@@ -263,22 +286,109 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
         )}
       </div>
       <Reveal open={expanded}>
-        <dl
-          className="mt-2 grid gap-2 sm:grid-cols-2"
+        <Facts
+          facts={facts}
           id={factsId}
-        >
-          {facts.map((fact) => (
-            <Fact
-              key={fact.label}
-              label={fact.label}
-              value={fact.value}
-            />
-          ))}
-        </dl>
+        />
       </Reveal>
     </li>
   );
 };
+
+// One of several fees: its name and price, and the rest on a tap.
+const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const extra = extraPrice(payment);
+  const amount = price(payment);
+  const pricedVariants = !samePrice(payment);
+
+  return (
+    <li
+      aria-label={payment.title}
+      className="min-w-0 px-3 py-2"
+    >
+      <div className="flex items-center gap-3">
+        <button
+          aria-controls={detailsId}
+          aria-expanded={expanded}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
+          type="button"
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'size-4 shrink-0 text-muted-foreground transition-transform',
+              expanded && 'rotate-180',
+            )}
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">{payment.title}</span>
+            <span className="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+              {amount === undefined ? null : (
+                <span className="text-sm tabular-nums">{amount}</span>
+              )}
+              {payment.when === undefined ? null : (
+                <span className="text-xs text-muted-foreground">
+                  {payment.when}
+                </span>
+              )}
+            </span>
+          </span>
+        </button>
+        <Button
+          asChild
+          className="shrink-0 pointer-coarse:min-h-11"
+          size="sm"
+          variant="outline"
+        >
+          <a
+            aria-label={`${t('widgets.payment.fill')}: ${payment.title}`}
+            href={payment.orderUrl}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {t('widgets.payment.fillShort')}
+            <ExternalLink
+              aria-hidden="true"
+              className="size-3.5"
+            />
+          </a>
+        </Button>
+      </div>
+      {pricedVariants ? (
+        <div className="pl-6">
+          <Variants payment={payment} />
+          {extra === undefined ? null : <p className="text-sm">+ {extra}</p>}
+        </div>
+      ) : null}
+      <div
+        className="pl-6"
+        id={detailsId}
+      >
+        {expanded ? (
+          <div className="pb-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
+            {payment.amountNote === undefined ? null : (
+              <p className="text-xs text-muted-foreground">
+                {payment.amountNote}
+              </p>
+            )}
+            {pricedVariants || payment.variants === undefined ? null : (
+              <Variants payment={payment} />
+            )}
+            <Facts facts={orderFacts(payment)} />
+          </div>
+        ) : null}
+      </div>
+    </li>
+  );
+};
+
+// More fees than this take more than a screen as cards.
+const MAX_CARDS = 2;
 
 export const PaymentCards = ({
   payments,
@@ -290,13 +400,24 @@ export const PaymentCards = ({
     label={t('widgets.payments')}
     testId="widget-payments"
   >
-    <ul className={cardGrid(payments.length)}>
-      {payments.map((payment) => (
-        <PaymentCard
-          key={payment.url}
-          payment={payment}
-        />
-      ))}
-    </ul>
+    {payments.length > MAX_CARDS ? (
+      <ul className="divide-y divide-border">
+        {payments.map((payment) => (
+          <PaymentRow
+            key={payment.url}
+            payment={payment}
+          />
+        ))}
+      </ul>
+    ) : (
+      <ul className={cardGrid(payments.length)}>
+        {payments.map((payment) => (
+          <PaymentCard
+            key={payment.url}
+            payment={payment}
+          />
+        ))}
+      </ul>
+    )}
   </TitledCard>
 );
