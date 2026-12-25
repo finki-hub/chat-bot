@@ -934,7 +934,7 @@ def test_openai_chat_keeps_default_reasoning_when_off(monkeypatch) -> None:
     monkeypatch.setattr(openai, "ChatOpenAI", OpenAICapturingClient)
 
     openai.get_openai_llm(
-        Model.GPT_6_LUNA,
+        Model.GPT_6_1_TERRA,
         temperature=0.0,
         top_p=1.0,
         max_tokens=128,
@@ -942,3 +942,29 @@ def test_openai_chat_keeps_default_reasoning_when_off(monkeypatch) -> None:
     )
 
     assert "reasoning" not in captured[0]
+
+
+@pytest.mark.parametrize(
+    ("reasoning", "disable_reasoning", "expected"),
+    [
+        (False, False, {"effort": "low"}),
+        (False, True, {"effort": "none"}),
+        (True, False, {"effort": "medium", "summary": "auto"}),
+    ],
+)
+def test_luna_effort_follows_the_reasoning_choice(
+    reasoning: bool,
+    disable_reasoning: bool,
+    expected: dict[str, str],
+) -> None:
+    llm = openai.get_openai_llm(
+        Model.GPT_6_LUNA,
+        temperature=0.4,
+        top_p=1.0,
+        max_tokens=512,
+        reasoning=reasoning,
+        disable_reasoning=disable_reasoning,
+        credential=ChatCredentialSecret(provider="openai", api_key="sk-user-key"),
+    )
+
+    assert llm.reasoning == expected
