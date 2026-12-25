@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlunsplit
 
+import pytest
+
 type JsonValue = (
     dict[str, "JsonValue"] | list["JsonValue"] | str | int | float | bool | None
 )
@@ -52,7 +54,16 @@ def _render_compose(
         command.extend(("-f", str(extra_file)))
     command.extend(("config", "--format", "json"))
 
-    environment = {"PATH": os.environ["PATH"], **_COMPOSE_ENVIRONMENT}
+    # Preserve the caller's environment so Docker can discover its CLI plugins
+    # (notably on Windows/Docker Desktop), but override every Compose input the
+    # test controls and drop ambient Compose state.
+    ambient = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("COMPOSE_")
+    }
+    environment = {**ambient, **_COMPOSE_ENVIRONMENT}
+
     result = subprocess.run(  # noqa: S603
         command,
         cwd=REPO_ROOT,
@@ -108,7 +119,7 @@ def _assert_embedding_worker_contract(
         worker_build = _compose_object(worker["build"], "worker build")
         assert worker_build == api_build
         assert isinstance(worker_build["context"], str)
-        assert worker_build["context"].endswith("/api")
+        assert worker_build["context"].replace("\\", "/").endswith("/api")
         assert worker_build["dockerfile"] == "Dockerfile"
         assert worker["image"] == api["image"] == "finki-hub/chat-bot-api:latest"
         assert worker["pull_policy"] == api["pull_policy"] == "never"
@@ -119,7 +130,26 @@ def _assert_embedding_worker_contract(
         )
 
 
+def _compose_is_available() -> bool:
+    """True when this machine has a working Docker Compose v2 CLI."""
+    try:
+        result = subprocess.run(  # noqa: S603
+            ["docker", "compose", "version"],  # noqa: S607
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except FileNotFoundError, subprocess.TimeoutExpired:
+        return False
+    return result.returncode == 0
+
+
 def test_compose_defines_embedding_worker_runtime_contract():
+    # CI must fail rather than quietly lose this check.
+    if not os.environ.get("CI") and not _compose_is_available():
+        pytest.skip("requires Docker Compose v2 to render the compose files")
+
     override = os.environ.get("COMPOSE_TEST_OVERRIDE")
     extra_file = Path(override) if override else None
 
