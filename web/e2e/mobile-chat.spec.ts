@@ -235,6 +235,12 @@ test('credential actions follow their visual order while the provider list alone
   const dialog = page.getByRole('dialog', { name: CREDENTIAL_DIALOG_LABEL });
   const cancel = dialog.getByRole('button', { name: 'Откажи' });
   const save = dialog.getByRole('button', { name: SAVE_CREDENTIALS_LABEL });
+  // The dialog moves while it opens, which would spoil the positions below.
+  await dialog.evaluate(async (element) => {
+    await Promise.all(
+      element.getAnimations().map((animation) => animation.finished),
+    );
+  });
   await dialog.getByLabel('OpenAI API клуч').fill('sk-order-test');
   const cancelBox = await cancel.boundingBox();
   const saveBox = await save.boundingBox();
