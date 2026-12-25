@@ -76,6 +76,11 @@ describe('useHealth', () => {
 
     expect(screen.getByTestId('health-state')).toHaveTextContent('down');
 
+    // Checks are told apart by their time, to the millisecond.
+    const firstCheck = Date.now();
+    await waitFor(() => {
+      expect(Date.now()).toBeGreaterThan(firstCheck);
+    });
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['health'] });
     });
