@@ -299,6 +299,9 @@ describe('payment cards', () => {
     [PAPERS, 'По дипломирањето следи такса.\nДокументите се 6.200 денари.', 1],
     // An everyday word, and the same word beside a price.
     [INDEX, 'Понеси индекс и две фотографии.', 0],
+    [INDEX, 'Оцената се запишува во индекс, на платформата во 215.', 0],
+    [INDEX, 'Се купува нов индекс.\nТоа е 300 денари.', 1],
+    [INDEX, '| Индекс | 300 |', 1],
     [INDEX, 'Нов индекс чини 300 денари.', 1],
   ])('takes a fee as named only when it is: %#', (item, answer, count) => {
     expect(
