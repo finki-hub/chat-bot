@@ -36,7 +36,7 @@ import asyncio
 import json
 import re
 import sys
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -93,6 +93,12 @@ class Example:
     category: str = ""
     difficulty: str = ""
     cohort: str = ""
+    # Other sources that also answer the question in full.
+    also: tuple[Mapping[str, str | int], ...] = ()
+
+    @property
+    def accepted(self) -> frozenset[NaturalKey]:
+        return frozenset(anchor_key(anchor) for anchor in (self.anchor, *self.also))
 
     @property
     def is_abstain(self) -> bool:
@@ -118,13 +124,13 @@ def chunk_key(c: ChunkSchema) -> ChunkKey:
 
 def final_context_hit(
     ex: Example,
-    want: NaturalKey,
+    accepted: Collection[NaturalKey],
     topk: list[NaturalKey],
 ) -> tuple[bool, int | None]:
     if ex.is_abstain:
         return bool(topk), 1 if topk else None
     for i, nat in enumerate(topk):
-        if nat == want:
+        if nat in accepted:
             return True, i + 1
     return False, None
 
@@ -320,7 +326,7 @@ async def evaluate_one(
     top_k: int,
     ideal_limit: int,
 ) -> Result:
-    want = anchor_key(ex.anchor)
+    accepted = ex.accepted
     evidence_plan = await plan_faq_evidence_constraints(db, ex.query)
     if evidence_plan.outcome == "error":
         raise ValueError("FAQ evidence constraint catalog failure")
@@ -407,7 +413,7 @@ async def evaluate_one(
     best_distance: float | None = None
     for qs, cs in ideal_lists:
         for q in qs:
-            if question_key(q) == want:
+            if question_key(q) in accepted:
                 ann_ideal = True
                 if q.distance is not None:
                     best_distance = (
@@ -416,7 +422,7 @@ async def evaluate_one(
                         else min(best_distance, q.distance)
                     )
         for c in cs:
-            if chunk_key(c) == want:
+            if chunk_key(c) in accepted:
                 ann_ideal = True
                 if c.distance is not None:
                     best_distance = (
@@ -452,11 +458,11 @@ async def evaluate_one(
     for qs, cs in prod_lists:
         for q in qs:
             natural_by_key[f"Q:{q.id}"] = question_key(q)
-            if question_key(q) == want:
+            if question_key(q) in accepted:
                 ann_prod = True
         for ch in cs:
             natural_by_key[f"C:{ch.id}"] = chunk_key(ch)
-            if chunk_key(ch) == want:
+            if chunk_key(ch) in accepted:
                 ann_prod = True
 
     for questions in lexical_lists:
@@ -515,7 +521,7 @@ async def evaluate_one(
             natural_key_by_candidate[candidate.key]
             for candidate in _select_with_source_priority(kept_candidates, top_k)
         ]
-        final_hit, rank = final_context_hit(ex, want, topk)
+        final_hit, rank = final_context_hit(ex, accepted, topk)
 
     return Result(
         example=ex,
@@ -528,7 +534,9 @@ async def evaluate_one(
         faq_evidence_constraint_reason=constraints.reason if constraints else "none",
         faq_evidence_excluded_candidate_count=pre_constraint_count - len(candidates),
         faq_evidence_constrained_abstained=constrained_abstained,
-        candidate_hit=bool(cand_keys) if ex.is_abstain else want in cand_nat,
+        candidate_hit=bool(cand_keys)
+        if ex.is_abstain
+        else not accepted.isdisjoint(cand_nat),
         local_faq_recovery_outcome=recovery_plan.outcome,
         local_query_variant_added=local_variant_added,
         local_rerank_query_used=recovery_plan.recovery is not None
@@ -559,9 +567,25 @@ def load_golden(path: Path) -> list[Example]:
                 category=row.get("category", ""),
                 difficulty=row.get("difficulty", ""),
                 cohort=row.get("cohort", ""),
+                also=tuple(row.get("also", ())),
             ),
         )
     return examples
+
+
+async def load_corpus_keys(db: Database) -> frozenset[NaturalKey]:
+    questions = await db.fetch("SELECT name FROM question")
+    chunks = await db.fetch(
+        "SELECT d.name, c.chunk_index FROM chunk c JOIN document d ON d.id = c.document_id",
+    )
+    return frozenset(
+        [("Q", str(row["name"])) for row in questions]
+        + [("C", str(row["name"]), int(row["chunk_index"])) for row in chunks],
+    )
+
+
+class MissingSourceError(Exception):
+    """None of an example's expected sources is in the corpus any more."""
 
 
 async def main_async(ns: argparse.Namespace) -> int:
@@ -576,11 +600,17 @@ async def main_async(ns: argparse.Namespace) -> int:
 
     agg = Aggregate(model_threshold=MODEL_DISTANCE_THRESHOLDS.get(embedding_model, 0.5))
     try:
+        corpus = await load_corpus_keys(db)
+        for ex in examples:
+            for key in () if ex.is_abstain else sorted(ex.accepted - corpus, key=str):
+                print(f"  ! {ex.id}: source not in the corpus: {key}", file=sys.stderr)
         sem = asyncio.Semaphore(ns.concurrency)
 
         async def run(ex: Example) -> Result:
             async with sem:
                 try:
+                    if not ex.is_abstain and ex.accepted.isdisjoint(corpus):
+                        raise MissingSourceError  # ruff: ignore[TRY301] -- reported like any failed case
                     return await evaluate_one(
                         db,
                         ex,
@@ -638,6 +668,7 @@ async def main_async(ns: argparse.Namespace) -> int:
                     "category": r.example.category,
                     "cohort": r.example.cohort,
                     "anchor": r.example.anchor,
+                    "also": list(r.example.also),
                     "ann_ideal": r.ann_ideal,
                     "ann_prod": r.ann_prod,
                     "final": r.final,

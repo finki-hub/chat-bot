@@ -17,12 +17,16 @@ from tests.eval import run_eval
 def test_main_async_json_reports_requested_and_effective_budget(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     golden_path = tmp_path / "golden.jsonl"
     output_path = tmp_path / "results.json"
     golden_path.write_text(
         '{"id":"case","query":"query","anchor":{"type":"none"},'
-        '"cohort":"romanized_macedonian"}\n',
+        '"cohort":"romanized_macedonian"}\n'
+        '{"id":"moved","query":"query","anchor":{"type":"Q","name":"Нема"},'
+        '"also":[{"type":"Q","name":"Пракса"}]}\n'
+        '{"id":"gone","query":"query","anchor":{"type":"Q","name":"Нема"}}\n',
         encoding="utf-8",
     )
 
@@ -36,6 +40,9 @@ def test_main_async_json_reports_requested_and_effective_budget(
     async def close_http_client() -> None:
         return None
 
+    async def corpus_keys(_db: object) -> frozenset[run_eval.NaturalKey]:
+        return frozenset({("Q", "Пракса")})
+
     async def evaluate_one(*args, **kwargs) -> run_eval.Result:
         return run_eval.Result(
             example=args[1],
@@ -44,6 +51,7 @@ def test_main_async_json_reports_requested_and_effective_budget(
         )
 
     monkeypatch.setattr(run_eval, "Database", lambda dsn: FakeDatabase())
+    monkeypatch.setattr(run_eval, "load_corpus_keys", corpus_keys)
     monkeypatch.setattr(run_eval, "init_http_client", lambda: None)
     monkeypatch.setattr(run_eval, "close_http_client", close_http_client)
     monkeypatch.setattr(run_eval, "evaluate_one", evaluate_one)
@@ -62,7 +70,17 @@ def test_main_async_json_reports_requested_and_effective_budget(
     exit_code = anyio.run(run_eval.main_async, namespace)
     payload = json.loads(output_path.read_text(encoding="utf-8"))
 
-    assert exit_code == 0
+    assert exit_code == 2
+    assert [row["error_type"] for row in payload["results"]] == [
+        None,
+        None,
+        "MissingSourceError",
+    ]
+    errors = capsys.readouterr().err
+    assert "moved: source not in the corpus: ('Q', 'Нема')" in errors
+    assert "gone: source not in the corpus: ('Q', 'Нема')" in errors
+    assert "Пракса" not in errors
+    assert payload["results"][1]["also"] == [{"type": "Q", "name": "Пракса"}]
     assert payload["config"] == {
         "embedding_model": Model.BGE_M3_LOCAL.value,
         "initial_k": 30,

@@ -53,10 +53,15 @@ UUIDs) so the set survives re-ingestion:
 
 * `anchor.type` `Q` → an FAQ row, keyed by its unique `name`.
 * `anchor.type` `C` → a document chunk, keyed by `(document_name, chunk_index)` (the unique index).
+* `also` (optional) → other sources that fully answer the same question; finding any one
+  of them counts as a hit. The per-source breakdown goes by the main `anchor`.
 * `anchor.type` `none` → out-of-scope / prompt-injection; ideally retrieves nothing relevant.
 
-The set was generated from the live corpus (74 FAQ + a stratified sample of substantive
-chunks across all 19 documents): an LLM wrote natural Macedonian-Cyrillic student
+Sources that have left the corpus are listed at the start of a run. A case with none
+left is reported as `MissingSourceError` and makes the run exit **2**. Point such cases at the source that answers the question now, or remove them.
+
+The set covers every FAQ plus a stratified sample of substantive document chunks. For
+its first version an LLM wrote natural Macedonian-Cyrillic student
 questions per source, then an independent adversarial reviewer kept only those genuinely
 answerable from that exact source. `easy` = direct paraphrase; `hard` = synonyms /
 abbreviations / scenario phrasing with minimal lexical overlap (semantic stress test).
@@ -106,8 +111,8 @@ from every quality denominator and abstention metric.
 
 A completed run exits **0** even when retrieval recall is poor or zero. This is
 an informational scorer; the comparison command below owns the quality regression
-gate. Missing corpus anchors require a separate corpus preflight: an ordinary
-retrieval miss alone does not establish an execution error.
+gate. An expected source that is missing from the corpus is an execution error; an
+ordinary retrieval miss is not.
 
 ## Comparing two runs
 

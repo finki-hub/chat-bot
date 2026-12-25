@@ -45,6 +45,9 @@ def test_runner_execution_errors_are_not_quality_results(
     async def close_http_client():
         return None
 
+    async def corpus_keys(_db):
+        return frozenset({("Q", "expected")})
+
     async def embed(query, *args, **kwargs):
         calls.append(query)
         if query in failed:
@@ -58,6 +61,7 @@ def test_runner_execution_errors_are_not_quality_results(
         pytest.fail("Empty candidates must not call the reranker")
 
     monkeypatch.setattr(run_eval, "Database", lambda dsn: FakeDatabase())
+    monkeypatch.setattr(run_eval, "load_corpus_keys", corpus_keys)
     monkeypatch.setattr(run_eval, "init_http_client", lambda: None)
     monkeypatch.setattr(run_eval, "close_http_client", close_http_client)
     monkeypatch.setattr(run_eval, "_embed_variant", embed)
