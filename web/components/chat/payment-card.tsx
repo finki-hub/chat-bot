@@ -299,9 +299,17 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
 const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
-  const extra = extraPrice(payment);
-  const amount = price(payment);
   const pricedVariants = !samePrice(payment);
+  const amount = price(payment);
+  const extra = extraPrice(payment);
+  // The variant the order opens on, when the variants are not listed.
+  const chosen =
+    pricedVariants || payment.orderUrl === payment.url
+      ? undefined
+      : payment.named[0];
+  const when = [chosen, payment.when]
+    .filter((part) => part !== undefined)
+    .join(' · ');
 
   return (
     <li
@@ -331,12 +339,15 @@ const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
               {amount === undefined ? null : (
                 <span className="text-sm tabular-nums">{amount}</span>
               )}
-              {payment.when === undefined ? null : (
-                <span className="text-xs text-muted-foreground">
-                  {payment.when}
-                </span>
+              {when === '' ? null : (
+                <span className="text-xs text-muted-foreground">{when}</span>
               )}
             </span>
+            {amount === undefined && payment.amountNote !== undefined ? (
+              <span className="block text-xs text-muted-foreground">
+                {payment.amountNote}
+              </span>
+            ) : null}
           </span>
         </button>
         <Button
@@ -362,16 +373,16 @@ const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
       {pricedVariants ? (
         <div className="pl-6">
           <Variants payment={payment} />
-          {extra === undefined ? null : <p className="text-sm">+ {extra}</p>}
         </div>
       ) : null}
+      {extra === undefined ? null : <p className="pl-6 text-sm">+ {extra}</p>}
       <div
         className="pl-6"
         id={detailsId}
       >
         {expanded ? (
           <div className="pb-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
-            {payment.amountNote === undefined ? null : (
+            {amount === undefined || payment.amountNote === undefined ? null : (
               <p className="text-xs text-muted-foreground">
                 {payment.amountNote}
               </p>
