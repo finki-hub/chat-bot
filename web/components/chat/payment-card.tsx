@@ -104,6 +104,12 @@ const Fact = ({ label, value }: { label: string; value: string }) => {
   );
 };
 
+// One price for the whole fee; variants that differ each show their own.
+const samePrice = ({ amount, variants = [] }: ShownPayment): boolean =>
+  variants.every(
+    (variant) => variant.amount === undefined || variant.amount === amount,
+  );
+
 // The variants the answer talks about come first; two or more others wait
 // behind a button.
 const Variants = ({ payment }: { payment: ShownPayment }) => {
@@ -141,8 +147,7 @@ const Variants = ({ payment }: { payment: ShownPayment }) => {
             key={`${index}-${variant.label}`}
           >
             <span>{variant.label}</span>
-            {variant.amount === undefined ||
-            variant.amount === payment.amount ? null : (
+            {variant.amount === undefined || samePrice(payment) ? null : (
               <span className="shrink-0 font-medium tabular-nums">
                 {denars(variant.amount)}
               </span>
@@ -172,9 +177,13 @@ const Variants = ({ payment }: { payment: ShownPayment }) => {
 };
 
 const Amount = ({ payment }: { payment: ShownPayment }) => {
+  // With variants, the price per item comes on top of theirs.
+  const extra = payment.variants === undefined ? undefined : payment.perItem;
   const amount =
-    payment.perItem ??
-    (payment.amount === undefined ? undefined : denars(payment.amount));
+    (extra === undefined ? payment.perItem : undefined) ??
+    (payment.amount === undefined || !samePrice(payment)
+      ? undefined
+      : denars(payment.amount));
 
   return (
     <>
@@ -185,6 +194,7 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
         <p className="text-xs text-muted-foreground">{payment.amountNote}</p>
       )}
       {payment.variants === undefined ? null : <Variants payment={payment} />}
+      {extra === undefined ? null : <p className="text-sm">+ {extra}</p>}
     </>
   );
 };
