@@ -1242,15 +1242,21 @@ const paymentNameIndex = (answer: string, name: string): number => {
   return first;
 };
 
-// A number of denars, as "2.000 ден." or "**2000** денари".
-const PRICE = /(?<![\d.])\d+(?:\.\d{3})*(?=(?:,00)?[\s*]*ден(?:\.|ар))/gu;
+// Numbers of denars, as "2.000 ден.", "**2000** денари" or "300 или 1.500
+// денари", but not "100 дена".
+const PRICES =
+  /\d(?:[\d\s*,./–-]|или|и|до){0,40}(?:ден(?!\p{Letter})|денар|мкд)/giu;
+const NUMBER = /\d+(?:\.\d{3})*(?:,\d+)?/gu;
 
 // Whether the answer writes the amount as a price.
 const writesAmount = (answer: string, amount: number | undefined): boolean =>
   amount !== undefined &&
-  (answer.match(PRICE) ?? []).some(
-    (number) => Number(number.replaceAll('.', '')) === amount,
-  );
+  (answer.match(PRICES) ?? [])
+    .flatMap((prices) => prices.match(NUMBER) ?? [])
+    .some(
+      (number) =>
+        Number(number.replaceAll('.', '').replace(',', '.')) === amount,
+    );
 
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (

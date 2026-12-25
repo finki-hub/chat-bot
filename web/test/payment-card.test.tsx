@@ -206,6 +206,7 @@ describe('payment cards', () => {
     ['Дупликат индекс е 1.500, а индекс-продолжение 300 денари.', ''],
     ['Дупликат индекс се бара во рок од 300 дена.', '?choice=duplicate'],
     ['Дупликат индекс чини **1.500** ден.', '?choice=duplicate'],
+    ['Дупликат индекс чини 300 или 1.500 денари.', ''],
   ])(
     'opens the order on a variant only when it is clear: %s',
     (answer, query) => {
