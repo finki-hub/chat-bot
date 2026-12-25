@@ -136,7 +136,12 @@ export type PaymentsWidget = {
   type: 'payments';
 };
 
-export type PaymentVariant = { amount?: number; label: string };
+export type PaymentVariant = {
+  amount?: number;
+  label: string;
+  // The fee's page with this variant chosen.
+  url?: string;
+};
 
 export type Room = {
   booking?: string;
@@ -522,6 +527,8 @@ const toRoom = (value: unknown): null | Room => {
   };
 };
 
+const PAYMENT_CHOICE_RE =
+  /^https:\/\/payments\.finki-hub\.com\/[\da-z-]+\/\?choice=[\da-z-]+$/u;
 const PAYMENT_PAGE_RE = /^https:\/\/payments\.finki-hub\.com\/[\da-z-]+\/$/u;
 const PAYMENT_CODE_RE = /^[\dA-Z]{2,8}$/u;
 const MAX_PAYMENTS = 20;
@@ -541,10 +548,20 @@ const toPaymentVariant = (value: unknown): null | PaymentVariant => {
   }
 
   const label = text(value['label'], 60);
+  const url = value['url'];
 
   return label === undefined
     ? null
-    : { label, ...defined({ amount: amountOf(value['amount']) }) };
+    : {
+        label,
+        ...defined({
+          amount: amountOf(value['amount']),
+          url:
+            typeof url === 'string' && PAYMENT_CHOICE_RE.test(url)
+              ? url
+              : undefined,
+        }),
+      };
 };
 
 const toPayment = (value: unknown): null | Payment => {
@@ -1176,6 +1193,8 @@ export const selectRooms = (
 export type ShownPayment = Payment & {
   // The labels of the variants the answer talks about.
   named: readonly string[];
+  // The page that fills in the order, on the variant when only one is named.
+  orderUrl: string;
   payee: string;
 };
 
@@ -1228,6 +1247,15 @@ const writesAmount = (answer: string, amount: number | undefined): boolean =>
     (number) => Number(number.replaceAll('.', '')) === amount,
   );
 
+// A price alone does not pick the variant: several fees may cost the same.
+const variantUrl = (payment: Payment, answer: string): string | undefined => {
+  const [only, ...others] = (payment.variants ?? []).filter(
+    ({ label }) => paymentNameIndex(answer, label) !== -1,
+  );
+
+  return others.length === 0 ? only?.url : undefined;
+};
+
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1257,7 +1285,12 @@ export const selectPayments = (
       if (indexes.length > 0 && !found.has(payment.url)) {
         found.set(payment.url, {
           index: Math.min(...indexes),
-          item: { ...payment, named, payee: widget.payee },
+          item: {
+            ...payment,
+            named,
+            orderUrl: variantUrl(payment, answer) ?? payment.url,
+            payee: widget.payee,
+          },
         });
       }
     }

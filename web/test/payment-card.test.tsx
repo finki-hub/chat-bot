@@ -129,7 +129,11 @@ describe('payment cards', () => {
                 variants: [
                   { label: 'Внесете сами' },
                   { amount: 2_000, label: 'Комисиско полагање испит' },
-                  { amount: 3_000, label: WITHDRAWAL },
+                  {
+                    amount: 3_000,
+                    label: WITHDRAWAL,
+                    url: 'https://payments.finki-hub.com/other/?choice=withdrawal',
+                  },
                   { amount: 1_500, label: 'Промена на изборен предмет' },
                 ],
               },
@@ -148,6 +152,12 @@ describe('payment cards', () => {
         .map((item) => item.firstChild?.textContent);
 
     expect(labels()).toStrictEqual([WITHDRAWAL]);
+    expect(
+      within(card).getByRole('link', { name: 'Пополни уплатница' }),
+    ).toHaveAttribute(
+      'href',
+      'https://payments.finki-hub.com/other/?choice=withdrawal',
+    );
 
     fireEvent.click(
       within(card).getByRole('button', { name: 'Прикажи ги сите (3)' }),
