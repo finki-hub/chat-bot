@@ -1272,6 +1272,22 @@ const isAboutMoney = (sentence: string): boolean =>
   NUMBER_CELL.test(sentence) ||
   sentence.match(PRICES) !== null;
 
+// "Електронско запишување и заверување на семестар" goes by its first part too,
+// where the same sentence gives its price.
+const shortNameIndex = (
+  sentence: string,
+  name: string,
+  amount: number | undefined,
+): number => {
+  const [short, rest] = name.split(' и ', 2);
+
+  return short !== undefined &&
+    rest !== undefined &&
+    writesAmount(sentence, amount)
+    ? paymentNameIndex(sentence, short)
+    : -1;
+};
+
 // Where the answer names the fee: all its words in one sentence, or anywhere
 // when its price is there too. Words spread over an answer mean nothing alone:
 // "диплома" and "други документи" are not "Документи по дипломирање". A fee of
@@ -1287,7 +1303,9 @@ const feeIndex = (
   const sentences = answer.matchAll(SENTENCE).toArray();
 
   for (const [position, sentence] of sentences.entries()) {
-    const index = paymentNameIndex(sentence[0], name);
+    const full = paymentNameIndex(sentence[0], name);
+    const index =
+      full === -1 ? shortNameIndex(sentence[0], name, amount) : full;
     const next = sentences[position + 1]?.[0] ?? '';
 
     if (
@@ -1301,6 +1319,30 @@ const feeIndex = (
   return !oneWord && writesAmount(answer, amount)
     ? paymentNameIndex(answer, name)
     : -1;
+};
+
+// A variant labelled with its fee, as "Партиципација: Двогодишни магистерски
+// студии", concerns only some students: it shows only when the answer names it,
+// and without the fee. Its price then stands instead of how the others work
+// theirs out.
+const shownVariants = (
+  { amountNote, title, variants = [] }: Payment,
+  named: readonly string[],
+): Pick<ShownPayment, 'amountNote' | 'named' | 'variants'> => {
+  const prefix = `${title}: `;
+  const short = (label: string) =>
+    label.startsWith(prefix) ? label.slice(prefix.length) : label;
+  const kept = variants
+    .filter(({ label }) => !label.startsWith(prefix) || named.includes(label))
+    .map((variant) => ({ ...variant, label: short(variant.label) }));
+
+  return {
+    amountNote: named.some((label) => label.startsWith(prefix))
+      ? undefined
+      : amountNote,
+    named: named.map((label) => short(label)),
+    variants: kept.length > 0 ? kept : undefined,
+  };
 };
 
 // The fees the answer names, by their title or one of their variants.
@@ -1325,6 +1367,7 @@ export const selectPayments = (
             writesAmount(answer, amount),
         )
         .map(({ label }) => label);
+      const shown = shownVariants(payment, named);
       // The order opens on a variant only when no other one can be meant: a
       // wrong fee filled in is worse than one left to choose. Any mention of the
       // fee "Мирување на студиите" also names its variant "Мирување".
@@ -1348,7 +1391,7 @@ export const selectPayments = (
           index: Math.min(...indexes),
           item: {
             ...payment,
-            named,
+            ...shown,
             orderUrl: orderUrl ?? payment.url,
             payee: widget.payee,
           },
