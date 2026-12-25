@@ -7,7 +7,11 @@ import {
 } from '@/components/ai-elements/message';
 import { CitationRef } from '@/components/chat/citations';
 import { YearBar } from '@/components/chat/year-bar';
-import { CITATION_TAG, remarkCitations } from '@/lib/citations';
+import {
+  CITATION_TAG,
+  remarkCitations,
+  remarkRepeatedCitations,
+} from '@/lib/citations';
 import { FADE_WORD_TAG, remarkFadeWords } from '@/lib/fade-words';
 import { t } from '@/lib/i18n';
 import { useStreamedHere } from '@/lib/use-streamed-here';
@@ -18,8 +22,10 @@ const remarkPlugins = [
   remarkCitations,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
 // Bars wait for the whole answer: a half-written number would draw a wrong one.
+// Repeated citations wait too, so no text moves while it is being read.
 const finishedRemarkPlugins = [
   ...remarkPlugins,
+  remarkRepeatedCitations,
   remarkYearBars,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
 const fadingRemarkPlugins = [
@@ -32,9 +38,9 @@ const finishedFadingRemarkPlugins = [
   ...finishedRemarkPlugins,
   remarkFadeWords,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
-// hast property names, which React receives as `data-ref` and `data-share`.
+// hast property names, which React receives as `data-ref` and the like.
 const allowedTags = {
-  [CITATION_TAG]: ['dataRef'],
+  [CITATION_TAG]: ['dataRef', 'dataRepeated'],
   [FADE_WORD_TAG]: [],
   [YEAR_BAR_TAG]: ['dataShare'],
 };

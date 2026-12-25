@@ -59,12 +59,22 @@ describe('inline citations', () => {
     expect(screen.getByTestId('answer-text')).not.toHaveTextContent('[9]');
   });
 
-  it('opens the sources and highlights the cited card', () => {
+  it('previews the source, then opens all with its card highlighted', () => {
     render(<AssistantMessage message={answer('Член 12 [2].', numbered)} />);
 
+    fireEvent.click(screen.getByTestId('citation'));
+
+    const preview = screen.getByRole('dialog', { name: 'Извор 1' });
+
+    expect(preview).toHaveTextContent(RULES);
+    expect(preview).toHaveTextContent('Член 12 · Член 14');
     expect(screen.queryByTestId('source-panel')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('citation'));
+    fireEvent.click(
+      within(preview).getByRole('button', { name: 'Прикажи ги сите извори' }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const panel = screen.getByTestId('source-panel');
     const card = within(panel).getByTestId('source-document');
@@ -77,6 +87,22 @@ describe('inline citations', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it.each([
+    ['А [1]. Б [1].', ['1'], 'А. Б .'],
+    ['А [1], б **в [1]** г [2].', ['1', '2'], 'А, б в  г .'],
+    ['А [1]. Б [2]. В [1].', ['1', '2', '1'], 'А . Б . В .'],
+    ['А [1]. Б [1][2].', ['1', '1', '2'], 'А . Б .'],
+    ['Од [1]**јуни** [1].', ['1'], 'Од јуни .'],
+    ['А [1].\n\nБ [1].', ['1', '1'], 'А .Б .'],
+  ])('cites a repeated source once a paragraph: %s', (text, refs, shown) => {
+    render(<AssistantMessage message={answer(text, numbered)} />);
+
+    expect(
+      screen.getAllByTestId('citation').map((chip) => chip.dataset['number']),
+    ).toStrictEqual(refs);
+    expect(screen.getByTestId('answer-text').textContent.trim()).toBe(shown);
+  });
+
   it('keeps the literal text when the sources carry no numbers', () => {
     render(
       <AssistantMessage
@@ -86,6 +112,20 @@ describe('inline citations', () => {
 
     expect(screen.queryByTestId('citation')).not.toBeInTheDocument();
     expect(screen.getByTestId('answer-text')).toHaveTextContent('Види [1].');
+  });
+
+  it('keeps repeated literal numbers when the sources carry none', () => {
+    render(
+      <AssistantMessage
+        message={answer('Види [1]. И [1].', [
+          { id: 'q1', kind: 'faq', title: FEES },
+        ])}
+      />,
+    );
+
+    expect(screen.getByTestId('answer-text')).toHaveTextContent(
+      'Види [1]. И [1].',
+    );
   });
 
   it('leaves brackets inside code alone', () => {
