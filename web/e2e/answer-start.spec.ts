@@ -163,3 +163,19 @@ test('a queued question waits below the answer being read', async ({
   await expect.poll(() => questionTop(page, NEXT)).toBeCloseTo(REST, 0);
   await chatServer.close();
 });
+
+test('the arrow keeps following after a small scroll', async ({ page }) => {
+  const chatServer = await open(page);
+  await ask(page, FIRST);
+  await expectAtRest(page);
+
+  await wheel(page, 100);
+  await wheel(page, -60);
+  await page.getByRole('button', { name: ARROW }).click();
+  await expect(page.getByText('Ред 20 од одговорот.')).toBeInViewport();
+  await wheel(page, 50);
+
+  chatServer.releaseTail();
+  await expect(page.getByText(LAST_LINE)).toBeInViewport();
+  await chatServer.close();
+});

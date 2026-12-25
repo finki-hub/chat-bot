@@ -396,7 +396,12 @@ const ChatWorkspace = () => {
             onManageCredentials={openCredentialSettings}
             onPickSuggestion={
               // Suggestions bypass the composer's send gate, so hide them until the selected model is usable.
-              unavailable || !selectedModelAvailable ? undefined : submitMessage
+              unavailable || !selectedModelAvailable
+                ? undefined
+                : async (text) => {
+                    setQueuedQuestion(undefined);
+                    return submitMessage(text);
+                  }
             }
             onRetry={unavailable ? undefined : retry}
             queuedQuestion={queuedQuestion}

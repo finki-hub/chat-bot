@@ -160,12 +160,16 @@ export const ScrollToNewQuestion = ({
   const conversation = useStickToBottomContext();
   const atEnd = useAtEnd();
   const lastIdRef = useRef(questionId);
+  const wasBusyRef = useRef(false);
 
   // A new answer, also to an edited or repeated question, is read from its start.
   useLayoutEffect(() => {
-    if (busy) {
+    // The context changes while scrolling, which must not undo the arrow.
+    if (busy && !wasBusyRef.current) {
       conversation.targetScrollTop = null;
     }
+
+    wasBusyRef.current = busy;
   }, [busy, conversation]);
 
   // Before the page is painted, and so before it follows its new height.
