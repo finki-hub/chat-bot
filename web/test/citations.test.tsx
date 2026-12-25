@@ -92,6 +92,7 @@ describe('inline citations', () => {
     ['А [1], б **в [1]** г [2].', ['1', '2'], 'А, б в  г .'],
     ['А [1]. Б [2]. В [1].', ['1', '2', '1'], 'А . Б . В .'],
     ['А [1]. Б [1][2].', ['1', '1', '2'], 'А . Б .'],
+    ['Од [1]**јуни** [1].', ['1'], 'Од јуни .'],
     ['А [1].\n\nБ [1].', ['1', '1'], 'А .Б .'],
   ])('cites a repeated source once a paragraph: %s', (text, refs, shown) => {
     render(<AssistantMessage message={answer(text, numbered)} />);
@@ -111,6 +112,20 @@ describe('inline citations', () => {
 
     expect(screen.queryByTestId('citation')).not.toBeInTheDocument();
     expect(screen.getByTestId('answer-text')).toHaveTextContent('Види [1].');
+  });
+
+  it('keeps repeated literal numbers when the sources carry none', () => {
+    render(
+      <AssistantMessage
+        message={answer('Види [1]. И [1].', [
+          { id: 'q1', kind: 'faq', title: FEES },
+        ])}
+      />,
+    );
+
+    expect(screen.getByTestId('answer-text')).toHaveTextContent(
+      'Види [1]. И [1].',
+    );
   });
 
   it('leaves brackets inside code alone', () => {

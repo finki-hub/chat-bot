@@ -38,9 +38,9 @@ const finishedFadingRemarkPlugins = [
   ...finishedRemarkPlugins,
   remarkFadeWords,
 ] satisfies NonNullable<MessageResponseProps['remarkPlugins']>;
-// hast property names, which React receives as `data-ref` and `data-share`.
+// hast property names, which React receives as `data-ref` and the like.
 const allowedTags = {
-  [CITATION_TAG]: ['dataRef'],
+  [CITATION_TAG]: ['dataRef', 'dataRepeated'],
   [FADE_WORD_TAG]: [],
   [YEAR_BAR_TAG]: ['dataShare'],
 };

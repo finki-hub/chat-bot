@@ -135,35 +135,44 @@ const citationRuns = (parent: MarkdownNode): CitationRun[] => {
   return runs;
 };
 
-const STARTS_WITH_WORD = /^[\p{Letter}\p{Number}]/u;
+const ENDS_WORD = /^[\s\p{Punctuation}]/u;
 
-const dropRun = ({ nodes, parent }: CitationRun): void => {
+// The run stays in the tree, so its neighbours are not rebuilt; the chip hides
+// itself, or writes the numbers of an answer whose sources carry none.
+const markRepeated = ({ nodes, parent }: CitationRun): void => {
   const children = parent.children ?? [];
   const [first] = nodes;
   const start = first === undefined ? -1 : children.indexOf(first);
   const before = children[start - 1];
   const after = children[start + nodes.length];
-
   // "факултетот [1], а" must not become "факултетот , а".
-  if (
-    before?.type === 'text' &&
-    before.value !== undefined &&
-    !STARTS_WITH_WORD.test(after?.value ?? '')
-  ) {
-    before.value = before.value.trimEnd();
+  const spaced =
+    before?.value?.endsWith(' ') === true &&
+    (after === undefined || ENDS_WORD.test(after.value ?? ''));
+
+  if (spaced) {
+    before.value = before.value?.trimEnd() ?? '';
   }
 
-  parent.children = children.filter((child) => !nodes.includes(child));
+  for (const node of nodes) {
+    node.data = {
+      ...node.data,
+      hProperties: {
+        ...node.data?.hProperties,
+        dataRepeated: spaced && node === first ? 'spaced' : 'true',
+      },
+    };
+  }
 };
 
 // "A [1]. B [1]." cites the same source twice in a row: the last one in the
 // paragraph covers both.
-const dropRepeats = (node: MarkdownNode): void => {
+const markRepeats = (node: MarkdownNode): void => {
   if (node.type !== 'paragraph') {
     const children = node.children ?? [];
 
     for (const child of children) {
-      dropRepeats(child);
+      markRepeats(child);
     }
     return;
   }
@@ -172,13 +181,13 @@ const dropRepeats = (node: MarkdownNode): void => {
 
   for (const [index, run] of runs.entries()) {
     if (run.refs === runs[index + 1]?.refs) {
-      dropRun(run);
+      markRepeated(run);
     }
   }
 };
 
 // Runs after `remarkCitations`.
-export const remarkRepeatedCitations = () => dropRepeats;
+export const remarkRepeatedCitations = () => markRepeats;
 
 // The source card a citation number points at: the first source carrying it.
 export const sourceForRef = (

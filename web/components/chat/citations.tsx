@@ -1,7 +1,7 @@
 'use client';
 
 import { posthog } from 'posthog-js';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 
 import type { RetrievedSource } from '@/lib/api-types';
 
@@ -71,15 +71,20 @@ export const CitationProvider = ({
 // Discord answers) keep the literal text; a number the panel cannot show is dropped.
 export const CitationRef = ({
   'data-ref': rawRef,
+  'data-repeated': repeated,
 }: {
   'data-ref'?: string;
+  // Cited again right after; `spaced` when the space before it was taken out.
+  'data-repeated'?: string;
 }) => {
   const citations = useCitations();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const retrievedRef = Number(rawRef);
+  const literal = `${repeated === 'spaced' ? ' ' : ''}[${rawRef ?? ''}]`;
 
   if (citations === null || !Number.isSafeInteger(retrievedRef)) {
-    return <>{`[${rawRef ?? ''}]`}</>;
+    return <>{literal}</>;
   }
 
   const ref = citations.numbering.get(retrievedRef);
@@ -87,7 +92,11 @@ export const CitationRef = ({
     ref === undefined ? undefined : sourceForRef(citations.sources, ref);
 
   if (ref === undefined || source === undefined) {
-    return <>{citations.numbering.size > 0 ? null : `[${retrievedRef}]`}</>;
+    return <>{citations.numbering.size > 0 ? null : literal}</>;
+  }
+
+  if (repeated !== undefined) {
+    return null;
   }
 
   const [first, ...rest] = citations.sources.filter(
@@ -116,15 +125,21 @@ export const CitationRef = ({
           // Drawn by the stylesheet, so an exported table's cells leave it out.
           data-number={ref}
           data-testid="citation"
+          ref={chipRef}
           title={source.title}
           type="button"
         />
       </PopoverTrigger>
       <PopoverContent
         aria-label={`${t('sources.cite')} ${ref}`}
-        className="w-80 max-w-[calc(100vw-1.5rem)] p-3"
+        className="max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3"
         collisionPadding={12}
         data-testid="citation-preview"
+        onCloseAutoFocus={(event) => {
+          // A plain focus would scroll back from the card just opened.
+          event.preventDefault();
+          chipRef.current?.focus({ preventScroll: true });
+        }}
       >
         {first === undefined ? null : (
           <SourcePreview sources={[first, ...rest]} />
