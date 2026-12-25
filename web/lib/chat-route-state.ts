@@ -183,13 +183,14 @@ export const assistantState = (
       : {};
   const diagnostics = message.metadata?.diagnostics;
   const serverTotalMs = diagnostics?.serverTotalMs;
-  const serverTtftMs = diagnostics?.serverTtftMs;
+  const serverFirstTextMs = diagnostics?.serverFirstTextMs;
   const timing =
     message.metadata?.timing ??
     (typeof serverTotalMs === 'number'
       ? {
           totalMs: serverTotalMs,
-          ttftMs: typeof serverTtftMs === 'number' ? serverTtftMs : null,
+          ttftMs:
+            typeof serverFirstTextMs === 'number' ? serverFirstTextMs : null,
         }
       : undefined);
 

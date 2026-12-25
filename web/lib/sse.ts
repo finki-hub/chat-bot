@@ -188,6 +188,25 @@ const toSpans = (value: unknown): Record<string, number> => {
   return spans;
 };
 
+const toToolTimings = (
+  value: unknown,
+): NonNullable<MessageDiagnostics['tools']> => {
+  const items: readonly unknown[] = Array.isArray(value) ? value : [];
+  const tools: Array<{ ms: number; name: string }> = [];
+
+  for (const item of items) {
+    if (
+      isRecord(item) &&
+      typeof item['name'] === 'string' &&
+      typeof item['ms'] === 'number'
+    ) {
+      tools.push({ ms: item['ms'], name: item['name'] });
+    }
+  }
+
+  return tools;
+};
+
 // A `meta` frame carries timing OR tokens (emitted from different API layers), so each
 // section is mapped only when present and the two halves are deep-merged downstream.
 const toDiagnostics = (obj: Record<string, unknown>): MessageDiagnostics => {
@@ -195,7 +214,15 @@ const toDiagnostics = (obj: Record<string, unknown>): MessageDiagnostics => {
   const timing = obj['timing'];
 
   if (isRecord(timing)) {
-    diagnostics.serverTtftMs = asNumberOrNull(timing['ttft_ms']);
+    // An API without `first_event_ms` still sends the first event as `ttft_ms`.
+    const firstEventMs = asNumberOrNull(timing['first_event_ms']);
+    const ttftMs = asNumberOrNull(timing['ttft_ms']);
+    diagnostics.serverTtftMs = firstEventMs ?? ttftMs;
+    diagnostics.serverFirstTextMs = firstEventMs === null ? null : ttftMs;
+    diagnostics.modelMs = asNumberOrNull(timing['model_ms']);
+    diagnostics.modelTurns = asNumberOrNull(timing['model_turns']);
+    diagnostics.tokensPerSecond = asNumberOrNull(timing['tokens_per_sec']);
+    diagnostics.tools = toToolTimings(timing['tools']);
     diagnostics.serverTotalMs = asNumberOrNull(timing['total_ms']);
     diagnostics.thinkingMs = asNumberOrNull(timing['thinking_ms']);
     diagnostics.candidateCount = asNumberOrNull(timing['candidate_count']);
@@ -206,14 +233,20 @@ const toDiagnostics = (obj: Record<string, unknown>): MessageDiagnostics => {
   const tokens = obj['tokens'];
 
   if (isRecord(tokens)) {
-    const { input, output, total } = tokens;
+    const { cache_read: cached, input, output, reasoning, total } = tokens;
 
     if (
       typeof input === 'number' &&
       typeof output === 'number' &&
       typeof total === 'number'
     ) {
-      diagnostics.tokens = { input, output, total };
+      diagnostics.tokens = {
+        input,
+        output,
+        total,
+        ...(typeof cached === 'number' && { cached }),
+        ...(typeof reasoning === 'number' && { reasoning }),
+      };
     }
   }
 

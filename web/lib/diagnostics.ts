@@ -1,20 +1,26 @@
 import type { MessageDiagnostics } from '@/lib/api-types';
 
-// Output tokens over the generation window (first byte → done), rounded to whole
-// tokens/sec; null when the inputs to derive it are missing.
-export const formatThroughput = (
-  diagnostics: MessageDiagnostics,
-): null | string => {
-  const { serverTotalMs, serverTtftMs, tokens } = diagnostics;
-  if (
-    tokens === undefined ||
-    typeof serverTotalMs !== 'number' ||
-    typeof serverTtftMs !== 'number'
-  ) {
-    return null;
+import { toolCallLabel, toolCallShortLabel } from '@/lib/search-status';
+
+type ToolTime = { count: number; label: string; ms: number };
+
+// One row per label in first-use order; several tools can share a label.
+export const toolTimes = ({
+  tools = [],
+}: MessageDiagnostics): readonly ToolTime[] => {
+  const rows: ToolTime[] = [];
+
+  for (const { ms, name } of tools) {
+    const label = toolCallShortLabel(name) ?? toolCallLabel(name);
+    const seen = rows.find((row) => row.label === label);
+
+    if (seen === undefined) {
+      rows.push({ count: 1, label, ms });
+    } else {
+      seen.count += 1;
+      seen.ms += ms;
+    }
   }
-  const generationMs = serverTotalMs - serverTtftMs;
-  return generationMs <= 0 || tokens.output <= 0
-    ? null
-    : String(Math.round(tokens.output / (generationMs / 1_000)));
+
+  return rows;
 };

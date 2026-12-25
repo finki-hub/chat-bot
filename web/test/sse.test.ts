@@ -153,16 +153,22 @@ describe('parseProtocolV2', () => {
   it('maps meta frames to camelCase diagnostics, including a timing frame after done', async () => {
     // Mirrors the real wire order: tokens meta before done, timing meta after done.
     const events = await collect(
-      'event: meta\ndata: {"tokens":{"input":12,"output":34,"total":46},"cost":{"input_usd":0.001,"output_usd":0.002,"total_usd":0.003}}\n\n',
+      'event: meta\ndata: {"tokens":{"input":12,"output":34,"total":46,"cache_read":8,"reasoning":5},"cost":{"input_usd":0.001,"output_usd":0.002,"total_usd":0.003}}\n\n',
       DONE_FRAME,
-      'event: meta\ndata: {"timing":{"ttft_ms":120.5,"total_ms":980.2,"thinking_ms":340,"candidate_count":8,"top_distance":0.1234,"spans":{"retrieval.embed":42.1}}}\n\n',
+      'event: meta\ndata: {"timing":{"first_event_ms":120.5,"ttft_ms":640.1,"model_ms":510.4,"model_turns":2,"tokens_per_sec":88.8,"tools":[{"name":"get_course","ms":130.2,"ok":true},{"name":7}],"total_ms":980.2,"thinking_ms":340,"candidate_count":8,"top_distance":0.1234,"spans":{"retrieval.embed":42.1}}}\n\n',
     );
 
     expect(events).toStrictEqual([
       {
         diagnostics: {
           cost: { inputUsd: 0.001, outputUsd: 0.002, totalUsd: 0.003 },
-          tokens: { input: 12, output: 34, total: 46 },
+          tokens: {
+            cached: 8,
+            input: 12,
+            output: 34,
+            reasoning: 5,
+            total: 46,
+          },
         },
         type: 'meta',
       },
@@ -170,15 +176,30 @@ describe('parseProtocolV2', () => {
       {
         diagnostics: {
           candidateCount: 8,
+          modelMs: 510.4,
+          modelTurns: 2,
+          serverFirstTextMs: 640.1,
           serverTotalMs: 980.2,
           serverTtftMs: 120.5,
           spans: { 'retrieval.embed': 42.1 },
           thinkingMs: 340,
+          tokensPerSecond: 88.8,
+          tools: [{ ms: 130.2, name: 'get_course' }],
           topDistance: 0.1234,
         },
         type: 'meta',
       },
     ]);
+  });
+
+  it('reads ttft_ms as the first event when the API sends no first_event_ms', async () => {
+    const [event] = await collect(
+      'event: meta\ndata: {"timing":{"ttft_ms":120.5}}\n\n',
+    );
+
+    expect(event).toMatchObject({
+      diagnostics: { serverFirstTextMs: null, serverTtftMs: 120.5 },
+    });
   });
 
   it('maps source frames to typed retrieved sources and drops malformed entries', async () => {

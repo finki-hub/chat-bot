@@ -632,12 +632,16 @@ describe('AssistantMessage', () => {
     const msg: MyUIMessage = {
       id: 'a1',
       metadata: {
-        // 30 output tokens over a 1.5s window → 20 tok/s.
         diagnostics: {
           cost: { inputUsd: 0.00003, outputUsd: 0.00045, totalUsd: 0.00048 },
+          modelMs: 900,
+          modelTurns: 2,
+          serverFirstTextMs: 1_100,
           serverTotalMs: 1_700,
           serverTtftMs: 200,
-          tokens: { input: 10, output: 30, total: 40 },
+          tokens: { cached: 6, input: 10, output: 30, total: 40 },
+          tokensPerSecond: 20.4,
+          tools: [{ ms: 300, name: 'search_knowledge_base' }],
         },
         inferenceModel: 'claude-sonnet-4-6',
         responseId: '00000000-0000-4000-8000-000000000123',
@@ -658,6 +662,9 @@ describe('AssistantMessage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('брзина (ток./сек)')).toBeInTheDocument();
     expect(screen.getByText('20')).toBeInTheDocument();
+    expect(screen.getByText('време на моделот')).toBeInTheDocument();
+    expect(screen.getByText('токени (од кеш)')).toBeInTheDocument();
+    expect(screen.getByText('алатки')).toBeInTheDocument();
     expect(screen.getByText('цена')).toBeInTheDocument();
     expect(screen.getByText('$0.000480')).toBeInTheDocument();
   });

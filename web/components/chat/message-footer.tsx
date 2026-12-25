@@ -13,7 +13,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useCitations } from '@/lib/citation-context';
-import { formatThroughput } from '@/lib/diagnostics';
+import { toolTimes } from '@/lib/diagnostics';
 import { formatDuration } from '@/lib/duration';
 import { formatSpanLabel, t } from '@/lib/i18n';
 import { sourceGroupCount } from '@/lib/source-groups';
@@ -78,8 +78,95 @@ const ServerTiming = ({
         label={t('diagnostics.serverFirstByte')}
         value={formatMs(diagnostics.serverTtftMs)}
       />
+      {typeof diagnostics.serverFirstTextMs === 'number' ? (
+        <DiagnosticsRow
+          label={t('diagnostics.serverFirstText')}
+          value={formatMs(diagnostics.serverFirstTextMs)}
+        />
+      ) : null}
+      {typeof diagnostics.modelMs === 'number' ? (
+        <DiagnosticsRow
+          label={t('diagnostics.modelTime')}
+          value={formatMs(diagnostics.modelMs)}
+        />
+      ) : null}
+      {typeof diagnostics.modelTurns === 'number' &&
+      diagnostics.modelTurns > 0 ? (
+        <DiagnosticsRow
+          label={t('diagnostics.modelTurns')}
+          value={String(diagnostics.modelTurns)}
+        />
+      ) : null}
     </DiagnosticsGroup>
   );
+
+const ToolTimes = ({
+  diagnostics,
+}: {
+  diagnostics: NonNullable<Diagnostics>;
+}) => {
+  const tools = toolTimes(diagnostics);
+
+  return tools.length === 0 ? null : (
+    <DiagnosticsGroup>
+      <p className="text-muted-foreground/70">{t('diagnostics.tools')}</p>
+      {tools.map(({ count, label, ms }) => (
+        <DiagnosticsRow
+          key={label}
+          label={count > 1 ? `${label} ×${count}` : label}
+          value={formatMs(ms)}
+        />
+      ))}
+    </DiagnosticsGroup>
+  );
+};
+
+const isPositive = (value: number | undefined): value is number =>
+  value !== undefined && value > 0;
+
+const TokenUsage = ({
+  diagnostics,
+}: {
+  diagnostics: NonNullable<Diagnostics>;
+}) => {
+  const { tokens, tokensPerSecond } = diagnostics;
+
+  return tokens === undefined ? null : (
+    <DiagnosticsGroup>
+      <DiagnosticsRow
+        label={t('diagnostics.tokensTotal')}
+        value={String(tokens.total)}
+      />
+      <DiagnosticsRow
+        label={t('diagnostics.tokensInput')}
+        value={String(tokens.input)}
+      />
+      {isPositive(tokens.cached) ? (
+        <DiagnosticsRow
+          label={t('diagnostics.tokensCached')}
+          value={String(tokens.cached)}
+        />
+      ) : null}
+      <DiagnosticsRow
+        label={t('diagnostics.tokensOutput')}
+        value={String(tokens.output)}
+      />
+      {isPositive(tokens.reasoning) ? (
+        <DiagnosticsRow
+          label={t('diagnostics.tokensReasoning')}
+          value={String(tokens.reasoning)}
+        />
+      ) : null}
+      {typeof tokensPerSecond === 'number' ? (
+        <DiagnosticsRow
+          label={t('diagnostics.throughput')}
+          value={String(Math.round(tokensPerSecond))}
+        />
+      ) : null}
+      <CostDiagnosticsRow cost={diagnostics.cost} />
+    </DiagnosticsGroup>
+  );
+};
 
 const NO_DIAGNOSTICS: NonNullable<Diagnostics> = {};
 
@@ -95,8 +182,6 @@ const DiagnosticsCard = ({
   traceId?: string;
 }) => {
   const spans = Object.entries(diagnostics.spans ?? {});
-  const { tokens } = diagnostics;
-  const throughput = formatThroughput(diagnostics);
   const hasRetrievalShape =
     typeof diagnostics.candidateCount === 'number' ||
     typeof diagnostics.topDistance === 'number';
@@ -134,6 +219,7 @@ const DiagnosticsCard = ({
         </DiagnosticsGroup>
       ) : null}
       <ServerTiming diagnostics={diagnostics} />
+      <ToolTimes diagnostics={diagnostics} />
       {spans.length === 0 ? null : (
         <DiagnosticsGroup>
           <p className="text-muted-foreground/70">{t('diagnostics.stages')}</p>
@@ -166,29 +252,7 @@ const DiagnosticsCard = ({
           />
         </DiagnosticsGroup>
       ) : null}
-      {tokens === undefined ? null : (
-        <DiagnosticsGroup>
-          <DiagnosticsRow
-            label={t('diagnostics.tokensTotal')}
-            value={String(tokens.total)}
-          />
-          <DiagnosticsRow
-            label={t('diagnostics.tokensInput')}
-            value={String(tokens.input)}
-          />
-          <DiagnosticsRow
-            label={t('diagnostics.tokensOutput')}
-            value={String(tokens.output)}
-          />
-          {throughput === null ? null : (
-            <DiagnosticsRow
-              label={t('diagnostics.throughput')}
-              value={throughput}
-            />
-          )}
-          <CostDiagnosticsRow cost={diagnostics.cost} />
-        </DiagnosticsGroup>
-      )}
+      <TokenUsage diagnostics={diagnostics} />
     </div>
   );
 };

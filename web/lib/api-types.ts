@@ -187,12 +187,26 @@ export type FeedbackType = 'dislike' | 'like';
 export type MessageDiagnostics = {
   candidateCount?: null | number;
   cost?: { inputUsd: number; outputUsd: number; totalUsd: number };
+  // Time the model spent over all its turns, tools excluded.
+  modelMs?: null | number;
+  modelTurns?: null | number;
+  // The first text of the answer; unknown for answers stored before it was measured.
+  serverFirstTextMs?: null | number;
   serverTotalMs?: null | number;
+  // The first event of any kind, usually a tool call.
   serverTtftMs?: null | number;
   spans?: Record<string, number>;
   // Wall-clock before the answer: first thinking frame → first token.
   thinkingMs?: null | number;
-  tokens?: { input: number; output: number; total: number };
+  tokens?: {
+    cached?: number;
+    input: number;
+    output: number;
+    reasoning?: number;
+    total: number;
+  };
+  tokensPerSecond?: null | number;
+  tools?: ReadonlyArray<{ ms: number; name: string }>;
   topDistance?: null | number;
 };
 
@@ -233,13 +247,24 @@ export type ProtocolV2Event =
         cost?: { input_usd: number; output_usd: number; total_usd: number };
         timing?: {
           candidate_count: null | number;
+          first_event_ms?: null | number;
+          model_ms?: null | number;
+          model_turns?: number;
           spans: Record<string, number>;
           thinking_ms: null | number;
+          tokens_per_sec?: null | number;
+          tools?: ReadonlyArray<{ ms: number; name: string; ok: boolean }>;
           top_distance: null | number;
           total_ms: null | number;
           ttft_ms: null | number;
         };
-        tokens?: { input: number; output: number; total: number };
+        tokens?: {
+          cache_read?: number;
+          input: number;
+          output: number;
+          reasoning?: number;
+          total: number;
+        };
       };
       event: 'meta';
     }

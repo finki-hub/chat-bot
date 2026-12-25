@@ -27,14 +27,15 @@ const metadataFrom = (
   const serverTotalMs = isRecord(diagnostics)
     ? diagnostics['serverTotalMs']
     : undefined;
-  const serverTtftMs = isRecord(diagnostics)
-    ? diagnostics['serverTtftMs']
+  const serverFirstTextMs = isRecord(diagnostics)
+    ? diagnostics['serverFirstTextMs']
     : undefined;
   const derivedTiming =
     typeof serverTotalMs === 'number' && base['timing'] === undefined
       ? {
           totalMs: serverTotalMs,
-          ttftMs: typeof serverTtftMs === 'number' ? serverTtftMs : null,
+          ttftMs:
+            typeof serverFirstTextMs === 'number' ? serverFirstTextMs : null,
         }
       : undefined;
 

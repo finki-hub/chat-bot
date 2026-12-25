@@ -233,9 +233,7 @@ def _capture_chat_response(
     model_access_mode: Literal["sponsored", "byok", "ordinary"] = "ordinary",
 ) -> None:
     model = payload.inference_model
-    generation_ms: float | None = None
-    if timings.total_ms is not None and timings.ttft_ms is not None:
-        generation_ms = max(timings.total_ms - timings.ttft_ms, 0.0)
+    model_timing = observation.model_timing
 
     props: dict[str, object] = {
         "$ai_trace_id": str(response_id),
@@ -261,9 +259,12 @@ def _capture_chat_response(
         "outcome": outcome,
         "language": classify_language(payload.query),
         "query_script": classify_script(payload.query),
+        "first_event_ms": _ms(timings.first_event_ms),
         "ttft_ms": _ms(timings.ttft_ms),
         "thinking_ms": _ms(timings.thinking_ms),
-        "llm_generation_ms": _ms(generation_ms),
+        "llm_generation_ms": _ms(model_timing.total_ms) if model_timing.turns else None,
+        "model_turns": model_timing.turns,
+        "output_tokens_per_sec": _ms(model_timing.tokens_per_sec),
         "embedding_ms": _ms(timings.spans.get("retrieval.embed")),
         "retrieval_ms": _ms(timings.spans.get("retrieval.vector_search")),
         "rerank_ms": _ms(timings.spans.get("retrieval.rerank")),
@@ -317,7 +318,7 @@ def _capture_chat_response(
         props["chunks_above_threshold"] = timings.reranker_above_threshold
 
     if usage is not None:
-        props.update(_usage_props(model, usage, generation_ms))
+        props.update(_usage_props(model, usage))
     else:
         props["cost_known"] = False
 
@@ -327,9 +328,8 @@ def _capture_chat_response(
 def _usage_props(
     model: ChatModel,
     usage: dict[str, int],
-    generation_ms: float | None,
 ) -> dict[str, object]:
-    """The token counts, throughput and cost of one generation."""
+    """The token counts and cost of one generation."""
     input_tokens = usage["input"]
     output_tokens = usage["output"]
     props: dict[str, object] = {
@@ -340,12 +340,7 @@ def _usage_props(
         props["$ai_cache_read_input_tokens"] = usage["cache_read"]
     if usage.get("reasoning"):
         props["$ai_reasoning_tokens"] = usage["reasoning"]
-    if generation_ms and output_tokens:
-        props["output_tokens_per_sec"] = round(
-            output_tokens / (generation_ms / 1000.0),
-            1,
-        )
-    costs = cost_usd(model, input_tokens, output_tokens)
+    costs = cost_usd(model, input_tokens, output_tokens, usage.get("cache_read", 0))
     if costs is not None:
         props["$ai_input_cost_usd"] = round(costs[0], 6)
         props["$ai_output_cost_usd"] = round(costs[1], 6)
@@ -440,6 +435,19 @@ class _ChatStreamingResponse(StreamingResponse):
             await super().stream_response(send)
 
 
+def _agent_timing(observation: StreamObservation) -> dict[str, object]:
+    model = observation.model_timing
+    return {
+        "model_ms": _ms(model.total_ms) if model.turns else None,
+        "model_turns": model.turns,
+        "tokens_per_sec": _ms(model.tokens_per_sec),
+        "tools": [
+            {"name": run.name, "ms": _ms(run.ms), "ok": run.ok}
+            for run in observation.tool_runs
+        ],
+    }
+
+
 async def _instrument_stream(
     body: AsyncIterable[bytes | str | memoryview],
     *,
@@ -454,8 +462,9 @@ async def _instrument_stream(
     storage: DiscordStorage | None = None,
     gap_writes: tuple[RetrievalGapWrites, Database] | None = None,
 ) -> AsyncGenerator[bytes | str | memoryview]:
-    """Pass the SSE body through untouched, stamping TTFT, thinking and total, then
-    log one chat.timing line and emit a trailing ``meta`` frame with the same breakdown.
+    """Pass the SSE body through untouched, stamping the first event, the first answer
+    text (TTFT), thinking and total, then log one chat.timing line and emit a trailing
+    ``meta`` frame with the same breakdown.
 
     Thinking time spans the first ``thinking`` frame to the first ``token`` frame, so it
     lands in the same ``meta`` diagnostics as TTFT and total.
@@ -475,7 +484,7 @@ async def _instrument_stream(
     try:
         async with closing_stream(body) as stream:
             async for chunk in stream:
-                timings.mark_ttft()
+                timings.mark_first_event()
                 event_name = _sse_event_name(chunk)
                 if marking or not answered:
                     if marking:
@@ -486,6 +495,7 @@ async def _instrument_stream(
                             marking = False
                     if not answered and _is_answer_chunk(event_name, chunk):
                         answered = True
+                        timings.mark_ttft()
                 if event_name == "reset":
                     answer_parts.clear()
                 sniffed = _sniff_tokens(chunk)
@@ -524,7 +534,7 @@ async def _instrument_stream(
         raise
     finally:
         timings.mark_total()
-        record = timings.as_record()
+        record = {**timings.as_record(), **_agent_timing(observation)}
         if outcome == "completed" and not answered:
             outcome = "empty_answer"
         retrieval_hit = observation.search_hit
@@ -590,6 +600,7 @@ async def _instrument_stream(
                 payload.inference_model,
                 effective_usage["input"],
                 effective_usage["output"],
+                effective_usage.get("cache_read", 0),
             )
             if costs is not None:
                 meta_payload["cost"] = {
