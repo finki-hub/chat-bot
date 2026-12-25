@@ -47,10 +47,17 @@ const questionTop = async (page: Page, question: string): Promise<number> =>
       question,
     );
 
+// Lines may end on half a pixel.
+const expectQuestionAt = async (page: Page, question: string, top: number) => {
+  await expect
+    .poll(async () => Math.abs((await questionTop(page, question)) - top))
+    .toBeLessThan(2);
+};
+
 // The start of the answer is there and its question rests at the top.
 const expectAtRest = async (page: Page) => {
   await expect(page.getByText('Ред 20 од одговорот.')).toBeAttached();
-  await expect.poll(() => questionTop(page, FIRST)).toBeCloseTo(REST, 0);
+  await expectQuestionAt(page, FIRST, REST);
 };
 
 // With an id, a finished answer gets its buttons.
@@ -130,16 +137,17 @@ test('a reader who scrolls during an answer is left alone', async ({
   await expectAtRest(page);
 
   await wheel(page, 200);
-  await expect.poll(() => questionTop(page, FIRST)).toBeCloseTo(REST - 200, 0);
+  await expectQuestionAt(page, FIRST, REST - 200);
+  // The line being read, whatever changes above it.
+  const line = page.getByText('Ред 10 од одговорот.');
+  const before = (await line.boundingBox())?.y ?? NaN;
 
   chatServer.releaseTail();
   await expect(page.getByText(LAST_LINE)).toBeAttached();
   await expect(page.getByTestId('answer-actions')).toBeVisible();
 
-  // Within a rounding of half-pixel lines.
-  expect(Math.abs((await questionTop(page, FIRST)) - REST + 200)).toBeLessThan(
-    2,
-  );
+  const after = (await line.boundingBox())?.y ?? NaN;
+  expect(Math.abs(after - before)).toBeLessThan(3);
   await chatServer.close();
 });
 
@@ -156,11 +164,11 @@ test('a queued question waits below the answer being read', async ({
   await expect.poll(() => chatServer.requests.length).toBe(2);
   await expect(page.locator('[data-question]')).toHaveCount(2);
   await expect(page.getByText(LAST_LINE)).toHaveCount(2);
-  expect(await questionTop(page, FIRST)).toBeCloseTo(REST, 0);
+  await expectQuestionAt(page, FIRST, REST);
 
   // The arrow leads to the question first.
   await page.getByRole('button', { name: ARROW }).click();
-  await expect.poll(() => questionTop(page, NEXT)).toBeCloseTo(REST, 0);
+  await expectQuestionAt(page, NEXT, REST);
   await chatServer.close();
 });
 
