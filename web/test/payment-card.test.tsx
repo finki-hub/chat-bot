@@ -465,6 +465,62 @@ describe('payment cards', () => {
     expect(shown?.orderUrl).toBe(participation.url);
   });
 
+  const quotas = {
+    amountNote: CREDITS_NOTE,
+    creditPrices: [
+      ['Државна квота', 205, 'state'],
+      ['Кофинансирање', 410, 'cofinanced'],
+      ['Стручни студии за програмирање', 615, 'ssp'],
+    ].map(([label, price, id]) => ({
+      label: String(label),
+      price: Number(price),
+      url: `https://payments.finki-hub.com/participation/?choice=${String(id)}`,
+    })),
+    revenueCode: '723012',
+    title: 'Партиципација',
+    url: 'https://payments.finki-hub.com/participation/',
+  };
+
+  it.each([
+    [
+      'За **30 кредити** во државна квота, партиципацијата е **6.150 денари**.',
+      '?choice=state&credits=30',
+    ],
+    [
+      'Партиципацијата со кофинансирање за 24 кредити е 9.840 ден.',
+      '?choice=cofinanced&credits=24',
+    ],
+    // Two kinds of study, two amounts, master's studies, or no amount.
+    [
+      'За 30 кредити партиципацијата е 6.150 денари во државна квота, а со кофинансирање е двојно повеќе.',
+      '',
+    ],
+    [
+      'Во државна квота партиципацијата е 6.150 денари за 30 кредити и 7.380 денари за 36 кредити.',
+      '',
+    ],
+    [
+      'Во државна квота партиципацијата за 30 кредити е 6.150 денари, а за магистерски 900 евра.',
+      '',
+    ],
+    ['Партиципацијата во државна квота е 205 денари по кредит.', ''],
+    ['Во државна квота партиципацијата е 205 денари за 1 кредит.', ''],
+    [
+      'За 30 или 36 кредити во државна квота партиципацијата е 6.150 или 7.380 денари.',
+      '',
+    ],
+    [
+      'За 30 ECTS во државна квота партиципацијата е 6.150 денари.',
+      '?choice=state&credits=30',
+    ],
+  ])('opens participation on the quota and credits: %s', (answer, query) => {
+    const [shown] = selectPayments([{ ...payments, items: [quotas] }], answer);
+
+    expect(shown?.orderUrl).toBe(`${quotas.url}${query}`);
+    expect(shown?.amountNote).toBe(query === '' ? CREDITS_NOTE : undefined);
+    expect(shown?.variants?.length ?? 0).toBe(query === '' ? 0 : 1);
+  });
+
   it('knows a fee by the first part of its name next to its price', () => {
     const fee = {
       amount: 100,
