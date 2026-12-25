@@ -10,10 +10,12 @@ from langchain.agents.middleware import (
     ModelRequest,
     ModelResponse,
     ToolCallLimitMiddleware,
+    ToolErrorMiddleware,
 )
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import BaseTool
+from langgraph.prebuilt.tool_node import ToolCallRequest
 
 from app.llms.mcp import get_mcp_tools
 from app.llms.web_search import MAX_WEB_SEARCHES_PER_ANSWER, WEB_SEARCH_TOOL_NAME
@@ -151,6 +153,17 @@ class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):
             return await handler(request)
 
 
+_TOOL_UNAVAILABLE = (
+    "Алатката не врати одговор. Не го повторувај истото барање. Одговори со она "
+    "што го знаеш од другите алатки и кажи што не можеше да провериш."
+)
+
+
+def _tool_unavailable(_error: Exception, _request: ToolCallRequest) -> str:
+    # The stream already logs the failed call; the error text may name internal hosts.
+    return _TOOL_UNAVAILABLE
+
+
 def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
     return [
         ToolCallLimitMiddleware(
@@ -168,4 +181,6 @@ def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
             exit_behavior="end",
         ),
         AnswerOnLastModelCall(),
+        # Without this, one unreachable tool server ends the whole answer.
+        ToolErrorMiddleware(_tool_unavailable),
     ]
