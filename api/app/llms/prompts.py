@@ -11,7 +11,7 @@ from langchain_core.messages import (
 
 from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
-from app.utils.topic import classify_language
+from app.utils.topic import classify_script
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
 
@@ -31,9 +31,11 @@ _DISCORD_MARKDOWN_INSTRUCTIONS = _load_prompt("discord_format.txt")
 _WEB_MARKDOWN_INSTRUCTIONS = _load_prompt("web_format.txt")
 
 # The Macedonian context outweighs the system prompt's language rule, mostly at low
-# effort. Conditional, because some romanized Macedonian is classified as English.
+# effort. Conditional, because romanized Macedonian is also in Latin letters.
 _ENGLISH_ANSWER_NOTE = (
-    "If the question above is in English, write the whole answer in English."
+    "If the question above is in English, even when it contains Macedonian names, "
+    "answer in English unless it asks for another language. Keep official Macedonian names of requests, forms and "
+    "documents, with a short translation in brackets."
 )
 
 
@@ -62,7 +64,7 @@ def build_user_agent_prompt(context: str, prompt: str) -> str:
 <user_question>
 {escaped_prompt}
 </user_question>"""
-    if classify_language(prompt) == "en":
+    if classify_script(prompt) in {"latin", "mixed"}:
         return f"{user_prompt}\n\n{_ENGLISH_ANSWER_NOTE}"
     return user_prompt
 

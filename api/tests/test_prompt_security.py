@@ -95,14 +95,15 @@ def test_gpu_user_prompt_isolates_untrusted_history():
     ("question", "noted"),
     [
         ("How many credits can I enroll in per semester?", True),
+        ("What score do I need to get an E?", True),
+        ("When is the exam for Структурно програмирање?", True),
         ("Колку кредити може да запишам?", False),
-        ("kolku kosta zadocneto prijavuvanje na ispit", False),
     ],
 )
-def test_only_english_questions_get_the_answer_language_note(
+def test_questions_with_latin_letters_get_the_answer_language_note(
     question: str,
     noted: bool,
 ) -> None:
     prompt = build_user_agent_prompt("Извор: Правилник", question)
 
-    assert ("write the whole answer in English" in prompt) is noted
+    assert ("answer in English" in prompt) is noted
