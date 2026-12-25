@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from typing import Final
 
-_MIN_INITIAL_K: Final[int] = 30
+# Replaying cited answers, 20 per kind kept every cited source that 30 did, and the
+# reranker scores a third fewer passages, which is most of the search time.
+_MIN_INITIAL_K: Final[int] = 20
 
 
 @dataclass(frozen=True, slots=True)

@@ -95,7 +95,7 @@ def test_runner_execution_errors_are_not_quality_results(
         is_error = row["id"] in failed
         assert row["execution_status"] == ("error" if is_error else "completed")
         assert row["error_type"] == ("TimeoutError" if is_error else None)
-        assert row["effective_per_query_k"] == (None if is_error else 31)
+        assert row["effective_per_query_k"] == (None if is_error else 21)
         if is_error:
             assert f"[ANN-MISS] {row['id']}" not in captured.out
     if completed == 0:

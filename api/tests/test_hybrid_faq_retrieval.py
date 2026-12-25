@@ -150,7 +150,7 @@ def test_normalized_lexical_faq_reaches_existing_reranker(
         f"Наслов: {vector_faq.name}\nСодржина: {vector_faq.content}",
         f"Наслов: {faq.name}\nСодржина: {faq.content}",
     ]
-    assert lexical_limits == [31, 31]
+    assert lexical_limits == [21, 21]
     assert timings.transliteration_variant_added is True
     assert timings.lexical_search_outcome == "matched"
     assert timings.dense_faq_candidate_count == 1

@@ -2,17 +2,17 @@ from app.llms.retrieval_budget import retrieval_budget
 
 
 def test_retrieval_budget_preserves_raw_budget_when_requested_budget_is_default():
-    budget = retrieval_budget(30)
+    budget = retrieval_budget(20)
 
-    assert budget.initial_k == 30
-    assert budget.per_query_k == 31
+    assert budget.initial_k == 20
+    assert budget.per_query_k == 21
 
 
 def test_retrieval_budget_raises_small_requests_to_the_minimum():
     budget = retrieval_budget(5)
 
-    assert budget.initial_k == 30
-    assert budget.per_query_k == 31
+    assert budget.initial_k == 20
+    assert budget.per_query_k == 21
 
 
 def test_retrieval_budget_keeps_larger_explicit_budget():

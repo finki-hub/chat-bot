@@ -417,7 +417,7 @@ async def get_retrieved_context_with_sources(
     query: str,
     embedding_model: Model,
     *,
-    initial_k: int = 30,
+    initial_k: int = 20,
     top_k: int = 10,
     credentials: LlmProviderCredentials | None = None,
     citations: CitationRefs | None = None,
