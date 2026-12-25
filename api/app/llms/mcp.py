@@ -1,7 +1,8 @@
+import asyncio
 import logging
 import time
 from collections.abc import Sequence
-from typing import Protocol, assert_never
+from typing import Final, Protocol, assert_never
 
 from anyio import get_cancelled_exc_class
 from langchain_core.tools import BaseTool
@@ -20,6 +21,10 @@ logger = logging.getLogger(__name__)
 
 # FINKI Hub's MCP servers recognise this name when they report who calls them.
 _USER_AGENT = "finki-hub-chat-bot"
+
+# The background refresh runs this long before the list expires, so no answer waits.
+_REFRESH_LEAD_SECONDS: Final = 60.0
+_MIN_REFRESH_INTERVAL_SECONDS: Final = 30.0
 
 settings = Settings()
 
@@ -110,17 +115,40 @@ def _filter_tools[ToolT: NamedTool](
 
 async def get_mcp_tools() -> list[BaseTool]:
     """
-    Return a cached list of MCP tools, refreshing after MCP_TOOLS_TTL seconds.
-    This avoids creating a new MCP session on every request while still picking
-    up newly registered tools once the TTL expires.
+    Return the cached list of MCP tools, loading it only when missing or older than
+    MCP_TOOLS_TTL seconds. `keep_mcp_tools_fresh` normally reloads it before then.
     """
+    if (
+        mcp_tools is not None
+        and time.monotonic() - mcp_tools_fetched_at < settings.MCP_TOOLS_TTL
+    ):
+        return mcp_tools
+
+    return await _refresh_mcp_tools()
+
+
+async def keep_mcp_tools_fresh() -> None:
+    """Load the tool list now and reload it shortly before it expires, until cancelled."""
+    while True:
+        try:
+            await _refresh_mcp_tools()
+        except Exception:
+            logger.exception("Background refresh of MCP tools failed")
+        expires_in = (
+            0.0
+            if mcp_tools is None
+            else settings.MCP_TOOLS_TTL - (time.monotonic() - mcp_tools_fetched_at)
+        )
+        await asyncio.sleep(
+            max(expires_in - _REFRESH_LEAD_SECONDS, _MIN_REFRESH_INTERVAL_SECONDS),
+        )
+
+
+async def _refresh_mcp_tools() -> list[BaseTool]:
     global mcp_tools, mcp_tools_fetched_at  # ruff: ignore[PLW0603] -- this function owns the process-local TTL cache
 
     now = time.monotonic()
     ttl = settings.MCP_TOOLS_TTL
-
-    if mcp_tools is not None and (now - mcp_tools_fetched_at) < ttl:
-        return mcp_tools
 
     servers = settings.mcp_server_configs()
     if not servers:
@@ -129,8 +157,7 @@ async def get_mcp_tools() -> list[BaseTool]:
         return mcp_tools
 
     client = build_mcp_client()
-    # Timed only on an actual fetch (cache hits return above), so the span's presence on
-    # a request flags a refresh — and a degraded MCP server, which refetches every time.
+    # A no-op in the background; the span on a request flags an answer that had to wait.
     failed_server_names: list[str] = []
     successful_server_count = 0
     with timed("agent.mcp_tools"):

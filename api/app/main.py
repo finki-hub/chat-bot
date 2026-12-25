@@ -1,6 +1,7 @@
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import anyio
 from fastapi import FastAPI, Request, status
@@ -27,6 +28,7 @@ from app.api.questions import router as questions_router
 from app.api.recommendations import router as recommendations_router
 from app.api.retrieval_gap_writes import RetrievalGapWrites
 from app.data.connection import Database
+from app.llms.mcp import keep_mcp_tools_fresh
 from app.utils.exceptions import RetrievalError
 from app.utils.http_client import close_http_client, init_http_client
 from app.utils.logger import setup_logging
@@ -56,6 +58,20 @@ def _warn_on_insecure_defaults(current: Settings) -> None:
 
 
 @asynccontextmanager
+async def _background_mcp_refresh(current: Settings) -> AsyncGenerator[None]:
+    if not current.mcp_server_configs():
+        yield
+        return
+    task = asyncio.create_task(keep_mcp_tools_fresh())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+@asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
     App startup/shutdown: init DB and shared HTTP client.
@@ -76,7 +92,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     try:
         init_http_client()
         try:
-            yield
+            async with _background_mcp_refresh(current_settings):
+                yield
         finally:
             await close_http_client()
     finally:
