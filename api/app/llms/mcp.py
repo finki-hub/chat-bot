@@ -4,6 +4,7 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Final, Protocol, assert_never
 
+import httpx
 from anyio import get_cancelled_exc_class
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -16,6 +17,7 @@ from langchain_mcp_adapters.sessions import (
     SSEConnection,
     StreamableHttpConnection,
 )
+from mcp.shared._httpx_utils import create_mcp_http_client
 
 from app.utils.posthog_client import capture
 from app.utils.settings import McpServerSettings, Settings
@@ -32,6 +34,8 @@ _MIN_REFRESH_INTERVAL_SECONDS: Final = 60.0
 
 # The client itself would wait five minutes for a server that stopped responding.
 _TOOL_CALL_TIMEOUT_SECONDS: Final = 30.0
+# A call that ran out of time still closes its session on the same stuck server.
+_SESSION_CLOSE_TIMEOUT_SECONDS: Final = 2.0
 
 settings = Settings()
 
@@ -44,6 +48,23 @@ class NamedTool(Protocol):
 
 mcp_tools: list[BaseTool] | None = None
 mcp_tools_fetched_at: float = 0.0
+
+
+async def _limit_session_close(request: httpx.Request) -> None:
+    if request.method == "DELETE":
+        request.extensions["timeout"] = httpx.Timeout(
+            _SESSION_CLOSE_TIMEOUT_SECONDS,
+        ).as_dict()
+
+
+def _mcp_http_client(
+    headers: dict[str, str] | None = None,
+    timeout: httpx.Timeout | None = None,
+    auth: httpx.Auth | None = None,
+) -> httpx.AsyncClient:
+    client = create_mcp_http_client(headers=headers, timeout=timeout, auth=auth)
+    client.event_hooks["request"].append(_limit_session_close)
+    return client
 
 
 async def _limit_call_time(
@@ -96,7 +117,11 @@ def _connection_for_server(server: McpServerSettings) -> Connection:
     match server.transport:
         case "streamable_http":
             connection = StreamableHttpConnection(
-                {"url": server.url, "transport": "streamable_http"},
+                {
+                    "url": server.url,
+                    "transport": "streamable_http",
+                    "httpx_client_factory": _mcp_http_client,
+                },
             )
         case "sse":
             connection = SSEConnection(

@@ -133,6 +133,7 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
         "search": {
             "url": "https://search-mcp:8808/mcp",
             "transport": "streamable_http",
+            "httpx_client_factory": mcp._mcp_http_client,  # noqa: SLF001
             "headers": {
                 "User-Agent": "finki-hub-chat-bot",
                 "X-Api-Key": "search-key",
@@ -146,6 +147,7 @@ def test_build_mcp_client_uses_per_server_headers(monkeypatch):
         "partner": {
             "url": "https://partner.example/mcp",
             "transport": "streamable_http",
+            "httpx_client_factory": mcp._mcp_http_client,  # noqa: SLF001
             "headers": {
                 "Authorization": "Bearer fmcp_token",
                 "User-Agent": "finki-hub-chat-bot",
