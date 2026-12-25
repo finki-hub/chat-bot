@@ -182,7 +182,9 @@ test('short mobile viewports preserve a readable message region', async ({
     CONVERSATION_TITLE,
   );
   await expect(
-    page.getByRole('banner').getByRole('button', { name: 'Сподели разговор' }),
+    page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Дејства за разговорот' }),
   ).toBeVisible();
   await expect(disclaimer).toBeHidden();
   await expect

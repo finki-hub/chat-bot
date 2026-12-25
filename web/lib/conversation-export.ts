@@ -1,3 +1,5 @@
+import { posthog } from 'posthog-js';
+
 import type { MyUIMessage } from '@/lib/api-types';
 
 import {
@@ -118,4 +120,16 @@ export const downloadConversation = (
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, REVOKE_DELAY_MS);
+};
+
+export const exportConversation = (
+  title: string,
+  messages: readonly MyUIMessage[],
+): void => {
+  downloadConversation(title, messages);
+  /* eslint-disable camelcase -- PostHog event properties are snake_case. */
+  posthog.capture('conversation_exported', {
+    message_count: messages.length,
+  });
+  /* eslint-enable camelcase -- end of PostHog snake_case properties. */
 };

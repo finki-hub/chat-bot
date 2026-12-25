@@ -316,7 +316,6 @@ const ChatWorkspace = () => {
           activeId
             ? {
                 exportDisabled,
-                id: activeId,
                 messages,
                 sharing,
                 title: activeConversationTitle,

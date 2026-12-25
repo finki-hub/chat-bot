@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { t } from '@/lib/i18n';
+
 export type ConversationShareState =
   | {
       readonly copied: boolean;
@@ -25,6 +27,19 @@ const shareUrlFromResponseBody = (body: unknown): null | string =>
         location.origin,
       ).href
     : null;
+
+export type ActiveShareState = Extract<
+  ConversationShareState,
+  { readonly status: 'revoking' | 'shared' }
+>;
+
+export const isActiveShare = (
+  state: ConversationShareState,
+): state is ActiveShareState =>
+  state.status === 'shared' || state.status === 'revoking';
+
+export const shareLabel = (state: ConversationShareState): string =>
+  isActiveShare(state) ? t('header.shareShared') : t('header.share');
 
 export const useConversationSharing = (conversationId: null | string) => {
   const [state, setState] = useState<ConversationShareState>({
