@@ -50,6 +50,12 @@ const collapsedSourceMarkdownComponents = {
   ),
 } satisfies MarkdownComponents;
 
+// The preview lists the source's links below its excerpt.
+const previewMarkdownComponents = {
+  ...sourceMarkdownComponents,
+  a: ({ children }) => <span>{children}</span>,
+} satisfies MarkdownComponents;
+
 const sourceMarkdownPlugins = {} satisfies NonNullable<
   MessageResponseProps['plugins']
 >;
@@ -434,6 +440,54 @@ const SourceDocumentCard = ({
         title={first.title}
       />
     </li>
+  );
+};
+
+// What a citation chip shows beside itself: the source's head, the start of its
+// text and its links.
+export const SourcePreview = ({
+  sources,
+}: {
+  sources: readonly [RetrievedSource, ...RetrievedSource[]];
+}) => {
+  const [first] = sources;
+  const sections = groupSections(sources);
+  const snippet = sources.find((source) => source.snippet)?.snippet;
+
+  return (
+    <>
+      <SourceMeta
+        citeRef={groupRef(sources)}
+        source={first}
+      />
+      <p className="mt-1 text-sm leading-snug font-medium wrap-anywhere">
+        {first.title}
+      </p>
+      {sections.length > 0 ? (
+        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+          {sections.join(' · ')}
+        </p>
+      ) : null}
+      {snippet === undefined ? null : (
+        <div className="mt-1.5 line-clamp-5 max-h-32 text-xs leading-relaxed text-muted-foreground">
+          <MessageResponse
+            className="h-auto"
+            components={previewMarkdownComponents}
+            controls={false}
+            disallowedElements={disallowedSourceMarkdownElements}
+            mode="static"
+            plugins={sourceMarkdownPlugins}
+          >
+            {snippet}
+          </MessageResponse>
+        </div>
+      )}
+      <OutdatedNote source={first} />
+      <SourceLinks
+        links={groupLinks(sources)}
+        title={first.title}
+      />
+    </>
   );
 };
 

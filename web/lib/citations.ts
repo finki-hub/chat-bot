@@ -104,6 +104,82 @@ const transform = (node: MarkdownNode): void => {
 
 export const remarkCitations = () => transform;
 
+type CitationRun = {
+  nodes: MarkdownNode[];
+  parent: MarkdownNode;
+  refs: string;
+};
+
+// The runs of a paragraph in reading order, those inside bold text included.
+const citationRuns = (parent: MarkdownNode): CitationRun[] => {
+  const runs: CitationRun[] = [];
+  let open: CitationRun | undefined;
+
+  const children = parent.children ?? [];
+
+  for (const child of children) {
+    if (child.type === 'citation') {
+      if (open === undefined) {
+        open = { nodes: [], parent, refs: '' };
+        runs.push(open);
+      }
+
+      open.nodes.push(child);
+      open.refs += `[${child.data?.hProperties?.['dataRef'] ?? ''}]`;
+    } else {
+      open = undefined;
+      runs.push(...citationRuns(child));
+    }
+  }
+
+  return runs;
+};
+
+const STARTS_WITH_WORD = /^[\p{Letter}\p{Number}]/u;
+
+const dropRun = ({ nodes, parent }: CitationRun): void => {
+  const children = parent.children ?? [];
+  const [first] = nodes;
+  const start = first === undefined ? -1 : children.indexOf(first);
+  const before = children[start - 1];
+  const after = children[start + nodes.length];
+
+  // "факултетот [1], а" must not become "факултетот , а".
+  if (
+    before?.type === 'text' &&
+    before.value !== undefined &&
+    !STARTS_WITH_WORD.test(after?.value ?? '')
+  ) {
+    before.value = before.value.trimEnd();
+  }
+
+  parent.children = children.filter((child) => !nodes.includes(child));
+};
+
+// "A [1]. B [1]." cites the same source twice in a row: the last one in the
+// paragraph covers both.
+const dropRepeats = (node: MarkdownNode): void => {
+  if (node.type !== 'paragraph') {
+    const children = node.children ?? [];
+
+    for (const child of children) {
+      dropRepeats(child);
+    }
+    return;
+  }
+
+  const runs = citationRuns(node);
+
+  for (const [index, run] of runs.entries()) {
+    if (run.refs === runs[index + 1]?.refs) {
+      dropRun(run);
+    }
+  }
+};
+
+// Runs after `remarkCitations`.
+export const remarkRepeatedCitations = () => dropRepeats;
+
 // The source card a citation number points at: the first source carrying it.
 export const sourceForRef = (
   sources: readonly RetrievedSource[],

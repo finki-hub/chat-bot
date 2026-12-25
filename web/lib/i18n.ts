@@ -357,6 +357,7 @@ export const messages = {
   'sources.publishedDate': 'Датум на објава',
   'sources.sections': 'Делови',
   'sources.show': 'Прикажи извори',
+  'sources.showAll': 'Прикажи ги сите извори',
   'sources.title': 'Извори',
   'sources.web': 'Веб-страница',
   'table.close': 'Затвори',
