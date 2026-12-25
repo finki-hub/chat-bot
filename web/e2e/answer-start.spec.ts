@@ -139,14 +139,17 @@ test('a reader who scrolls during an answer is left alone', async ({
   await wheel(page, 200);
   await expectQuestionAt(page, FIRST, REST - 200);
   // The line being read, whatever changes above it.
-  const line = page.getByText('Ред 10 од одговорот.');
-  const before = (await line.boundingBox())?.y ?? NaN;
+  const lineTop = () =>
+    page
+      .getByText('Ред 10 од одговорот.')
+      .evaluate((line) => line.getBoundingClientRect().top);
+  const before = await lineTop();
 
   chatServer.releaseTail();
   await expect(page.getByText(LAST_LINE)).toBeAttached();
   await expect(page.getByTestId('answer-actions')).toBeVisible();
 
-  const after = (await line.boundingBox())?.y ?? NaN;
+  const after = await lineTop();
   expect(Math.abs(after - before)).toBeLessThan(3);
   await chatServer.close();
 });
