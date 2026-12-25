@@ -1242,12 +1242,21 @@ const paymentNameIndex = (answer: string, name: string): number => {
   return first;
 };
 
-// Whether the answer writes the amount, as "2.000" or "2000".
+// Numbers of denars, as "2.000 ден.", "**2000** денари" or "300 или 1.500
+// денари", but not "100 дена".
+const PRICES =
+  /\d(?:[\d\s*,./–-]|или|и|до){0,40}(?:ден(?!\p{Letter})|денар|мкд)/giu;
+const NUMBER = /\d+(?:\.\d{3})*(?:,\d+)?/gu;
+
+// Whether the answer writes the amount as a price.
 const writesAmount = (answer: string, amount: number | undefined): boolean =>
   amount !== undefined &&
-  (answer.match(/\d+(?:\.\d{3})*/gu) ?? []).some(
-    (number) => Number(number.replaceAll('.', '')) === amount,
-  );
+  (answer.match(PRICES) ?? [])
+    .flatMap((prices) => prices.match(NUMBER) ?? [])
+    .some(
+      (number) =>
+        Number(number.replaceAll('.', '').replace(',', '.')) === amount,
+    );
 
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
@@ -1272,12 +1281,14 @@ export const selectPayments = (
         )
         .map(({ label }) => label);
       // The order opens on a variant only when no other one can be meant: a
-      // wrong fee filled in is worse than one left to choose.
+      // wrong fee filled in is worse than one left to choose. Any mention of the
+      // fee "Мирување на студиите" also names its variant "Мирување".
       const only = variants.find(({ label }) => label === named[0]);
       const orderUrl =
         only !== undefined &&
         named.length === 1 &&
-        paymentNameIndex(answer, only.label) !== -1
+        paymentNameIndex(answer, only.label) !== -1 &&
+        paymentNameIndex(payment.title, only.label) === -1
           ? only.url
           : undefined;
       const indexes = [payment.title, ...variants.map(({ label }) => label)]
