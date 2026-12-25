@@ -49,6 +49,19 @@ const payments: PaymentsWidget = {
   type: 'payments',
 };
 
+const PAPERS = {
+  amount: 6_200,
+  revenueCode: '723019',
+  title: 'Документи по дипломирање',
+  url: 'https://payments.finki-hub.com/graduation/',
+};
+const INDEX = {
+  amount: 300,
+  revenueCode: '723019',
+  title: 'Индекс',
+  url: 'https://payments.finki-hub.com/index/',
+};
+
 describe('payment cards', () => {
   it('writes amounts the Macedonian way', () => {
     expect(denars(2_000)).toBe('2.000 ден.');
@@ -277,6 +290,20 @@ describe('payment cards', () => {
     );
 
     expect(shown?.orderUrl).toBe(url);
+  });
+
+  it.each([
+    // Words spread over the answer, together, and beside the price.
+    [PAPERS, '- оригинал диплома;\n- препораки и други документи.', 0],
+    [PAPERS, 'По дипломирањето се подигаат документите.', 1],
+    [PAPERS, 'По дипломирањето следи такса.\nДокументите се 6.200 денари.', 1],
+    // An everyday word, and the same word beside a price.
+    [INDEX, 'Понеси индекс и две фотографии.', 0],
+    [INDEX, 'Нов индекс чини 300 денари.', 1],
+  ])('takes a fee as named only when it is: %#', (item, answer, count) => {
+    expect(
+      selectPayments([{ ...payments, items: [item] }], answer),
+    ).toHaveLength(count);
   });
 
   it('gives no overall price when the variants differ', () => {

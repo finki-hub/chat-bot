@@ -1258,6 +1258,35 @@ const writesAmount = (answer: string, amount: number | undefined): boolean =>
         Number(number.replaceAll('.', '').replace(',', '.')) === amount,
     );
 
+// A sentence or a line; the dot in "2.000" ends neither.
+const SENTENCE = /(?:[^\n!.;?]|[!.;?](?!\s))+/gu;
+const MONEY = /\d{3}|денар|плат|плаќ|чин[аи]|цен[аи]|такс|трошо/iu;
+
+// Where the answer names the fee: all its words in one sentence, or anywhere
+// when its price is there too. Words spread over an answer mean nothing alone:
+// "диплома" and "други документи" are not "Документи по дипломирање". A fee of
+// one word and a set price, as "Индекс", is an everyday word unless its sentence
+// is about money.
+const feeIndex = (
+  answer: string,
+  name: string,
+  amount: number | undefined,
+): number => {
+  const oneWord = amount !== undefined && !NAME_BREAK.test(name);
+
+  for (const sentence of answer.matchAll(SENTENCE)) {
+    const index = paymentNameIndex(sentence[0], name);
+
+    if (index !== -1 && (!oneWord || MONEY.test(sentence[0]))) {
+      return sentence.index + index;
+    }
+  }
+
+  return !oneWord && writesAmount(answer, amount)
+    ? paymentNameIndex(answer, name)
+    : -1;
+};
+
 // The fees the answer names, by their title or one of their variants.
 export const selectPayments = (
   widgets: readonly ChatWidget[],
@@ -1276,7 +1305,7 @@ export const selectPayments = (
       const named = variants
         .filter(
           ({ amount, label }) =>
-            paymentNameIndex(answer, label) !== -1 ||
+            feeIndex(answer, label, undefined) !== -1 ||
             writesAmount(answer, amount),
         )
         .map(({ label }) => label);
@@ -1287,12 +1316,15 @@ export const selectPayments = (
       const orderUrl =
         only !== undefined &&
         named.length === 1 &&
-        paymentNameIndex(answer, only.label) !== -1 &&
+        feeIndex(answer, only.label, only.amount) !== -1 &&
         paymentNameIndex(payment.title, only.label) === -1
           ? only.url
           : undefined;
-      const indexes = [payment.title, ...variants.map(({ label }) => label)]
-        .map((name) => paymentNameIndex(answer, name))
+      const indexes = [
+        { amount: payment.amount, label: payment.title },
+        ...variants,
+      ]
+        .map(({ amount, label }) => feeIndex(answer, label, amount))
         .filter((index) => index !== -1);
 
       if (indexes.length > 0 && !found.has(payment.url)) {
