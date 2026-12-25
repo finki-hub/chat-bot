@@ -11,6 +11,7 @@ import {
 
 const FREEZE = 'Мирување на студиите';
 const FREEZE_ANSWER = 'Мирувањето на студиите чини 2.000 денари.';
+const PRICE = /ден\.$/u;
 const OTHER = 'Друга уплата кон ФИНКИ';
 const WITHDRAWAL = 'Испишување';
 const PAYEE = 'Трезор на Министерството за финансии, 100000000063095';
@@ -239,6 +240,66 @@ describe('payment cards', () => {
       expect(shown?.orderUrl).toBe(`${url}${query}`);
     },
   );
+
+  it('gives no overall price when the variants differ', () => {
+    render(
+      <ChatWidgets
+        answer="Дупликат индекс чини 1.500 денари."
+        widgets={[
+          {
+            ...payments,
+            items: [
+              {
+                amount: 300,
+                revenueCode: '723019',
+                title: 'Индекс',
+                url: 'https://payments.finki-hub.com/index/',
+                variants: [
+                  { amount: 300, label: 'Индекс-продолжение' },
+                  { amount: 1_500, label: 'Дупликат индекс' },
+                ],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(PRICE).map((price) => price.textContent),
+    ).toStrictEqual(['1.500 ден.', '300 ден.']);
+  });
+
+  it('adds the price per item to the variants', () => {
+    render(
+      <ChatWidgets
+        answer="Промената на студиска програма се плаќа."
+        widgets={[
+          {
+            ...payments,
+            items: [
+              {
+                amount: 2_000,
+                perItem: '200 ден. × Број на признаени испити',
+                revenueCode: '723019',
+                title: 'Промена на студиска програма',
+                url: 'https://payments.finki-hub.com/program-change/',
+                variants: [
+                  { amount: 2_000, label: 'Од иста акредитација' },
+                  { amount: 3_000, label: 'Од понова акредитација' },
+                ],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText('+ 200 ден. × Број на признаени испити'),
+    ).toBeVisible();
+    expect(screen.getByText('2.000 ден.')).toBeVisible();
+  });
 
   it('says when a copy did not work', async () => {
     vi.stubGlobal('navigator', {});

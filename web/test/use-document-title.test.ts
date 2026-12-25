@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { SITE_TITLE } from '@/lib/site-metadata';
 import { useDocumentTitle } from '@/lib/use-document-title';
 
 const TITLE = 'Школарина';
@@ -65,4 +66,31 @@ test('waits for an answer that finished while the connection was down', () => {
   rerender({ failed: false, status: 'ready', title: TITLE });
 
   expect(document.title).toBe(READY);
+});
+
+test('keeps the title when the page writes its own later', async () => {
+  const { unmount } = renderHook(useDocumentTitle, {
+    initialProps: { failed: false, status: 'ready', title: TITLE },
+  });
+  document.title = SITE_TITLE;
+
+  await expect.poll(() => document.title).toBe(TITLE);
+
+  unmount();
+  document.title = SITE_TITLE;
+  await Promise.resolve();
+
+  expect(document.title).toBe(SITE_TITLE);
+});
+
+test('writes the general title only once when it is the right one', async () => {
+  const write = vi.spyOn(document, 'title', 'set');
+  renderHook(useDocumentTitle, {
+    initialProps: { failed: false, status: 'ready', title: SITE_TITLE },
+  });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
+
+  expect(write).toHaveBeenCalledOnce();
 });

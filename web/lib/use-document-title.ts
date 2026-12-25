@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { t } from '@/lib/i18n';
+import { SITE_TITLE } from '@/lib/site-metadata';
 
 type UseDocumentTitleOptions = {
   readonly failed: boolean;
@@ -20,6 +21,7 @@ export const useDocumentTitle = ({
   const wasBusyRef = useRef(false);
   const answeredRef = useRef(false);
   const titleRef = useRef(title);
+  const shownRef = useRef<null | string>(null);
 
   useEffect(() => {
     if (busy) {
@@ -29,8 +31,34 @@ export const useDocumentTitle = ({
     }
     wasBusyRef.current = busy || (pending && wasBusyRef.current);
     titleRef.current = title;
-    document.title = answeredRef.current ? t('app.answerReady') : title;
+    shownRef.current = answeredRef.current ? t('app.answerReady') : title;
+    document.title = shownRef.current;
   }, [busy, failed, pending, title]);
+
+  // On a slow load the page's own title arrives after ours and replaces it.
+  // Stopped before the next page's title is written, hence the layout effect.
+  useLayoutEffect(() => {
+    const observer = new MutationObserver(() => {
+      const shown = shownRef.current;
+
+      // Writing the same title again would set this off forever.
+      if (
+        shown !== null &&
+        shown !== document.title &&
+        document.title === SITE_TITLE
+      ) {
+        document.title = shown;
+      }
+    });
+    observer.observe(document.head, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -39,6 +67,7 @@ export const useDocumentTitle = ({
       }
 
       answeredRef.current = false;
+      shownRef.current = titleRef.current;
       document.title = titleRef.current;
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
