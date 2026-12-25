@@ -204,6 +204,8 @@ describe('payment cards', () => {
     ['Дупликат индекс чини 1.500 денари.', '?choice=duplicate'],
     ['Индекс-продолжение чини 300 денари.', '?choice=extension'],
     ['Дупликат индекс е 1.500, а индекс-продолжение 300 денари.', ''],
+    ['Дупликат индекс се бара во рок од 300 дена.', '?choice=duplicate'],
+    ['Дупликат индекс чини **1.500** ден.', '?choice=duplicate'],
   ])(
     'opens the order on a variant only when it is clear: %s',
     (answer, query) => {
@@ -240,6 +242,41 @@ describe('payment cards', () => {
       expect(shown?.orderUrl).toBe(`${url}${query}`);
     },
   );
+
+  it('never chooses a variant that any mention of the fee names', () => {
+    const url = 'https://payments.finki-hub.com/study-freeze/';
+    const [shown] = selectPayments(
+      [
+        {
+          ...payments,
+          items: [
+            {
+              amount: 2_000,
+              revenueCode: '723019',
+              title: 'Мирување на студиите',
+              url,
+              variants: [
+                {
+                  amount: 2_000,
+                  label: 'Мирување',
+                  url: `${url}?choice=freeze`,
+                },
+                {
+                  amount: 2_000,
+                  label: 'Продолжување по мирување',
+                  url: `${url}?choice=resume`,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      // No price: both variants cost the same, so one would name them both.
+      'При враќање на студиите по мирување се плаќа такса.',
+    );
+
+    expect(shown?.orderUrl).toBe(url);
+  });
 
   it('gives no overall price when the variants differ', () => {
     render(
