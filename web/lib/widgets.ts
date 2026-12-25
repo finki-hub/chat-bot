@@ -1198,7 +1198,8 @@ export type ShownPayment = Payment & {
   payee: string;
 };
 
-const MAX_SHOWN_PAYMENTS = 3;
+// Five fees make up a semester.
+const MAX_SHOWN_PAYMENTS = 6;
 const STEM_LENGTH = 5;
 const MIN_NAME_WORD = 3;
 // "Индекс-продолжение" is two words, "Е-УКИМ" one.

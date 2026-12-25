@@ -488,6 +488,7 @@ export const messages = {
   'widgets.payment.denars': 'ден.',
   'widgets.payment.details': 'Детали',
   'widgets.payment.fill': 'Пополни уплатница',
+  'widgets.payment.fillShort': 'Пополни',
   'widgets.payment.payee': 'Примач',
   'widgets.payment.programme': 'Програма',
   'widgets.payment.purposeCode': 'Шифра на цел',

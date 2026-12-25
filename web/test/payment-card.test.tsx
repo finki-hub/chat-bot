@@ -312,6 +312,84 @@ describe('payment cards', () => {
     ).toHaveLength(count);
   });
 
+  it('lists several fees as rows that open', () => {
+    const fees = [
+      { amount: 1_000, title: 'Специфики на студиска програма' },
+      { amount: 350, title: 'Е-УКИМ' },
+      { amount: 750, title: 'ИКСА', when: 'зимски семестар' },
+    ].map((item, index) => ({
+      ...item,
+      revenueCode: '723012',
+      url: `https://payments.finki-hub.com/fee-${String(index)}/`,
+    }));
+    render(
+      <ChatWidgets
+        answer="Се плаќаат 1.000 денари за специфики на студиската програма, 350 денари за Е-УКИМ и 750 денари за ИКСА."
+        widgets={[{ ...payments, items: fees }]}
+      />,
+    );
+    const row = screen.getByRole('listitem', { name: 'ИКСА' });
+
+    expect(within(row).getByText('750 ден.')).toBeVisible();
+    expect(within(row).getByText('зимски семестар')).toBeVisible();
+    expect(
+      within(row).getByRole('link', { name: 'Пополни уплатница: ИКСА' }),
+    ).toHaveAttribute('href', 'https://payments.finki-hub.com/fee-2/');
+    expect(within(row).queryByText('723012')).toBeNull();
+
+    fireEvent.click(within(row).getByRole('button', { expanded: false }));
+
+    expect(within(row).getByText('723012')).toBeVisible();
+    expect(screen.getAllByText('723012')).toHaveLength(1);
+  });
+
+  it('says in a row what its price depends on', () => {
+    render(
+      <ChatWidgets
+        answer="Се плаќаат партиципација, ИКСА и 2.000 денари за продолжување."
+        widgets={[
+          {
+            ...payments,
+            items: [
+              {
+                amountNote: 'Се пресметува од бројот на кредити.',
+                revenueCode: '723012',
+                title: 'Партиципација',
+                url: 'https://payments.finki-hub.com/participation/',
+              },
+              {
+                amount: 750,
+                revenueCode: '723012',
+                title: 'ИКСА',
+                url: 'https://payments.finki-hub.com/iksa/',
+              },
+              {
+                amount: 2_000,
+                perItem: '200 ден. × Број на испити',
+                revenueCode: '723012',
+                title: 'Друго',
+                url: 'https://payments.finki-hub.com/other/',
+                variants: [
+                  {
+                    label: 'Продолжување',
+                    url: 'https://payments.finki-hub.com/other/?choice=resume',
+                  },
+                ],
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText('Се пресметува од бројот на кредити.'),
+    ).toBeVisible();
+    expect(screen.getByText('+ 200 ден. × Број на испити')).toBeVisible();
+    // The order opens on it, so the closed row names it.
+    expect(screen.getByText('Продолжување')).toBeVisible();
+  });
+
   it('gives no overall price when the variants differ', () => {
     render(
       <ChatWidgets
