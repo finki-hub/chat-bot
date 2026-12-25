@@ -1219,19 +1219,22 @@ const wordStartIndex = (haystack: string, stem: string): number => {
   return -1;
 };
 
+// Lower case, with "двегодишни" spelled as the labels do, "двогодишни".
+const nameText = (value: string): string =>
+  value.toLocaleLowerCase('mk').replaceAll('двегодишн', 'двогодишн');
+
 // Where the answer names the fee, its words inflected as they may be:
 // "мирувањето на студиите" names "Мирување на студиите". Every word of three
 // letters or more must start a word of the answer.
 const paymentNameIndex = (answer: string, name: string): number => {
-  const words = name
-    .toLocaleLowerCase('mk')
+  const words = nameText(name)
     .split(NAME_BREAK)
     .filter((word) => word.length >= MIN_NAME_WORD);
   let first = -1;
 
   for (const word of words) {
     const stem = word.slice(0, STEM_LENGTH);
-    const index = wordStartIndex(answer.toLocaleLowerCase('mk'), stem);
+    const index = wordStartIndex(nameText(answer), stem);
 
     if (index === -1) {
       return -1;
@@ -1321,6 +1324,10 @@ const feeIndex = (
     : -1;
 };
 
+// Studies whose participation depends on the credits: the order must not open on
+// the price of the others when the answer covers these too.
+const PER_CREDIT = /(?<!\p{Letter})(?:квот|кофинанс|стручни)/iu;
+
 // A variant labelled with its fee, as "Партиципација: Двогодишни магистерски
 // студии", concerns only some students: it shows only when the answer names it,
 // and without the fee. Its price then stands instead of how the others work
@@ -1328,6 +1335,7 @@ const feeIndex = (
 const shownVariants = (
   { amountNote, title, variants = [] }: Payment,
   named: readonly string[],
+  answer: string,
 ): Pick<ShownPayment, 'amountNote' | 'named' | 'variants'> => {
   const prefix = `${title}: `;
   const short = (label: string) =>
@@ -1337,9 +1345,11 @@ const shownVariants = (
     .map((variant) => ({ ...variant, label: short(variant.label) }));
 
   return {
-    amountNote: named.some((label) => label.startsWith(prefix))
-      ? undefined
-      : amountNote,
+    amountNote:
+      named.some((label) => label.startsWith(prefix)) &&
+      !PER_CREDIT.test(answer)
+        ? undefined
+        : amountNote,
     named: named.map((label) => short(label)),
     variants: kept.length > 0 ? kept : undefined,
   };
@@ -1367,7 +1377,7 @@ export const selectPayments = (
             writesAmount(answer, amount),
         )
         .map(({ label }) => label);
-      const shown = shownVariants(payment, named);
+      const shown = shownVariants(payment, named, answer);
       // The order opens on a variant only when no other one can be meant: a
       // wrong fee filled in is worse than one left to choose. Any mention of the
       // fee "Мирување на студиите" also names its variant "Мирување".
@@ -1376,7 +1386,10 @@ export const selectPayments = (
         only !== undefined &&
         named.length === 1 &&
         feeIndex(answer, only.label, only.amount) !== -1 &&
-        paymentNameIndex(payment.title, only.label) === -1
+        paymentNameIndex(payment.title, only.label) === -1 &&
+        !(
+          only.label.startsWith(`${payment.title}: `) && PER_CREDIT.test(answer)
+        )
           ? only.url
           : undefined;
       const indexes = [

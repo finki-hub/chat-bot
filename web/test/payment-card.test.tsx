@@ -62,6 +62,8 @@ const INDEX = {
   url: 'https://payments.finki-hub.com/index/',
 };
 
+const CREDITS_NOTE = 'Се пресметува од бројот на кредити.';
+
 describe('payment cards', () => {
   it('writes amounts the Macedonian way', () => {
     expect(denars(2_000)).toBe('2.000 ден.');
@@ -352,7 +354,7 @@ describe('payment cards', () => {
             ...payments,
             items: [
               {
-                amountNote: 'Се пресметува од бројот на кредити.',
+                amountNote: CREDITS_NOTE,
                 revenueCode: '723012',
                 title: 'Партиципација',
                 url: 'https://payments.finki-hub.com/participation/',
@@ -382,16 +384,14 @@ describe('payment cards', () => {
       />,
     );
 
-    expect(
-      screen.getByText('Се пресметува од бројот на кредити.'),
-    ).toBeVisible();
+    expect(screen.getByText(CREDITS_NOTE)).toBeVisible();
     expect(screen.getByText('+ 200 ден. × Број на испити')).toBeVisible();
     // The order opens on it, so the closed row names it.
     expect(screen.getByText('Продолжување')).toBeVisible();
   });
 
   const participation = {
-    amountNote: 'Се пресметува од бројот на кредити.',
+    amountNote: CREDITS_NOTE,
     revenueCode: '723012',
     title: 'Партиципација',
     url: 'https://payments.finki-hub.com/participation/',
@@ -418,7 +418,7 @@ describe('payment cards', () => {
     ],
     [
       'one',
-      'Партиципацијата за двогодишни магистерски студии е 38.438 денари.',
+      'Партиципацијата за двегодишни магистерски студии е 38.438 денари.',
       ['Двогодишни магистерски студии'],
       'https://payments.finki-hub.com/participation/?choice=masters-two-year',
     ],
@@ -444,7 +444,7 @@ describe('payment cards', () => {
     );
 
     expect(shown?.variants).toBeUndefined();
-    expect(shown?.amountNote).toBe('Се пресметува од бројот на кредити.');
+    expect(shown?.amountNote).toBe(CREDITS_NOTE);
     expect(shown?.orderUrl).toBe(participation.url);
     expect(
       selectPayments(
@@ -452,6 +452,17 @@ describe('payment cards', () => {
         'Двогодишните магистерски студии имаат 120 кредити.',
       ),
     ).toStrictEqual([]);
+  });
+
+  it("does not open the master's order when the answer covers a quota too", () => {
+    const [shown] = selectPayments(
+      [{ ...payments, items: [participation] }],
+      'Во државна квота партиципацијата е 6.150 денари, а за двогодишни магистерски студии 38.438 денари.',
+    );
+
+    expect(shown?.variants).toHaveLength(1);
+    expect(shown?.amountNote).toBe(CREDITS_NOTE);
+    expect(shown?.orderUrl).toBe(participation.url);
   });
 
   it('knows a fee by the first part of its name next to its price', () => {
