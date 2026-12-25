@@ -8,6 +8,7 @@ import {
   Conversation,
   ConversationContent,
   ConversationScrollButton,
+  ScrollToNewQuestion,
 } from '@/components/ai-elements/conversation';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { ActivityLine } from '@/components/chat/activity-line';
@@ -500,6 +501,9 @@ export const Thread = ({
           </div>
         ) : null}
       </ConversationContent>
+      <ScrollToNewQuestion
+        questionId={messages.findLast((m) => m.role === 'user')?.id}
+      />
       {messages.length === 0 ? null : <ConversationScrollButton />}
     </Conversation>
   );

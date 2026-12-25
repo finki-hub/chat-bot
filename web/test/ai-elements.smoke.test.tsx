@@ -23,6 +23,14 @@ const stickToBottom = vi.hoisted(() => {
   const Content = ({ children }: { readonly children?: ReactNode }) => (
     <div>{children}</div>
   );
+  // A view of 100 pixels at the start of 500.
+  const content = document.createElement('div');
+  const scroller = document.createElement('div');
+  Object.defineProperties(scroller, {
+    clientHeight: { value: 100 },
+    scrollHeight: { value: 500 },
+  });
+
   const Root = ({ children, initial, resize }: StickToBottomRootProps) => {
     rootProps.push({ initial, resize });
 
@@ -30,19 +38,27 @@ const stickToBottom = vi.hoisted(() => {
   };
   Root.Content = Content;
 
-  return { Root, rootProps, scrollToBottom };
+  return { content, Root, rootProps, scroller, scrollToBottom };
 });
 
 vi.mock('use-stick-to-bottom', () => ({
   StickToBottom: stickToBottom.Root,
   useStickToBottomContext: () => ({
-    isAtBottom: false,
+    contentRef: { current: stickToBottom.content },
+    scrollRef: { current: stickToBottom.scroller },
     scrollToBottom: stickToBottom.scrollToBottom,
   }),
 }));
 
 describe('ai-elements smoke', () => {
   beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        disconnect = vi.fn<() => void>();
+        observe = vi.fn<() => void>();
+      },
+    );
     stickToBottom.rootProps.length = 0;
     stickToBottom.scrollToBottom.mockClear();
   });
