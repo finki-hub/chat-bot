@@ -255,12 +255,14 @@ non-zero when the candidate introduces any new regression.
 
 ## Live answer regression set — `live_golden.jsonl`
 
-About 60 student questions asked through the running `/chat/` endpoint, so retrieval,
+About 85 student questions asked through the running `/chat/` endpoint, so retrieval,
 tools and the prompts are all exercised. Each case lists the facts the answer must
 contain and the text it must not. A fact is a group of accepted spellings, and amounts
 match however they are written ("1.500", "1 500", "1500"). Cases can also require one
 of a set of tools, a language (`mk`, `en` or `any`), and earlier turns in `history`.
-Facts come from the FAQs, so update a case when its FAQ changes.
+Facts come from the FAQs, so update a case when its FAQ changes. The questions about the
+calendar, exams, courses, people and rooms are answered from Directus: they ask about a
+given year or a fact that rarely changes, so that they do not go stale each semester.
 
 Run it inside the api container after a prompt, tool or model change, then compare with
 the previous run:
@@ -274,6 +276,7 @@ docker exec -w /app finki-hub-chat-bot-api-1 \
 
 `run` uses the container's `API_KEY` and prints every case as `PASS` or `FAIL`.
 `score --baseline` exits non-zero only when a case that passed before now fails.
-Answers vary between runs, so rerun a single failure with `run --only <id>` before
-treating it as a regression. The checks are lexical: read a failing answer before
+Answers vary between runs, so ask a failing case again with `run --only <id> --repeat 5`
+before treating it as a regression; with repeated answers `score --baseline` compares how
+many passed. `run --category calendar exams` runs only those categories. The checks are lexical: read a failing answer before
 changing the prompt or the case.

@@ -14,6 +14,7 @@ import re
 import sys
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -152,34 +153,42 @@ def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
     return tuple(failures)
 
 
-def load_results(path: Path) -> dict[str, LiveResult]:
-    results: dict[str, LiveResult] = {}
+def load_results(path: Path) -> dict[str, tuple[LiveResult, ...]]:
+    """The saved answers of each case: one for each time it was asked."""
+    results: dict[str, tuple[LiveResult, ...]] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
             row = json.loads(line)
-            results[row["id"]] = LiveResult(
+            result = LiveResult(
                 id=row["id"],
                 answer=row.get("answer", ""),
                 tools=tuple(row.get("tools", [])),
                 error=row.get("error"),
             )
+            results[result.id] = (*results.get(result.id, ()), result)
     return results
+
+
+def pass_rate(case: LiveCase, results: tuple[LiveResult, ...]) -> float:
+    if not results:
+        return 0.0
+    return sum(not score(case, result) for result in results) / len(results)
 
 
 def compare(
     cases: tuple[LiveCase, ...],
-    current: dict[str, LiveResult],
-    baseline: dict[str, LiveResult],
+    current: Mapping[str, tuple[LiveResult, ...]],
+    baseline: Mapping[str, tuple[LiveResult, ...]],
 ) -> tuple[list[str], list[str]]:
     regressed, fixed = [], []
     for case in cases:
         if case.id not in baseline:
             continue
-        before = not score(case, baseline[case.id])
-        after = not score(case, current.get(case.id))
-        if before and not after:
+        before = pass_rate(case, baseline[case.id])
+        after = pass_rate(case, current.get(case.id, ()))
+        if after < before:
             regressed.append(case.id)
-        elif after and not before:
+        elif after > before:
             fixed.append(case.id)
     return regressed, fixed
 
@@ -259,6 +268,8 @@ async def _run(args: argparse.Namespace) -> int:
     cases = load_cases(args.golden)
     if args.only:
         cases = tuple(case for case in cases if case.id in set(args.only))
+    if args.category:
+        cases = tuple(case for case in cases if case.category in set(args.category))
     limit = asyncio.Semaphore(args.concurrency)
 
     async def one(case: LiveCase) -> dict[str, Any]:
@@ -266,7 +277,9 @@ async def _run(args: argparse.Namespace) -> int:
             return await _ask(client, case, args)
 
     async with httpx.AsyncClient(timeout=args.timeout) as client:
-        rows = await asyncio.gather(*(one(case) for case in cases))
+        rows = await asyncio.gather(
+            *(one(case) for case in cases for _ in range(args.repeat))
+        )
     args.out.write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
         encoding="utf-8",
@@ -282,10 +295,14 @@ def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
     for case in cases:
         if case.id not in results:
             continue
-        failures = score(case, results[case.id])
-        failed += bool(failures)
-        status = "PASS" if not failures else "FAIL  " + "; ".join(failures)
-        print(f"{case.id}: {status}")
+        answers = results[case.id]
+        failing = [failures for r in answers if (failures := score(case, r))]
+        failed += bool(failing)
+        status = "FAIL" if failing else "PASS"
+        if len(answers) > 1:
+            status += f" {len(answers) - len(failing)}/{len(answers)}"
+        reasons = dict.fromkeys("; ".join(failures) for failures in failing)
+        print(f"{case.id}: {status}" + "".join(f"  {reason}" for reason in reasons))
     ran = sum(case.id in results for case in cases)
     print(f"\n{ran - failed}/{ran} passed")
     if baseline_path is None:
@@ -294,6 +311,13 @@ def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
     print(f"fixed: {', '.join(fixed) or '-'}")
     print(f"regressed: {', '.join(regressed) or '-'}")
     return int(bool(regressed))
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("expected at least 1")
+    return number
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -308,6 +332,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--concurrency", type=int, default=3)
     run.add_argument("--timeout", type=float, default=300)
     run.add_argument("--only", nargs="*", help="case ids to run")
+    run.add_argument("--category", nargs="*", help="categories to run")
+    run.add_argument(
+        "--repeat", type=_positive, default=1, help="times to ask every case"
+    )
     check = commands.add_parser("score", help="score saved answers")
     check.add_argument("results", type=Path)
     check.add_argument("--baseline", type=Path)
