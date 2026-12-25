@@ -83,6 +83,10 @@ def get_openai_llm(
         client_kwargs["reasoning"] = {"effort": "medium", "summary": "auto"}
     elif disable_reasoning and model in _REASONING_NONE_MODELS:
         client_kwargs["reasoning"] = {"effort": "none"}
+    elif (upstream_model or model.value) == Model.GPT_6_LUNA.value:
+        # As accurate as the default medium on student questions and faster; `none`
+        # makes mistakes when it has to combine course data.
+        client_kwargs["reasoning"] = {"effort": "low"}
     if forwards_top_p:
         client_kwargs["top_p"] = top_p
 
