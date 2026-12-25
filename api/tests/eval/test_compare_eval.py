@@ -185,7 +185,7 @@ def test_final_context_hit_marks_abstain_topk_as_leak():
         difficulty="abstain",
     )
 
-    final, rank = final_context_hit(example, ("none",), [("Q", "some-source")])
+    final, rank = final_context_hit(example, [("none",)], [("Q", "some-source")])
 
     assert final is True
     assert rank == 1

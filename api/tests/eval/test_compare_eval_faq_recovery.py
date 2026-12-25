@@ -52,6 +52,9 @@ def matched_runs(monkeypatch, tmp_path, initial_k):
         async def disconnect(self):
             return None
 
+    monkeypatch.setattr(
+        run_eval, "load_corpus_keys", AsyncMock(return_value={("Q", faq.name)})
+    )
     monkeypatch.setattr(run_eval, "Database", lambda **_kwargs: OfflineDatabase())
     monkeypatch.setattr(run_eval, "init_http_client", lambda: None)
     monkeypatch.setattr(run_eval, "close_http_client", AsyncMock())
