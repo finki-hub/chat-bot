@@ -524,8 +524,16 @@ def test_payment_card_keeps_checked_fees_and_their_order_pages() -> None:
                         "group": "Документи",
                         "amount": 300,
                         "variants": [
-                            {"label": "Индекс-продолжение", "amount": 300},
-                            {"label": "Дупликат индекс", "amount": 300.5},
+                            {
+                                "label": "Индекс-продолжение",
+                                "amount": 300,
+                                "url": "https://payments.finki-hub.com/index/?choice=extension",
+                            },
+                            {
+                                "label": "Дупликат индекс",
+                                "amount": 300.5,
+                                "url": "https://evil.example/index/?choice=duplicate",
+                            },
                         ],
                         "budget_account": "ФИНКИ: 160016170078813",
                         "revenue_code": "723012",
@@ -565,7 +573,11 @@ def test_payment_card_keeps_checked_fees_and_their_order_pages() -> None:
                 "group": "Документи",
                 "amount": 300,
                 "variants": [
-                    {"label": "Индекс-продолжение", "amount": 300},
+                    {
+                        "label": "Индекс-продолжение",
+                        "amount": 300,
+                        "url": "https://payments.finki-hub.com/index/?choice=extension",
+                    },
                     {"label": "Дупликат индекс", "amount": 300.5},
                 ],
                 "account": "ФИНКИ: 160016170078813",

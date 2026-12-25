@@ -34,6 +34,9 @@ _MAX_ROOMS: Final = 10
 _MAX_PAYMENTS: Final = 20
 _MAX_VARIANTS: Final = 12
 _PAYMENT_PAGE: Final = re.compile(r"https://payments\.finki-hub\.com/[a-z0-9-]+/")
+_PAYMENT_CHOICE: Final = re.compile(
+    r"https://payments\.finki-hub\.com/[a-z0-9-]+/\?choice=[a-z0-9-]+"
+)
 _MAX_EXAM_SESSIONS: Final = 8
 _MAX_EXAMS: Final = 30
 _MAX_BUILDINGS: Final = 6
@@ -192,6 +195,7 @@ class _Rooms(BaseModel):
 class _PaymentVariant(BaseModel):
     label: str = Field(min_length=1)
     amount: float | None = None
+    url: str | None = None
 
 
 class _Payment(BaseModel):
@@ -669,7 +673,15 @@ def _payment(payment: _Payment, purpose_code: str | None) -> dict[str, object] |
     ):
         return None
     variants = [
-        {"label": label, **_present(amount=_amount(variant.amount))}
+        {
+            "label": label,
+            **_present(
+                amount=_amount(variant.amount),
+                url=variant.url
+                if variant.url and _PAYMENT_CHOICE.fullmatch(variant.url)
+                else None,
+            ),
+        }
         for variant in payment.variants[:_MAX_VARIANTS]
         if (label := _clean(variant.label, 60)) is not None
     ]
