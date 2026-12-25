@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -28,6 +29,7 @@ def test_sponsored_preflight_rejects_error_streams(
 
     shell = shutil.which("sh")
     if shell is None:
+        assert not os.environ.get("CI"), "CI must provide sh"
         pytest.skip("requires a POSIX sh to execute the preflight script")
 
     result = subprocess.run(  # noqa: S603

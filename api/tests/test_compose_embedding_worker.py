@@ -57,9 +57,12 @@ def _render_compose(
     # Preserve the caller's environment so Docker can discover its CLI plugins
     # (notably on Windows/Docker Desktop), but override every Compose input the
     # test controls and drop ambient Compose state.
-    environment = {**os.environ, **_COMPOSE_ENVIRONMENT}
-    for key in ("COMPOSE_FILE", "COMPOSE_PROJECT_NAME", "COMPOSE_PROFILES"):
-        environment.pop(key, None)
+    ambient = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("COMPOSE_")
+    }
+    environment = {**ambient, **_COMPOSE_ENVIRONMENT}
 
     result = subprocess.run(  # noqa: S603
         command,
@@ -143,7 +146,8 @@ def _compose_is_available() -> bool:
 
 
 def test_compose_defines_embedding_worker_runtime_contract():
-    if not _compose_is_available():
+    # CI must fail rather than quietly lose this check.
+    if not os.environ.get("CI") and not _compose_is_available():
         pytest.skip("requires Docker Compose v2 to render the compose files")
 
     override = os.environ.get("COMPOSE_TEST_OVERRIDE")

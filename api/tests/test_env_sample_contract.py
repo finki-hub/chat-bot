@@ -42,13 +42,17 @@ def _sample_values() -> dict[str, str]:
     return values
 
 
-def _compose_defaults(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8")
-    defaults: dict[str, str] = {}
+def _compose_defaults(path: Path) -> dict[str, set[str]]:
+    text = "\n".join(
+        line
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    defaults: dict[str, set[str]] = {}
     for key in _TUNING_KEYS:
-        match = re.search(rf"\$\{{{key}:-([^}}]+)\}}", text)
-        if match is not None:
-            defaults[key] = match.group(1)
+        values = re.findall(rf"\$\{{{key}:-([^}}]+)\}}", text)
+        if values:
+            defaults[key] = set(values)
     return defaults
 
 
@@ -74,7 +78,7 @@ def test_compose_tuning_defaults_match_code_defaults() -> None:
             f"{compose_path.name} is missing tuning defaults: {sorted(missing)}"
         )
         mismatches = {
-            key: value for key, value in defaults.items() if value != _default(key)
+            key: values for key, values in defaults.items() if values != {_default(key)}
         }
         assert mismatches == {}, (
             f"{compose_path.name} defaults differ from Settings: {mismatches}"
