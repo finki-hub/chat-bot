@@ -542,7 +542,8 @@ def test_payment_card_keeps_the_prices_per_credit() -> None:
     )
 
     assert widget is not None
-    assert widget["items"][0]["creditPrices"] == [
+    [item] = cast("list[dict]", widget["items"])
+    assert item["creditPrices"] == [
         {"label": "Државна квота", "price": 205, "url": f"{page}?choice=state"},
     ]
 
