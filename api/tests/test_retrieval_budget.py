@@ -22,6 +22,10 @@ def test_retrieval_budget_keeps_larger_explicit_budget():
     assert budget.per_query_k == 91
 
 
+def test_retrieval_budget_keeps_enough_depth_for_each_variant():
+    assert retrieval_budget(20, variant_count=2).per_query_k == 16
+
+
 def test_retrieval_budget_splits_initial_k_across_variants():
     budget = retrieval_budget(30, variant_count=2)
 
