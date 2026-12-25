@@ -665,8 +665,20 @@ test('mobile sharing opens the system share menu with the link', async ({
     await route.fulfill({ json: { shareToken: 'token-1' } });
   });
   await page.goto('/?c=conversation-1');
-  await page.getByRole('button', { name: 'Споделен разговор' }).click();
+  const menu = page.getByRole('button', {
+    exact: true,
+    name: 'Дејства за разговорот',
+  });
+  const shareItem = page.getByRole('menuitem', { name: 'Споделен разговор' });
   const send = page.getByRole('button', { name: 'Испрати ја врската' });
+  await menu.click();
+  await shareItem.click();
+  await expect(send).toBeVisible();
+  // Closing the dialog leads back to the button that opened it.
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await shareItem.click();
   await expect(send).toBeVisible();
   // On a tablet the three actions stay inside the dialog.
   await page.setViewportSize({ height: 1_000, width: 820 });

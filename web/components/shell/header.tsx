@@ -5,8 +5,7 @@ import { PanelLeft, Plus } from 'lucide-react';
 import type { ConversationSharing } from '@/components/chat/use-conversation-sharing';
 import type { MyUIMessage } from '@/lib/api-types';
 
-import { ExportConversationButton } from '@/components/chat/export-conversation-button';
-import { ShareConversationButton } from '@/components/chat/share-conversation-button';
+import { ConversationMenu } from '@/components/chat/conversation-menu';
 import { ThemeToggle } from '@/components/shell/theme-toggle';
 import { IconButton, IconLink } from '@/components/ui/icon-controls';
 import { t } from '@/lib/i18n';
@@ -15,7 +14,6 @@ export type HeaderProps = {
   // The open conversation; phones show it here instead of in a second bar.
   conversation?: {
     readonly exportDisabled?: boolean;
-    readonly id: string;
     readonly messages: readonly MyUIMessage[];
     readonly sharing: ConversationSharing;
     readonly title: string;
@@ -90,14 +88,11 @@ export const Header = ({
         </IconLink>
         {conversation === undefined ? null : (
           <div className="flex items-center gap-2 roomy:hidden">
-            <ExportConversationButton
-              disabled={conversation.exportDisabled}
+            <ConversationMenu
+              exportDisabled={conversation.exportDisabled}
               messages={conversation.messages}
-              title={conversation.title}
-            />
-            <ShareConversationButton
-              conversationId={conversation.id}
               sharing={conversation.sharing}
+              title={conversation.title}
             />
             {onNewChat === undefined ? null : (
               <IconButton

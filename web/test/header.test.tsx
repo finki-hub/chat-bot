@@ -7,7 +7,6 @@ import { Header, type HeaderProps } from '@/components/shell/header';
 const NEW_CHAT = 'Нов разговор';
 
 const conversation: HeaderProps['conversation'] = {
-  id: 'c1',
   messages: [],
   sharing: {
     state: { status: 'idle' },

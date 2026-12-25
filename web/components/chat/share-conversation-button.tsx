@@ -2,11 +2,14 @@
 
 import { Check, Copy, LoaderCircle, Share2 } from 'lucide-react';
 import { posthog } from 'posthog-js';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import {
+  type ActiveShareState,
   type ConversationShareState,
   type ConversationSharing,
+  isActiveShare,
+  shareLabel,
   useConversationSharing,
 } from '@/components/chat/use-conversation-sharing';
 import { Button } from '@/components/ui/button';
@@ -23,18 +26,10 @@ import { IconButton } from '@/components/ui/icon-controls';
 import { Input } from '@/components/ui/input';
 import { t } from '@/lib/i18n';
 
-type ActiveShareState = Extract<
-  ConversationShareState,
-  { readonly status: 'revoking' | 'shared' }
->;
-
 // Phones and tablets only: on computers copying the link is quicker.
 const hasShareMenu = (): boolean =>
   typeof navigator.share === 'function' &&
   matchMedia('(pointer: coarse)').matches;
-
-const isActive = (state: ConversationShareState): state is ActiveShareState =>
-  state.status === 'shared' || state.status === 'revoking';
 
 const stopLabelFor = (state: ActiveShareState): string => {
   if (state.status === 'revoking') return t('header.shareRevoking');
@@ -133,61 +128,33 @@ const ActiveShare = ({
 
 // Sharing makes the conversation readable by anyone with the link, so it only
 // happens after the dialog says so and the user confirms.
-export const ShareConversationButton = ({
-  conversationId,
+export const ShareDialog = ({
+  children,
+  onCloseAutoFocus,
+  onOpenChange,
+  open,
   sharing,
 }: {
-  readonly conversationId: null | string;
-  // Passed when several buttons (mobile header, desktop bar) share one state.
-  readonly sharing?: ConversationSharing;
+  readonly children?: ReactNode;
+  readonly onCloseAutoFocus?: (event: Event) => void;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+  readonly sharing: ConversationSharing;
 }) => {
-  const own = useConversationSharing(
-    sharing === undefined ? conversationId : null,
-  );
-  const { copyShareUrl, revoke, share, state } = sharing ?? own;
-  const [open, setOpen] = useState(false);
-  const active = isActive(state);
-  const checking = state.status === 'checking';
+  const { copyShareUrl, revoke, share, state } = sharing;
+  const active = isActiveShare(state);
   const pending = state.status === 'pending';
-  const label = active ? t('header.shareShared') : t('header.share');
 
   return (
     <Dialog
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       open={open}
     >
-      <IconButton
-        aria-busy={checking}
-        aria-haspopup="dialog"
-        aria-label={label}
-        className="relative"
-        disabled={conversationId === null || checking}
-        onClick={() => {
-          setOpen(true);
-        }}
-        title={label}
+      {children}
+      <DialogContent
+        className="sm:max-w-md"
+        onCloseAutoFocus={onCloseAutoFocus}
       >
-        {checking ? (
-          <LoaderCircle
-            aria-hidden="true"
-            className="h-5 w-5 animate-spin"
-          />
-        ) : (
-          <Share2
-            aria-hidden="true"
-            className="h-5 w-5"
-          />
-        )}
-        {/* A shared conversation is public, so the header says so at a glance. */}
-        {active ? (
-          <span
-            aria-hidden="true"
-            className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
-            data-testid="share-active"
-          />
-        ) : null}
-      </IconButton>
-      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {active ? t('share.titleShared') : t('header.share')}
@@ -234,5 +201,69 @@ export const ShareConversationButton = ({
         )}
       </DialogContent>
     </Dialog>
+  );
+};
+
+// A shared conversation is public, so the header says so at a glance.
+export const ActiveShareDot = ({
+  state,
+}: {
+  readonly state: ConversationShareState;
+}) =>
+  isActiveShare(state) ? (
+    <span
+      aria-hidden="true"
+      className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
+      data-testid="share-active"
+    />
+  ) : null;
+
+export const ShareConversationButton = ({
+  conversationId,
+  sharing,
+}: {
+  readonly conversationId: null | string;
+  // Passed when several controls (phone menu, desktop bar) share one state.
+  readonly sharing?: ConversationSharing;
+}) => {
+  const own = useConversationSharing(
+    sharing === undefined ? conversationId : null,
+  );
+  const shown = sharing ?? own;
+  const [open, setOpen] = useState(false);
+  const checking = shown.state.status === 'checking';
+  const label = shareLabel(shown.state);
+
+  return (
+    <ShareDialog
+      onOpenChange={setOpen}
+      open={open}
+      sharing={shown}
+    >
+      <IconButton
+        aria-busy={checking}
+        aria-haspopup="dialog"
+        aria-label={label}
+        className="relative"
+        disabled={conversationId === null || checking}
+        onClick={() => {
+          setOpen(true);
+        }}
+        title={label}
+      >
+        {checking ? (
+          <LoaderCircle
+            aria-hidden="true"
+            className="h-5 w-5 animate-spin"
+          />
+        ) : (
+          <Share2
+            aria-hidden="true"
+            className="h-5 w-5"
+          />
+        )}
+        <ActiveShareDot state={shown.state} />
+      </IconButton>
+    </ShareDialog>
   );
 };
