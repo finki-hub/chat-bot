@@ -14,6 +14,7 @@ import re
 import sys
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -176,8 +177,8 @@ def pass_rate(case: LiveCase, results: tuple[LiveResult, ...]) -> float:
 
 def compare(
     cases: tuple[LiveCase, ...],
-    current: dict[str, tuple[LiveResult, ...]],
-    baseline: dict[str, tuple[LiveResult, ...]],
+    current: Mapping[str, tuple[LiveResult, ...]],
+    baseline: Mapping[str, tuple[LiveResult, ...]],
 ) -> tuple[list[str], list[str]]:
     regressed, fixed = [], []
     for case in cases:
