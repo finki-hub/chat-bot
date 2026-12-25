@@ -16,7 +16,6 @@ import { useCitations } from '@/lib/citation-context';
 import { toolTimes } from '@/lib/diagnostics';
 import { formatDuration } from '@/lib/duration';
 import { formatSpanLabel, t } from '@/lib/i18n';
-import { toolCallLabel, toolCallShortLabel } from '@/lib/search-status';
 import { sourceGroupCount } from '@/lib/source-groups';
 
 type Diagnostics = NonNullable<MyUIMessage['metadata']>['diagnostics'];
@@ -101,12 +100,6 @@ const ServerTiming = ({
     </DiagnosticsGroup>
   );
 
-const toolTimeLabel = (name: string, count: number): string => {
-  const label = toolCallShortLabel(name) ?? toolCallLabel(name);
-
-  return count > 1 ? `${label} ×${count}` : label;
-};
-
 const ToolTimes = ({
   diagnostics,
 }: {
@@ -117,10 +110,10 @@ const ToolTimes = ({
   return tools.length === 0 ? null : (
     <DiagnosticsGroup>
       <p className="text-muted-foreground/70">{t('diagnostics.tools')}</p>
-      {tools.map(({ count, ms, name }) => (
+      {tools.map(({ count, label, ms }) => (
         <DiagnosticsRow
-          key={name}
-          label={toolTimeLabel(name, count)}
+          key={label}
+          label={count > 1 ? `${label} ×${count}` : label}
           value={formatMs(ms)}
         />
       ))}

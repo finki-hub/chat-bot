@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
 import { toolTimes } from '@/lib/diagnostics';
+import { t } from '@/lib/i18n';
 
 describe('toolTimes', () => {
-  it('adds up repeated calls and keeps first-use order', () => {
+  it('adds up calls with the same label and keeps first-use order', () => {
     expect(
       toolTimes({
         tools: [
           { ms: 900, name: 'search_knowledge_base' },
           { ms: 120, name: 'get_course' },
           { ms: 600, name: 'search_knowledge_base' },
+          { ms: 80, name: 'list_courses' },
         ],
       }),
     ).toStrictEqual([
-      { count: 2, ms: 1_500, name: 'search_knowledge_base' },
-      { count: 1, ms: 120, name: 'get_course' },
+      {
+        count: 2,
+        label: t('searchToolShort.search_knowledge_base'),
+        ms: 1_500,
+      },
+      { count: 2, label: t('toolLabel.courses'), ms: 200 },
     ]);
   });
 

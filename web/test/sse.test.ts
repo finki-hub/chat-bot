@@ -192,6 +192,16 @@ describe('parseProtocolV2', () => {
     ]);
   });
 
+  it('reads ttft_ms as the first event when the API sends no first_event_ms', async () => {
+    const [event] = await collect(
+      'event: meta\ndata: {"timing":{"ttft_ms":120.5}}\n\n',
+    );
+
+    expect(event).toMatchObject({
+      diagnostics: { serverFirstTextMs: null, serverTtftMs: 120.5 },
+    });
+  });
+
   it('maps source frames to typed retrieved sources and drops malformed entries', async () => {
     const events = await collect(
       'event: sources\ndata: {"sources":[{"id":"q1","kind":"faq","title":"Упис","links":[{"label":"iKnow","url":"https://iknow.ukim.mk/"}],"snippet":"Упис преку iKnow."},{"id":"bad","kind":"unknown","title":"bad"},{"id":"c1","kind":"chunk","title":"Статут","authority_url":"https://www.finki.ukim.mk/documents/statute","current_status":"current","document_date":"2019-06-06","last_verified":"2026-08-31","section":"Член 12","chunk_index":4,"links":[{"label":"Статут","url":"https://raw.githubusercontent.com/finki-hub/documents/main/raw/statut_i_delovnik.pdf"}],"snippet":"Правила."}]}\n\n',

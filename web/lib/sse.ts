@@ -214,8 +214,11 @@ const toDiagnostics = (obj: Record<string, unknown>): MessageDiagnostics => {
   const timing = obj['timing'];
 
   if (isRecord(timing)) {
-    diagnostics.serverTtftMs = asNumberOrNull(timing['first_event_ms']);
-    diagnostics.serverFirstTextMs = asNumberOrNull(timing['ttft_ms']);
+    // An API without `first_event_ms` still sends the first event as `ttft_ms`.
+    const firstEventMs = asNumberOrNull(timing['first_event_ms']);
+    const ttftMs = asNumberOrNull(timing['ttft_ms']);
+    diagnostics.serverTtftMs = firstEventMs ?? ttftMs;
+    diagnostics.serverFirstTextMs = firstEventMs === null ? null : ttftMs;
     diagnostics.modelMs = asNumberOrNull(timing['model_ms']);
     diagnostics.modelTurns = asNumberOrNull(timing['model_turns']);
     diagnostics.tokensPerSecond = asNumberOrNull(timing['tokens_per_sec']);
