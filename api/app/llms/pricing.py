@@ -22,7 +22,6 @@ HOSTED_PRICING: dict[Model, tuple[float, float]] = {
     Model.CLAUDE_OPUS_5_6: (4.00, 20.00),
     Model.CLAUDE_SONNET_5_6: (2.00, 10.00),
     Model.CLAUDE_HAIKU_5_5: (0.10, 0.50),
-    Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214: (0.15, 0.60),
     Model.OPENROUTER_QWEN4_MAX: (1.425, 4.275),
 }
 

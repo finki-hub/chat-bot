@@ -50,9 +50,11 @@ class _ReasoningConfig(TypedDict, total=False):
 
 
 def _reasoning_config(model: Model, requested: bool) -> _ReasoningConfig:
-    enabled = requested or model in OPENROUTER_MANDATORY_REASONING_MODELS
-    if not enabled:
-        return {"effort": "none"}
+    if not requested:
+        # Mandatory models cannot stop reasoning; high effort could spend a title's
+        # whole token budget before any text.
+        mandatory = model in OPENROUTER_MANDATORY_REASONING_MODELS
+        return {"effort": "low" if mandatory else "none"}
     effort = _REASONING_EFFORT_BY_MODEL.get(model)
     return {} if effort is None else {"effort": effort}
 

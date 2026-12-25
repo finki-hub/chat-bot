@@ -15,7 +15,6 @@ from app.llms.pricing import HOSTED_PRICING, cost_usd
         (Model.GEMINI_HELIUM, (1.50, 7.50)),
         (Model.GEMINI_4_NEON, (3.00, 15.00)),
         (Model.CLAUDE_FABLE_5_2, (8.00, 40.00)),
-        (Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214, (0.15, 0.60)),
         (Model.OPENROUTER_QWEN4_MAX, (1.425, 4.275)),
     ],
 )
@@ -31,6 +30,10 @@ def test_new_curated_models_have_static_token_price_estimates(
     )
 
 
-def test_replacement_models_without_verified_prices_remain_unpriced() -> None:
-    assert Model.OPENROUTER_GROK_4_7 not in HOSTED_PRICING
-    assert cost_usd(Model.OPENROUTER_GROK_4_7, 1_000_000, 1_000_000) is None
+@pytest.mark.parametrize(
+    "model",
+    [Model.OPENROUTER_GROK_4_7, Model.OPENROUTER_DEEPSEEK_V4_1_FLASH_1214],
+)
+def test_models_without_reliable_prices_remain_unpriced(model: Model) -> None:
+    assert model not in HOSTED_PRICING
+    assert cost_usd(model, 1_000_000, 1_000_000) is None

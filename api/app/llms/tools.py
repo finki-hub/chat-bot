@@ -94,7 +94,7 @@ _LAST_CALL_NOTE = (
 
 
 def _is_claude(model: object) -> bool:
-    return isinstance(model, ChatAnthropic) and model.model.startswith("claude-")
+    return isinstance(model, ChatAnthropic) and "claude" in model.model
 
 
 class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):

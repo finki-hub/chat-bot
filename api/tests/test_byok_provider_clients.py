@@ -779,7 +779,7 @@ def test_openrouter_client_disables_optional_reasoning(monkeypatch) -> None:
         Model.OPENROUTER_GROK_4_7,
     ],
 )
-def test_openrouter_client_keeps_mandatory_reasoning_enabled(
+def test_openrouter_client_lowers_mandatory_reasoning_when_off(
     monkeypatch,
     model: Model,
 ) -> None:
@@ -805,7 +805,7 @@ def test_openrouter_client_keeps_mandatory_reasoning_enabled(
         ),
     )
 
-    assert captured[0]["reasoning"] == {"effort": "high"}
+    assert captured[0]["reasoning"] == {"effort": "low"}
 
 
 @pytest.mark.parametrize(

@@ -331,10 +331,13 @@ def _last_request(model: BaseChatModel) -> ModelRequest:
     return last
 
 
-def test_last_call_keeps_the_tool_list_for_claude() -> None:
+@pytest.mark.parametrize(
+    "model_name", ["claude-sonnet-5-6", "anthropic/claude-sonnet-5-6"]
+)
+def test_last_call_keeps_the_tool_list_for_claude(model_name: str) -> None:
     # Claude answers 400 when the tools before its thinking blocks have changed.
     llm = ChatAnthropic(  # type: ignore[call-arg]
-        model="claude-sonnet-5-6",
+        model=model_name,
         api_key=SecretStr("key"),
         thinking={"type": "adaptive"},
         max_tokens=1024,
