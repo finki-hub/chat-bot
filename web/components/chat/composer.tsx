@@ -1,6 +1,7 @@
 import { posthog } from 'posthog-js';
 import {
   type KeyboardEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -39,10 +40,6 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   !e.shiftKey &&
   !e.nativeEvent.isComposing &&
   !(typeof matchMedia === 'function' && matchMedia(TOUCH_ONLY_QUERY).matches);
-
-// The send button becomes the stop button, so the second click of a double-click
-// would stop the answer it just asked for.
-const DOUBLE_CLICK_MS = 500;
 
 export type ComposerProps = {
   answerFailed?: boolean;
@@ -131,7 +128,6 @@ const useSubmission = ({
   const [submitting, setSubmitting] = useState(false);
   // State updates too late to stop a second click in the same frame.
   const submittingRef = useRef(false);
-  const askedAtRef = useRef(-Infinity);
   const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const modelPending = !modelAvailable && loading;
   const submitBlocked = [
@@ -186,16 +182,17 @@ const useSubmission = ({
     } else if (modelPending) {
       hold(false);
     } else {
-      askedAtRef.current = performance.now();
       void submit(false);
     }
   };
 
-  const onButtonClick = () => {
+  const onButtonClick = (event: MouseEvent) => {
+    // The first click of a double-click turned the button into Stop, so the second
+    // would stop the answer just asked for.
+    if (event.detail > 1) {
+      return;
+    }
     if (isBusy) {
-      if (performance.now() - askedAtRef.current < DOUBLE_CLICK_MS) {
-        return;
-      }
       cancel();
       onStop();
     } else if (waiting) {

@@ -420,42 +420,16 @@ describe('Composer', () => {
   });
 
   it('does not stop the answer on the second click of a double-click', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1_000);
-    const onStop = vi.fn<() => void>();
-    const onSubmit = vi
-      .fn<(text: string) => Promise<boolean>>()
-      .mockResolvedValue(true);
-    const view = render(
-      loadingComposer(onSubmit, {
-        models: MODELS,
-        modelsLoading: false,
-        onStop,
-      }),
-    );
-    fireEvent.change(screen.getByTestId(COMPOSER_INPUT_TEST_ID), {
-      target: { value: 'Прашање' },
-    });
-    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
-    view.rerender(
-      loadingComposer(onSubmit, {
-        models: MODELS,
-        modelsLoading: false,
-        onStop,
-        status: 'submitted',
-      }),
-    );
+    const { onStop } = setup({ status: 'submitted' });
+    const button = screen.getByTestId(SUBMIT_TEST_ID);
 
-    now.mockReturnValue(1_200);
-    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
+    fireEvent.click(button, { detail: 2 });
 
     expect(onStop).not.toHaveBeenCalled();
 
-    now.mockReturnValue(1_600);
-    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
+    fireEvent.click(button, { detail: 1 });
 
     expect(onStop).toHaveBeenCalledOnce();
-
-    now.mockRestore();
   });
 
   it('calls onStop when the submit button is clicked while streaming', () => {
