@@ -1,5 +1,7 @@
 import logging
+import signal
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Protocol
 from uuid import UUID
@@ -267,7 +269,12 @@ def default_dependencies() -> WorkerDependencies:
 def main() -> None:
     """Start the reconnect-safe embedding invalidation worker command."""
     setup_logging(level=Settings().LOG_LEVEL)
-    anyio.run(run_worker, default_dependencies())
+    # The container's first process ignores SIGTERM unless it is handled, and a
+    # deploy then waits for the kill timeout with the API down. As SIGINT it
+    # cancels the worker, which closes its connections.
+    signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))
+    with suppress(KeyboardInterrupt):
+        anyio.run(run_worker, default_dependencies())
 
 
 if __name__ == "__main__":
