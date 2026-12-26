@@ -24,6 +24,7 @@ _TRAILING_LINK: Final = re.compile(
     re.IGNORECASE,
 )
 _MAX_TIMETABLE_ENTRIES: Final = 40
+_MAX_DAYS_OFF: Final = 40
 _MAX_CONSULTATIONS: Final = 10
 _MEETING_HOSTS: Final = frozenset(
     {"teams.microsoft.com", "teams.live.com", "meet.google.com", "zoom.us"},
@@ -137,6 +138,9 @@ class _ListedEntry(BaseModel):
 
 class _Timetable(BaseModel):
     timetable: str | None = None
+    # When the classes really end, and the coming days they are not held on.
+    classes_until: str | None = None
+    days_without_classes: list[str] | None = None
     entries: list[_TimetableEntry] = Field(default_factory=list)
 
 
@@ -173,6 +177,8 @@ class _StaffMember(BaseModel):
     timetable_url: str | None = None
     # The latest main timetable and the person's classes in it, with `schedule`.
     timetable: object = None
+    classes_until: str | None = None
+    days_without_classes: list[str] | None = None
     # Checked apart, so a bad schedule never drops the contact card.
     schedule: object = None
 
@@ -405,6 +411,18 @@ def _period(label: str | None) -> dict[str, str]:
     }
 
 
+def _class_days(timetable: _Timetable) -> dict[str, object]:
+    """The period the classes repeat in, and the days in it they are not held on."""
+    period: dict[str, object] = {**_period(timetable.timetable)}
+    if not period:
+        return period
+    until = timetable.classes_until
+    if until and _is_date(until):
+        period["end"] = until
+    off = [day for day in timetable.days_without_classes or [] if _is_date(day)]
+    return {**period, "daysOff": off[:_MAX_DAYS_OFF]} if off else period
+
+
 def _listed_entries(text: str) -> _Timetable:
     """list_timetable_entries gives a list, as one array or one object per block."""
     decoder = json.JSONDecoder()
@@ -461,7 +479,14 @@ def _staff_timetable(member: _StaffMember) -> Widget | None:
         except ValueError:
             continue
     label = member.timetable if isinstance(member.timetable, str) else None
-    return _timetable_card(_Timetable(timetable=label, entries=entries))
+    return _timetable_card(
+        _Timetable(
+            timetable=label,
+            classes_until=member.classes_until,
+            days_without_classes=member.days_without_classes,
+            entries=entries,
+        ),
+    )
 
 
 def _timetable_card(timetable: _Timetable) -> Widget | None:
@@ -484,7 +509,7 @@ def _timetable_card(timetable: _Timetable) -> Widget | None:
     ][:_MAX_TIMETABLE_ENTRIES]
     if not entries:
         return None
-    return {"type": "timetable", **_period(timetable.timetable), "entries": entries}
+    return {"type": "timetable", **_class_days(timetable), "entries": entries}
 
 
 def _clean(value: str | None, limit: int) -> str | None:

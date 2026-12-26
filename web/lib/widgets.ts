@@ -205,6 +205,8 @@ export type TimetableEntry = {
 };
 
 export type TimetableWidget = {
+  // The coming days the classes are not held on.
+  daysOff?: readonly string[];
   end?: string;
   entries: readonly TimetableEntry[];
   start?: string;
@@ -217,6 +219,7 @@ export type Weekday = (typeof WEEKDAYS)[number];
 const MAX_WIDGETS = 40;
 const MAX_ITEMS = 5;
 const MAX_ENTRIES = 40;
+const MAX_DAYS_OFF = 40;
 const MAX_SLOTS = 10;
 const MAX_ROOMS = 10;
 const MAX_SHOWN_ROOMS = 3;
@@ -387,9 +390,21 @@ const toTimetable = (
   const start = date(value['start']);
   const end = date(value['end']);
   const period = start !== undefined && end !== undefined && start <= end;
+  const rawDaysOff = value['daysOff'];
+  const daysOff = Array.isArray(rawDaysOff)
+    ? rawDaysOff
+        .slice(0, MAX_DAYS_OFF)
+        .map(date)
+        .filter((day) => day !== undefined)
+    : [];
 
   return entries.length > 0
-    ? { entries, type: 'timetable', ...(period && { end, start }) }
+    ? {
+        entries,
+        type: 'timetable',
+        ...(period && { end, start }),
+        ...(period && daysOff.length > 0 && { daysOff }),
+      }
     : null;
 };
 

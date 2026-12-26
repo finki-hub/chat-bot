@@ -52,6 +52,7 @@ describe('parseWidget', () => {
 
   it('keeps valid timetable entries and only a consistent period', () => {
     const widget = parseWidget({
+      daysOff: ['2027-01-07', '2027-13-01', 5],
       end: '2027-01-15',
       entries: [
         {
@@ -81,6 +82,7 @@ describe('parseWidget', () => {
     });
 
     expect(widget).toStrictEqual({
+      daysOff: ['2027-01-07'],
       end: '2027-01-15',
       entries: [
         {
