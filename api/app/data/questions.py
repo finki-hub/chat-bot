@@ -167,53 +167,6 @@ async def get_nth_question_query(db: Database, n: int) -> QuestionSchema | None:
     return _question_from_row(result)
 
 
-async def get_matching_questions(
-    db: Database,
-    query: str,
-    limit: int = 8,
-) -> list[QuestionSchema]:
-    """Return FAQ rows matching any normalized lexical query token."""
-    sql = """
-    WITH lexical_query AS (
-        SELECT websearch_to_tsquery(
-            'simple',
-            array_to_string(
-                tsvector_to_array(to_tsvector('simple', $1)),
-                ' OR '
-            )
-        ) AS value
-    ), ranked AS (
-        SELECT
-            q.id,
-            q.name,
-            q.content,
-            q.user_id,
-            q.links,
-            q.assistant_note,
-            q.created_at,
-            q.updated_at,
-            ts_rank_cd(
-                lexical_document.value,
-                lexical_query.value
-            ) AS lexical_score
-        FROM question q
-        CROSS JOIN lexical_query
-        CROSS JOIN LATERAL (
-            SELECT
-                setweight(to_tsvector('simple', q.name), 'A') ||
-                setweight(to_tsvector('simple', q.content), 'B') AS value
-        ) AS lexical_document
-        WHERE lexical_document.value @@ lexical_query.value
-    )
-    SELECT id, name, content, user_id, links, assistant_note, created_at, updated_at
-    FROM ranked
-    ORDER BY lexical_score DESC, name ASC
-    LIMIT $2
-    """
-    result = await db.fetch(sql, query, limit)
-    return [_question_from_row(row) for row in result]
-
-
 async def get_questions_by_word_stems(
     db: Database,
     query: str,

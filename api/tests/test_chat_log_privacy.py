@@ -1,5 +1,6 @@
 import logging
 from dataclasses import dataclass
+from unittest.mock import AsyncMock
 
 import anyio
 import pytest
@@ -55,6 +56,9 @@ def test_retrieval_logs_lengths_without_raw_query(caplog, monkeypatch):
     )
     monkeypatch.setattr(context_module, "_embed_variant", fake_embed_variant)
     monkeypatch.setattr(context_module, "_search_both", fake_search_both)
+    monkeypatch.setattr(
+        context_module, "get_questions_by_word_stems", AsyncMock(return_value=[])
+    )
     caplog.set_level(logging.INFO, logger="app.llms.context")
 
     async def collect():

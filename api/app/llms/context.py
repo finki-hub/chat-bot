@@ -12,7 +12,6 @@ from app.data.connection import Database
 from app.data.documents import get_chunks_window, get_closest_chunks
 from app.data.questions import (
     get_closest_questions,
-    get_matching_questions,
     get_questions_by_word_stems,
 )
 from app.llms.embeddings import generate_embeddings
@@ -35,7 +34,6 @@ from app.llms.retrieval_result import (
     citation_key,
     visible_sources,
 )
-from app.llms.retrieval_routing import lexical_faq_expansion_allowed
 from app.llms.text_utils import _prepare_text_for_embedding
 from app.schemas.documents import ChunkSchema
 from app.schemas.questions import QuestionSchema
@@ -75,6 +73,7 @@ _WEAK_MATCH_NOTICE = (
 )
 # Embedding a query takes about a second; a hung service must not hold the answer.
 _QUERY_EMBEDDING_TIMEOUT_S: float = 20.0
+_WORD_SEARCH_LIMIT: int = 10
 _WORD_SEARCH_NOTICE = (
     "Ограничено пребарување: документите моментално не се достапни, а подолу се само "
     "FAQ што споделуваат зборови со барањето. Користи само FAQ што директно одговара "
@@ -303,7 +302,7 @@ def _chunk_candidate(c: ChunkSchema) -> _Candidate:
 
 def _build_candidates(
     search_results: list[tuple[list[QuestionSchema], list[ChunkSchema]]],
-    lexical_results: list[list[QuestionSchema]],
+    lexical_results: list[QuestionSchema],
 ) -> list[_Candidate]:
     merged: dict[str, _Candidate] = {}
     for questions, chunks in search_results:
@@ -312,14 +311,13 @@ def _build_candidates(
             *map(_chunk_candidate, chunks),
         ):
             merged.setdefault(cand.key, cand)
-    for questions in lexical_results:
-        for question in questions:
-            candidate = _question_candidate(question, "lexical")
-            existing = merged.get(candidate.key)
-            if existing is None:
-                merged[candidate.key] = candidate
-            elif existing.retrieval_path == "dense":
-                merged[candidate.key] = replace(existing, retrieval_path="hybrid")
+    for question in lexical_results:
+        candidate = _question_candidate(question, "lexical")
+        existing = merged.get(candidate.key)
+        if existing is None:
+            merged[candidate.key] = candidate
+        elif existing.retrieval_path == "dense":
+            merged[candidate.key] = replace(existing, retrieval_path="hybrid")
     return list(merged.values())
 
 
@@ -403,6 +401,27 @@ async def best_match_score(
     ranked, _ = _valid_rerank_results(response.json(), len(documents))
     # Raises when nothing was ranked: a broken reranker is not a missing source.
     return max(score for _, score in ranked)
+
+
+async def _search_by_words(
+    db: Database,
+    queries: tuple[str, ...],
+) -> tuple[list[QuestionSchema], LexicalSearchOutcome]:
+    """Find FAQs the vector search may miss; optional, so a failure is only logged."""
+    with timed("retrieval.lexical_search"):
+        try:
+            questions = await get_questions_by_word_stems(
+                db,
+                " ".join(queries),
+                limit=_WORD_SEARCH_LIMIT,
+            )
+        except PostgresError, TimeoutError:
+            logger.warning(
+                "Lexical FAQ search unavailable; continuing with vector candidates",
+                exc_info=True,
+            )
+            return [], "error"
+    return questions, "matched" if questions else "no_match"
 
 
 async def _word_search_context(
@@ -512,6 +531,7 @@ async def get_retrieved_context_with_sources(
             )
             return await _word_search_context(db, query, embedding_model, top_k)
 
+        lexical_queries = query_search_variants(search_query)
         with timed("retrieval.vector_search"):
             search_tasks = [
                 asyncio.create_task(
@@ -519,50 +539,21 @@ async def get_retrieved_context_with_sources(
                 )
                 for embedding in embeddings
             ]
+            word_search_task = asyncio.create_task(
+                _search_by_words(db, lexical_queries)
+            )
             try:
                 search_results: list[
                     tuple[list[QuestionSchema], list[ChunkSchema]]
                 ] = await asyncio.gather(*search_tasks)
+                lexical_results, lexical_search_outcome = await word_search_task
             except BaseException:
-                for task in search_tasks:
+                tasks = [*search_tasks, word_search_task]
+                for task in tasks:
                     if not task.done():
                         task.cancel()
-                await asyncio.gather(*search_tasks, return_exceptions=True)
+                await asyncio.gather(*tasks, return_exceptions=True)
                 raise
-
-        lexical_results: list[list[QuestionSchema]] = []
-        lexical_queries = query_search_variants(search_query)
-        lexical_search_outcome: LexicalSearchOutcome = "skipped"
-        if lexical_faq_expansion_allowed(
-            (
-                question.distance
-                for questions, _ in search_results
-                for question in questions
-            ),
-            (chunk.distance for _, chunks in search_results for chunk in chunks),
-            has_transliterated_query=len(lexical_queries) > 1,
-        ):
-            with timed("retrieval.lexical_search"):
-                try:
-                    lexical_results = await asyncio.gather(
-                        *(
-                            get_matching_questions(
-                                db,
-                                lexical_query,
-                                limit=per_query_k,
-                            )
-                            for lexical_query in lexical_queries
-                        ),
-                    )
-                    lexical_search_outcome = (
-                        "matched" if any(lexical_results) else "no_match"
-                    )
-                except PostgresError:
-                    lexical_search_outcome = "error"
-                    logger.warning(
-                        "Lexical FAQ search unavailable; continuing with vector candidates",
-                        exc_info=True,
-                    )
 
         candidates = _build_candidates(search_results, lexical_results)
         dense_faq_candidate_count = sum(

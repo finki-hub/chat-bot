@@ -41,15 +41,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from asyncpg import PostgresError
-
 from app.data.connection import Database
 from app.data.documents import get_closest_chunks
-from app.data.questions import get_closest_questions, get_matching_questions
+from app.data.questions import get_closest_questions
 from app.llms.context import (
     _build_candidates,
     _Candidate,
     _embed_variant,
+    _search_by_words,
     _select_with_source_priority,
     _valid_rerank_results,
 )
@@ -58,7 +57,6 @@ from app.llms.query_normalization import query_search_variants
 from app.llms.query_variants import build_query_variants
 from app.llms.reranker import post_rerank as _post_rerank
 from app.llms.retrieval_budget import retrieval_budget
-from app.llms.retrieval_routing import lexical_faq_expansion_allowed
 from app.schemas.documents import ChunkSchema
 from app.schemas.questions import QuestionSchema
 from app.utils.http_client import close_http_client, init_http_client
@@ -368,26 +366,7 @@ async def evaluate_one(
                     )
 
     # --- Build the production rerank candidate pool ---
-    lexical_lists: list[list[QuestionSchema]] = []
-    lexical_queries = query_search_variants(ex.query)
-    if lexical_faq_expansion_allowed(
-        (
-            question.distance
-            for questions, _chunks in prod_lists
-            for question in questions
-        ),
-        (chunk.distance for _questions, chunks in prod_lists for chunk in chunks),
-        has_transliterated_query=len(lexical_queries) > 1,
-    ):
-        try:
-            lexical_lists = await asyncio.gather(
-                *(
-                    get_matching_questions(db, query, limit=per_query_k)
-                    for query in lexical_queries
-                ),
-            )
-        except PostgresError:
-            lexical_lists = []
+    lexical_faqs, _outcome = await _search_by_words(db, query_search_variants(ex.query))
 
     natural_by_key: dict[str, NaturalKey] = {}
     ann_prod = False
@@ -401,10 +380,9 @@ async def evaluate_one(
             if chunk_key(ch) in accepted:
                 ann_prod = True
 
-    for questions in lexical_lists:
-        for question in questions:
-            natural_by_key[f"Q:{question.id}"] = question_key(question)
-    candidates = _build_candidates(prod_lists, lexical_lists)
+    for question in lexical_faqs:
+        natural_by_key[f"Q:{question.id}"] = question_key(question)
+    candidates = _build_candidates(prod_lists, lexical_faqs)
     cand_keys = [candidate.key for candidate in candidates]
     cand_rerank = [candidate.rerank_text for candidate in candidates]
     cand_nat = [natural_by_key[key] for key in cand_keys]
