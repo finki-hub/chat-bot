@@ -67,7 +67,7 @@ def test_runner_execution_errors_are_not_quality_results(
     monkeypatch.setattr(run_eval, "_embed_variant", embed)
     monkeypatch.setattr(run_eval, "get_closest_questions", empty)
     monkeypatch.setattr(run_eval, "get_closest_chunks", empty)
-    monkeypatch.setattr(run_eval, "get_matching_questions", empty)
+    monkeypatch.setattr("app.llms.context.get_questions_by_word_stems", empty)
     monkeypatch.setattr(run_eval, "_post_rerank", unexpected_rerank)
     ns = run_eval.build_parser().parse_args(
         [

@@ -145,7 +145,9 @@ def test_evaluate_one_splits_budget_across_query_variants(
     monkeypatch.setattr(run_eval, "_embed_variant", return_embedding)
     monkeypatch.setattr(run_eval, "get_closest_questions", return_no_results)
     monkeypatch.setattr(run_eval, "get_closest_chunks", return_no_results)
-    monkeypatch.setattr(run_eval, "get_matching_questions", return_no_results)
+    monkeypatch.setattr(
+        "app.llms.context.get_questions_by_word_stems", return_no_results
+    )
 
     async def evaluate() -> run_eval.Result:
         return await run_eval.evaluate_one(
@@ -202,7 +204,7 @@ def test_evaluate_one_can_recover_faq_from_lexical_candidates(
         return [vector_faq]
 
     async def return_lexical_result(_db, query, *, limit):
-        return [faq] if query.startswith("смерови") else []
+        return [faq] if "смерови" in query else []
 
     class RerankResponse:
         def json(self):
@@ -220,7 +222,9 @@ def test_evaluate_one_can_recover_faq_from_lexical_candidates(
     monkeypatch.setattr(run_eval, "_embed_variant", return_embedding)
     monkeypatch.setattr(run_eval, "get_closest_questions", return_vector_faq)
     monkeypatch.setattr(run_eval, "get_closest_chunks", return_no_results)
-    monkeypatch.setattr(run_eval, "get_matching_questions", return_lexical_result)
+    monkeypatch.setattr(
+        "app.llms.context.get_questions_by_word_stems", return_lexical_result
+    )
     monkeypatch.setattr(run_eval, "_post_rerank", rerank)
 
     async def evaluate() -> run_eval.Result:
@@ -242,52 +246,6 @@ def test_evaluate_one_can_recover_faq_from_lexical_candidates(
     assert result.ann_prod is False
     assert result.final is True
     assert result.rank == 1
-
-
-def test_evaluate_one_skips_lexical_without_vector_candidates(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    lexical_calls = 0
-
-    def return_raw_bundle(*args, **kwargs):
-        raw = QueryVariant(kind="raw", text="рецепт за торта", is_document=False)
-        return QueryVariantBundle(variants=(raw,), rerank_query=raw.text)
-
-    async def return_embedding(*args, **kwargs):
-        return [0.1]
-
-    async def return_no_results(*args, **kwargs):
-        return []
-
-    async def count_lexical_calls(*args, **kwargs):
-        nonlocal lexical_calls
-        lexical_calls += 1
-        return []
-
-    monkeypatch.setattr(run_eval, "build_query_variants", return_raw_bundle)
-    monkeypatch.setattr(run_eval, "_embed_variant", return_embedding)
-    monkeypatch.setattr(run_eval, "get_closest_questions", return_no_results)
-    monkeypatch.setattr(run_eval, "get_closest_chunks", return_no_results)
-    monkeypatch.setattr(run_eval, "get_matching_questions", count_lexical_calls)
-
-    async def evaluate() -> run_eval.Result:
-        return await run_eval.evaluate_one(
-            Database("postgresql://unused"),
-            run_eval.Example(
-                id="abstain",
-                query="рецепт за торта",
-                anchor={"type": "none"},
-            ),
-            embedding_model=Model.BGE_M3_LOCAL,
-            initial_k=30,
-            top_k=10,
-            ideal_limit=60,
-        )
-
-    result = anyio.run(evaluate)
-
-    assert result.final is False
-    assert lexical_calls == 0
 
 
 def test_ann_pair_failure_drains_sibling_and_preserves_original_error(monkeypatch):

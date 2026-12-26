@@ -1,6 +1,7 @@
 import logging
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import anyio
@@ -37,6 +38,9 @@ def test_reranker_diagnostics_survive_no_candidates_and_search_errors(
 
     monkeypatch.setattr(context, "_embed_variant", embed)
     monkeypatch.setattr(context, "_search_both", search)
+    monkeypatch.setattr(
+        context, "get_questions_by_word_stems", AsyncMock(return_value=[])
+    )
     caplog.set_level(logging.WARNING)
 
     async def run():
@@ -151,7 +155,7 @@ def test_real_retrieval_propagates_diagnostics_to_events_and_timing_log(
     monkeypatch.setattr(context, "_embed_variant", embed)
     monkeypatch.setattr(context, "_search_both", search)
     monkeypatch.setattr(context, "_post_rerank", rerank)
-    monkeypatch.setattr(context, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(chat_api, "handle_chat", handle)
     monkeypatch.setattr(
         chat_api, "capture", lambda _, event, props: captured.update({event: props})

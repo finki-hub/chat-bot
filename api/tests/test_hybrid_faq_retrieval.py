@@ -7,7 +7,6 @@ import pytest
 from asyncpg import PostgresError
 
 from app.data.connection import Database
-from app.data.questions import get_matching_questions
 from app.llms import context as context_module
 from app.llms.context import get_retrieved_context_with_sources
 from app.llms.models import Model
@@ -28,45 +27,6 @@ def _run_with_timings(run) -> tuple[RetrievedContext, RequestTimings]:
         return anyio.run(run), timings
     finally:
         reset_request_timings(token)
-
-
-def test_lexical_faq_search_uses_weighted_or_query(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    row = {
-        "id": uuid4(),
-        "name": "Студиски програми",
-        "content": "СИИС, SEIS и КН.",
-        "user_id": None,
-        "links": "{}",
-        "created_at": datetime.now(UTC),
-        "updated_at": datetime.now(UTC),
-    }
-    database = Database("postgresql://hybrid-test")
-    fetch = AsyncMock(return_value=[row])
-    monkeypatch.setattr(database, "fetch", fetch)
-
-    async def run() -> None:
-        results = await get_matching_questions(
-            database,
-            "smerovi SEIS23",
-            limit=7,
-        )
-
-        assert [result.name for result in results] == ["Студиски програми"]
-
-    anyio.run(run)
-
-    assert fetch.await_args is not None
-    sql, query, limit = fetch.await_args.args
-    assert "websearch_to_tsquery" in sql
-    assert "'simple'" in sql
-    assert "setweight" in sql
-    assert sql.count("setweight") == 2
-    assert "lexical_document.value @@ lexical_query.value" in sql
-    assert " OR " in sql
-    assert query == "smerovi SEIS23"
-    assert limit == 7
 
 
 @pytest.mark.parametrize(
@@ -114,7 +74,7 @@ def test_normalized_lexical_faq_reaches_existing_reranker(
 
     async def lexical_search(_db, query, *, limit):
         lexical_limits.append(limit)
-        return [vector_faq, faq] if query.startswith("смерови") else []
+        return [vector_faq, faq] if "смерови" in query else []
 
     class RerankResponse:
         def json(self):
@@ -132,7 +92,7 @@ def test_normalized_lexical_faq_reaches_existing_reranker(
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "build_query_variants", build_variants)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(context_module, "_post_rerank", rerank)
 
     async def run():
@@ -150,7 +110,7 @@ def test_normalized_lexical_faq_reaches_existing_reranker(
         f"Наслов: {vector_faq.name}\nСодржина: {vector_faq.content}",
         f"Наслов: {faq.name}\nСодржина: {faq.content}",
     ]
-    assert lexical_limits == [21, 21]
+    assert lexical_limits == [10]
     assert timings.transliteration_variant_added is True
     assert timings.lexical_search_outcome == "matched"
     assert timings.dense_faq_candidate_count == 1
@@ -195,7 +155,7 @@ def test_lexical_faq_failure_preserves_dense_retrieval(
 
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(context_module, "_post_rerank", rerank)
 
     async def run():
@@ -214,48 +174,6 @@ def test_lexical_faq_failure_preserves_dense_retrieval(
     assert timings.lexical_faq_candidate_count == 0
     assert timings.final_faq_count == 1
     assert timings.retrieval_path == "dense"
-    assert timings.reranker_fallback is False
-
-
-def test_lexical_faq_search_is_skipped_without_vector_domain_signal(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    lexical_calls = 0
-
-    async def embed(*args, **kwargs):
-        return [0.1]
-
-    async def vector_search(*args, **kwargs):
-        return [], []
-
-    async def lexical_search(*args, **kwargs):
-        nonlocal lexical_calls
-        lexical_calls += 1
-        return []
-
-    monkeypatch.setattr(context_module, "_embed_variant", embed)
-    monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
-
-    async def run():
-        return await get_retrieved_context_with_sources(
-            Database("postgresql://unused"),
-            "рецепт за торта",
-            Model.BGE_M3_LOCAL,
-        )
-
-    result, timings = _run_with_timings(run)
-
-    assert result.text == ""
-    assert lexical_calls == 0
-    assert timings.lexical_search_outcome == "skipped"
-    assert timings.dense_faq_candidate_count == 0
-    assert timings.dense_document_candidate_count == 0
-    assert timings.lexical_faq_candidate_count == 0
-    assert timings.final_faq_count == 0
-    assert timings.final_document_count == 0
-    assert timings.lexical_only_final_count == 0
-    assert timings.retrieval_path == "none"
     assert timings.reranker_fallback is False
 
 
@@ -293,7 +211,7 @@ def test_lexical_faq_search_records_no_match(
 
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(context_module, "_post_rerank", rerank)
 
     async def run():
@@ -306,7 +224,7 @@ def test_lexical_faq_search_records_no_match(
     result, timings = _run_with_timings(run)
 
     assert vector_faq.content in result.text
-    assert lexical_calls == 2
+    assert lexical_calls == 1
     assert timings.transliteration_variant_added is True
     assert timings.lexical_search_outcome == "no_match"
     assert timings.retrieval_path == "dense"
@@ -379,7 +297,7 @@ def test_reranker_failure_preserves_faq_first_dense_fallback_order(
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "build_query_variants", build_variants)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(context_module, "_post_rerank", failing_reranker)
     monkeypatch.setattr(context_module, "get_chunks_window", no_neighbor_chunks)
 
@@ -462,6 +380,9 @@ def test_successful_rerank_preserves_cross_source_relevance_order(
 
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
+    monkeypatch.setattr(
+        context_module, "get_questions_by_word_stems", AsyncMock(return_value=[])
+    )
     monkeypatch.setattr(context_module, "_post_rerank", rerank)
     monkeypatch.setattr(context_module, "get_chunks_window", no_neighbor_chunks)
 
@@ -556,7 +477,7 @@ def test_reranker_failure_falls_back_to_dense_candidates_only(
 
     monkeypatch.setattr(context_module, "_embed_variant", embed)
     monkeypatch.setattr(context_module, "_search_both", vector_search)
-    monkeypatch.setattr(context_module, "get_matching_questions", lexical_search)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", lexical_search)
     monkeypatch.setattr(context_module, "_post_rerank", failing_reranker)
     monkeypatch.setattr(context_module, "get_chunks_window", no_neighbor_chunks)
 
