@@ -6,7 +6,7 @@ import {
   Sparkles,
   Square,
 } from 'lucide-react';
-import { useId } from 'react';
+import { type MouseEvent, useId } from 'react';
 
 import { WebSearchChip } from '@/components/chat/web-search-chip';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,7 @@ export type ComposerActionsProps = {
   modelPlaceholder: string;
   modelSelectDisabled: boolean;
   modelsLoading?: boolean;
-  onButtonClick: () => void;
+  onButtonClick: (event: MouseEvent) => void;
   onModelChange: (model: string) => void;
   // Sends the typed question once the current answer is finished.
   onQueue: (() => void) | undefined;

@@ -96,6 +96,34 @@ test('stopping a new answer before any text offers a retry', async ({
   }
 });
 
+test('double-clicking send does not stop the answer', async ({ page }) => {
+  const server = await startChatStreamServer({
+    gapMs: 30_000,
+    head: startOnly(),
+    tail: [],
+  });
+
+  try {
+    await openConversation(page, server.url);
+    await page.getByRole('textbox', { name: 'Порака' }).fill('Ново прашање');
+    await page.getByRole('button', { name: 'Испрати' }).hover();
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByRole('button', { name: 'Запри' })).toBeVisible();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+
+    await expect(page.getByText(NOTICE)).toBeHidden();
+
+    // Still answering, so a separate click stops it.
+    await page.getByRole('button', { name: 'Запри' }).click();
+
+    await expect(page.getByText(NOTICE)).toBeVisible();
+  } finally {
+    await server.close();
+  }
+});
+
 test('stopping a regeneration before any text keeps the old answer', async ({
   page,
 }) => {

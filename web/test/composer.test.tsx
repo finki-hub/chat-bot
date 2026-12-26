@@ -1,7 +1,13 @@
 /* eslint-disable camelcase -- wire-contract fixture fields */
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -392,6 +398,38 @@ describe('Composer', () => {
 
       expect(onSubmit).not.toHaveBeenCalled();
     });
+  });
+
+  it('sends once when clicked twice in the same frame', async () => {
+    const { onSubmit } = setup();
+    fireEvent.change(screen.getByTestId(COMPOSER_INPUT_TEST_ID), {
+      target: { value: 'Прашање' },
+    });
+
+    const button = screen.getByTestId(SUBMIT_TEST_ID);
+    act(() => {
+      button.click();
+      button.click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
+    });
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('does not stop the answer on the second click of a double-click', () => {
+    const { onStop } = setup({ status: 'submitted' });
+    const button = screen.getByTestId(SUBMIT_TEST_ID);
+
+    fireEvent.click(button, { detail: 2 });
+
+    expect(onStop).not.toHaveBeenCalled();
+
+    fireEvent.click(button, { detail: 1 });
+
+    expect(onStop).toHaveBeenCalledOnce();
   });
 
   it('calls onStop when the submit button is clicked while streaming', () => {

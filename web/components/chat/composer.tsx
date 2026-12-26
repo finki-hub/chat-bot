@@ -1,6 +1,7 @@
 import { posthog } from 'posthog-js';
 import {
   type KeyboardEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useMemo,
@@ -125,6 +126,8 @@ const useSubmission = ({
   value,
 }: UseSubmissionOptions) => {
   const [submitting, setSubmitting] = useState(false);
+  // State updates too late to stop a second click in the same frame.
+  const submittingRef = useRef(false);
   const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const modelPending = !modelAvailable && loading;
   const submitBlocked = [
@@ -134,15 +137,23 @@ const useSubmission = ({
     !sendable,
   ].some(Boolean);
 
+  const lock = (locked: boolean): void => {
+    submittingRef.current = locked;
+    setSubmitting(locked);
+  };
+
   const submit = async (afterWait: boolean): Promise<void> => {
-    setSubmitting(true);
+    if (submittingRef.current) {
+      return;
+    }
+    lock(true);
     try {
       const accepted = await onSubmit(value.trim(), afterWait);
       if (accepted) {
         clear();
       }
     } finally {
-      setSubmitting(false);
+      lock(false);
     }
   };
 
@@ -175,7 +186,12 @@ const useSubmission = ({
     }
   };
 
-  const onButtonClick = () => {
+  const onButtonClick = (event: MouseEvent) => {
+    // The first click of a double-click turned the button into Stop, so the second
+    // would stop the answer just asked for.
+    if (event.detail > 1) {
+      return;
+    }
     if (isBusy) {
       cancel();
       onStop();
