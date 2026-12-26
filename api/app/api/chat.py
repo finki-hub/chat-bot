@@ -699,7 +699,8 @@ def _retrieval_gap_writes(
     request: Request,
     db: Database,
 ) -> tuple[RetrievalGapWrites, Database] | None:
-    """Where unanswered questions are recorded; None for a test script's."""
+    """Where unanswered questions and the web pages searches found are recorded;
+    None for a test script's."""
     if _from_test_script(request):
         return None
     writes = getattr(request.app.state, "retrieval_gap_writes", None)
