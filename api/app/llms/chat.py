@@ -9,6 +9,7 @@ from app.llms.agents import SearchAttempt, StreamObservation
 from app.llms.models import model_id
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
+    AGENT_CALENDAR_PROMPT,
     AGENT_COURSES_PROMPT,
     AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
@@ -46,6 +47,7 @@ ANNOUNCEMENTS_TOOL_NAME = "search_announcements"
 STAFF_TOOL_NAME = "get_staff"
 COURSE_TOOL_NAME = "get_course"
 PAYMENTS_TOOL_NAME = "list_payments"
+CALENDAR_TOOL_NAME = "academic_calendar"
 
 
 async def _tool_names() -> set[str]:
@@ -186,6 +188,8 @@ async def handle_chat(
             tool_rules.append(AGENT_COURSES_PROMPT)
         if PAYMENTS_TOOL_NAME in available:
             tool_rules.append(AGENT_PAYMENTS_PROMPT)
+        if CALENDAR_TOOL_NAME in available:
+            tool_rules.append(AGENT_CALENDAR_PROMPT)
         system_prompt = PROMPT_SEPARATOR.join(
             [DEFAULT_AGENT_SYSTEM_PROMPT, *tool_rules, interface_format],
         )
