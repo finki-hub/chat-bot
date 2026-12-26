@@ -112,10 +112,13 @@ test('double-clicking send does not stop the answer', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Запри' })).toBeVisible();
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
-    await page.waitForTimeout(1_000);
 
     await expect(page.getByText(NOTICE)).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Запри' })).toBeVisible();
+
+    // Still answering, so a separate click stops it.
+    await page.getByRole('button', { name: 'Запри' }).click();
+
+    await expect(page.getByText(NOTICE)).toBeVisible();
   } finally {
     await server.close();
   }
