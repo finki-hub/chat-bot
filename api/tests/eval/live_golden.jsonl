@@ -86,3 +86,10 @@
 {"id": "room-largest", "category": "locations", "query": "Која просторија на ФИНКИ собира најмногу луѓе и колку?", "must": [["голем амфитеатар", "големиот амфитеатар"], ["250"]]}
 {"id": "room-building", "category": "locations", "query": "Во која зграда е лабораторијата 138?", "must": [["тмф", "технолошко-металуршки"]]}
 {"id": "program-three-years-english", "category": "programs", "query": "Колку кредити има тригодишната програма на англиски јазик Software Engineering and Information Systems?", "must": [["180"]], "language": "any"}
+{"id": "calendar-holiday-january", "category": "calendar", "query": "Дали има настава на 7 јануари 2027?", "must": [["нема настава", "нема да има настава", "нема час", "неработен", "не се одржува"]]}
+{"id": "calendar-winter-last-class", "category": "calendar", "query": "Кога е последниот ден со настава во зимскиот семестар 2026/27?", "must": [["12 јануари", "12.01.2027", "12.1.2027"]]}
+{"id": "staff-full-professors", "category": "people", "query": "Колку редовни професори има на ФИНКИ моментално?", "must": [["46"]], "tools": ["list_staff"]}
+{"id": "thesis-validation-before-defense", "category": "thesis", "query": "Менторот ми ја одобри дипломската. Може ли да ја одбранам пред службата да ги валидира условите за одбрана?", "must": [["не,", "не.", "не може", "не е доволно"], ["валидир", "провер"]]}
+{"id": "thesis-committee-silent", "category": "thesis", "query": "Комисијата не одговара на мојата дипломска веќе една недела, што сега?", "must": [["3 работни дена", "три работни дена"], ["прифатен"]]}
+{"id": "masters-english", "category": "programs", "query": "Кои магистерски програми на ФИНКИ се изведуваат на англиски јазик?", "must": [["data science"], ["security, cryptography", "безбедност, криптографија"], ["internet technologies", "интернет технологии"], ["it management", "information technology management", "управување во информатички"]], "language": "any"}
+{"id": "masters-macedonian-only", "category": "programs", "query": "Дали магистерската програма Софтверско инженерство се изведува на англиски?", "must": [["македонски", "не е наведено"]], "must_not": ["македонски и англиски"]}
