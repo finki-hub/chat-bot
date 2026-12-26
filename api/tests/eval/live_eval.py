@@ -30,6 +30,9 @@ _LETTER: Final = re.compile(r"[^\W\d_]")
 _CYRILLIC: Final = re.compile(r"[Ѐ-ӿ]")
 _MK_MIN_CYRILLIC: Final = 0.6
 _EN_MAX_CYRILLIC: Final = 0.3
+_QUOTA_ERROR: Final = "free_quota_exhausted"
+# The run or the comparison is missing answers it needs.
+_EXIT_INCOMPLETE: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,10 +185,10 @@ def compare(
 ) -> tuple[list[str], list[str]]:
     regressed, fixed = [], []
     for case in cases:
-        if case.id not in baseline:
+        if case.id not in baseline or case.id not in current:
             continue
         before = pass_rate(case, baseline[case.id])
-        after = pass_rate(case, current.get(case.id, ()))
+        after = pass_rate(case, current[case.id])
         if after < before:
             regressed.append(case.id)
         elif after > before:
@@ -272,20 +275,38 @@ async def _run(args: argparse.Namespace) -> int:
         cases = tuple(case for case in cases if case.category in set(args.category))
     limit = asyncio.Semaphore(args.concurrency)
 
-    async def one(case: LiveCase) -> dict[str, Any]:
+    quota_left = True
+
+    async def one(case: LiveCase) -> dict[str, Any] | None:
+        """Ask one case; None when the free quota refused it or ran out before."""
+        nonlocal quota_left
         async with limit:
-            return await _ask(client, case, args)
+            if not quota_left:
+                return None
+            row = await _ask(client, case, args)
+            if row["error"] == _QUOTA_ERROR:
+                quota_left = False
+                return None
+            return row
 
     async with httpx.AsyncClient(timeout=args.timeout) as client:
-        rows = await asyncio.gather(
+        asked = await asyncio.gather(
             *(one(case) for case in cases for _ in range(args.repeat))
         )
+    rows = [row for row in asked if row is not None]
     args.out.write_text(
         "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
         encoding="utf-8",
     )
     print(f"wrote {len(rows)} answers to {args.out}")
-    return _score(args.golden, args.out, None)
+    status = _score(args.golden, args.out, None)
+    if refused := len(asked) - len(rows):
+        print(
+            f"STOPPED: the free quota ran out, {refused} of {len(asked)} questions "
+            "have no answer and are not scored"
+        )
+        return _EXIT_INCOMPLETE
+    return status
 
 
 def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
@@ -307,9 +328,14 @@ def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
     print(f"\n{ran - failed}/{ran} passed")
     if baseline_path is None:
         return int(failed > 0)
-    regressed, fixed = compare(cases, results, load_results(baseline_path))
+    baseline = load_results(baseline_path)
+    regressed, fixed = compare(cases, results, baseline)
     print(f"fixed: {', '.join(fixed) or '-'}")
     print(f"regressed: {', '.join(regressed) or '-'}")
+    if missing := baseline.keys() - results.keys():
+        print(f"not compared, no answer in this run: {len(missing)}")
+    if not baseline.keys() & results.keys():
+        return _EXIT_INCOMPLETE
     return int(bool(regressed))
 
 

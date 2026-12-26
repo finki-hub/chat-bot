@@ -264,6 +264,9 @@ docker exec -w /app finki-hub-chat-bot-api-1 \
 
 `run` uses the container's `API_KEY` and prints every case as `PASS` or `FAIL`.
 `score --baseline` exits non-zero only when a case that passed before now fails.
+Questions count against the free daily quota, and those sent from inside the container
+are refused once three quarters of it is used. `run` then stops, leaves the unanswered
+questions out of the results and exits with 2; the quota resets at midnight UTC.
 Answers vary between runs, so ask a failing case again with `run --only <id> --repeat 5`
 before treating it as a regression; with repeated answers `score --baseline` compares how
 many passed. `run --category calendar exams` runs only those categories. The checks are lexical: read a failing answer before
