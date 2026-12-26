@@ -40,6 +40,10 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   !e.nativeEvent.isComposing &&
   !(typeof matchMedia === 'function' && matchMedia(TOUCH_ONLY_QUERY).matches);
 
+// The send button becomes the stop button, so the second click of a double-click
+// would stop the answer it just asked for.
+const DOUBLE_CLICK_MS = 500;
+
 export type ComposerProps = {
   answerFailed?: boolean;
   availableProviders: ReadonlySet<string>;
@@ -125,6 +129,9 @@ const useSubmission = ({
   value,
 }: UseSubmissionOptions) => {
   const [submitting, setSubmitting] = useState(false);
+  // State updates too late to stop a second click in the same frame.
+  const submittingRef = useRef(false);
+  const askedAtRef = useRef(-Infinity);
   const sendable = value.trim() !== '' && !questionTooLong(value.trim());
   const modelPending = !modelAvailable && loading;
   const submitBlocked = [
@@ -134,15 +141,23 @@ const useSubmission = ({
     !sendable,
   ].some(Boolean);
 
+  const lock = (locked: boolean): void => {
+    submittingRef.current = locked;
+    setSubmitting(locked);
+  };
+
   const submit = async (afterWait: boolean): Promise<void> => {
-    setSubmitting(true);
+    if (submittingRef.current) {
+      return;
+    }
+    lock(true);
     try {
       const accepted = await onSubmit(value.trim(), afterWait);
       if (accepted) {
         clear();
       }
     } finally {
-      setSubmitting(false);
+      lock(false);
     }
   };
 
@@ -171,12 +186,16 @@ const useSubmission = ({
     } else if (modelPending) {
       hold(false);
     } else {
+      askedAtRef.current = performance.now();
       void submit(false);
     }
   };
 
   const onButtonClick = () => {
     if (isBusy) {
+      if (performance.now() - askedAtRef.current < DOUBLE_CLICK_MS) {
+        return;
+      }
       cancel();
       onStop();
     } else if (waiting) {

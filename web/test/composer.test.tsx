@@ -1,7 +1,13 @@
 /* eslint-disable camelcase -- wire-contract fixture fields */
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -392,6 +398,64 @@ describe('Composer', () => {
 
       expect(onSubmit).not.toHaveBeenCalled();
     });
+  });
+
+  it('sends once when clicked twice in the same frame', async () => {
+    const { onSubmit } = setup();
+    fireEvent.change(screen.getByTestId(COMPOSER_INPUT_TEST_ID), {
+      target: { value: 'Прашање' },
+    });
+
+    const button = screen.getByTestId(SUBMIT_TEST_ID);
+    act(() => {
+      button.click();
+      button.click();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId(COMPOSER_INPUT_TEST_ID)).toHaveValue('');
+    });
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('does not stop the answer on the second click of a double-click', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1_000);
+    const onStop = vi.fn<() => void>();
+    const onSubmit = vi
+      .fn<(text: string) => Promise<boolean>>()
+      .mockResolvedValue(true);
+    const view = render(
+      loadingComposer(onSubmit, {
+        models: MODELS,
+        modelsLoading: false,
+        onStop,
+      }),
+    );
+    fireEvent.change(screen.getByTestId(COMPOSER_INPUT_TEST_ID), {
+      target: { value: 'Прашање' },
+    });
+    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
+    view.rerender(
+      loadingComposer(onSubmit, {
+        models: MODELS,
+        modelsLoading: false,
+        onStop,
+        status: 'submitted',
+      }),
+    );
+
+    now.mockReturnValue(1_200);
+    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
+
+    expect(onStop).not.toHaveBeenCalled();
+
+    now.mockReturnValue(1_600);
+    fireEvent.click(screen.getByTestId(SUBMIT_TEST_ID));
+
+    expect(onStop).toHaveBeenCalledOnce();
+
+    now.mockRestore();
   });
 
   it('calls onStop when the submit button is clicked while streaming', () => {
