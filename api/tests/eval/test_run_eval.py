@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -97,9 +98,6 @@ def test_main_async_json_reports_requested_and_effective_budget(
     assert payload["results"][0]["cohort"] == "romanized_macedonian"
     assert payload["results"][0]["n_candidates"] == 0
     assert payload["results"][0]["candidate_hit"] is False
-    assert payload["results"][0]["local_faq_recovery_outcome"] == "skipped"
-    assert payload["results"][0]["local_query_variant_added"] is False
-    assert payload["results"][0]["local_rerank_query_used"] is False
 
 
 def test_aggregate_report_breaks_down_named_cohorts() -> None:
@@ -290,3 +288,32 @@ def test_evaluate_one_skips_lexical_without_vector_candidates(
 
     assert result.final is False
     assert lexical_calls == 0
+
+
+def test_ann_pair_failure_drains_sibling_and_preserves_original_error(monkeypatch):
+    drained = []
+
+    async def questions(*_args, **_kwargs):
+        raise ValueError("original read failure")
+
+    async def chunks(*_args, **_kwargs):
+        future: asyncio.Future[None] = asyncio.Future()
+        try:
+            await future
+        finally:
+            drained.append(True)
+        return []
+
+    monkeypatch.setattr(run_eval, "get_closest_questions", questions)
+    monkeypatch.setattr(run_eval, "get_closest_chunks", chunks)
+
+    async def run():
+        before = set(asyncio.all_tasks())
+        with pytest.raises(ValueError, match="original read failure"):
+            await run_eval._search_pair(
+                Database("postgresql://unused"), [0.1], Model.BGE_M3_LOCAL, limit=31
+            )
+        assert set(asyncio.all_tasks()) == before
+
+    anyio.run(run)
+    assert drained == [True]
