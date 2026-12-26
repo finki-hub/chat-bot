@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import signal
 from dataclasses import dataclass, field
 
 import anyio
+import pytest
 
 import app.embedding_worker as worker
 from app.data.embedding_lifecycle_sql import EmbeddingCorpus
@@ -254,3 +256,27 @@ def test_worker_reconnects_and_runs_a_new_full_scan_after_listener_termination()
             task_group.cancel_scope.cancel()
 
     anyio.run(run)
+
+
+def test_a_stop_signal_ends_the_worker_and_closes_its_resources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    closed: list[str] = []
+
+    async def run_worker(_dependencies: object) -> None:
+        try:
+            signal.raise_signal(signal.SIGTERM)
+            await anyio.sleep(5)
+            closed.append("too late")
+        finally:
+            closed.append("closed")
+
+    monkeypatch.setattr(worker, "run_worker", run_worker)
+    monkeypatch.setattr(worker, "default_dependencies", object)
+    previous = signal.getsignal(signal.SIGTERM)
+    try:
+        worker.main()
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+    assert closed == ["closed"]
