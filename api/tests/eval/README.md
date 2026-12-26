@@ -243,7 +243,7 @@ non-zero when the candidate introduces any new regression.
 
 ## Live answer regression set — `live_golden.jsonl`
 
-About 85 student questions asked through the running `/chat/` endpoint, so retrieval,
+About 95 student questions asked through the running `/chat/` endpoint, so retrieval,
 tools and the prompts are all exercised. Each case lists the facts the answer must
 contain and the text it must not. A fact is a group of accepted spellings, and amounts
 match however they are written ("1.500", "1 500", "1500"). Cases can also require one
