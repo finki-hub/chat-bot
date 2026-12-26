@@ -64,6 +64,7 @@ from app.schemas.chat import ChatInterface, ChatSchema
 from app.schemas.sponsored_access import SponsoredQuotaSnapshot
 from app.utils.async_iterators import closing_stream
 from app.utils.auth import verify_api_key
+from app.utils.date_context import date_context
 from app.utils.posthog_client import (
     ChatPreparationOutcome,
     ChatPreparationPhase,
@@ -1017,9 +1018,7 @@ async def _prepare_chat_response_stream(
         )
 
         try:
-            # The time lets the agent leave out consultation slots that already ended.
-            now = datetime.now(tz=_TZ)
-            context = f"Денешен датум: {now:%d.%m.%Y}. Моментално време: {now:%H:%M}."
+            context = date_context(datetime.now(tz=_TZ))
 
             preparation.phase = "agent_setup"
             with timed("agent.setup"):
