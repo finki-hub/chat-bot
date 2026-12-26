@@ -76,7 +76,8 @@ async def test_chat_points_agent_to_search_without_pre_retrieval(
     assert "event: status" not in rendered
     [context] = contexts
     assert re.fullmatch(
-        r"Денешен датум: \d{2}\.\d{2}\.\d{4}\. Моментално време: \d{2}:\d{2}\.",
+        r"Денешен датум: \w+ \d{2}\.\d{2}\.\d{4}\. Моментално време: \d{2}:\d{2}\. "
+        r"Следни денови: (\w+ \d{2}\.\d{2}\.\d{4}(, |\.$)){7}",
         context,
     )
     assert retrieval_credentials == [resolved]
