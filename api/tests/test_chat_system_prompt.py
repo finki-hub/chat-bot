@@ -72,7 +72,7 @@ def test_course_channel_questions_ask_for_the_discord_part():
 def test_payment_questions_leave_the_order_page_to_the_card():
     assert "list_payments" in AGENT_PAYMENTS_PROMPT
     assert "копче за пополнување на новата уплатница" in AGENT_PAYMENTS_PROMPT
-    assert "линкот до уплатницата не го додавај" in AGENT_PAYMENTS_PROMPT
+    assert "линкот до уплатницата додај го само ако" in AGENT_PAYMENTS_PROMPT
     assert "ПП50" in AGENT_PAYMENTS_PROMPT
 
 
