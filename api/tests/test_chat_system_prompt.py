@@ -11,6 +11,7 @@ from app.llms.chat import handle_chat
 from app.llms.context import _ASSISTANT_NOTE_LABEL, _WEAK_MATCH_NOTICE
 from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
+    AGENT_CALENDAR_PROMPT,
     AGENT_COURSES_PROMPT,
     AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
@@ -271,24 +272,32 @@ def list_payments(query: str) -> str:
     return query
 
 
+@tool
+def academic_calendar(query: str) -> str:
+    """List the calendar events."""
+    return query
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("loaded_tools", "announcements", "staff", "payments"),
+    ("loaded_tools", "rules"),
     [
-        ([search_announcements], True, False, False),
-        ([get_staff], False, True, False),
-        ([list_payments], False, False, True),
-        ([search_announcements, get_staff], True, True, False),
-        ([], False, False, False),
-        (None, False, False, False),
+        ([search_announcements], {AGENT_ANNOUNCEMENTS_PROMPT}),
+        ([get_staff], {AGENT_STAFF_PROMPT}),
+        ([list_payments], {AGENT_PAYMENTS_PROMPT}),
+        ([academic_calendar], {AGENT_CALENDAR_PROMPT}),
+        (
+            [search_announcements, get_staff],
+            {AGENT_ANNOUNCEMENTS_PROMPT, AGENT_STAFF_PROMPT},
+        ),
+        ([], set()),
+        (None, set()),
     ],
 )
 async def test_tool_rules_follow_tool_availability(
     monkeypatch,
     loaded_tools,
-    announcements,
-    staff,
-    payments,
+    rules,
 ):
     captured: dict[str, str] = {}
 
@@ -312,9 +321,13 @@ async def test_tool_rules_follow_tool_availability(
 
     await handle_chat(payload, "Контекст")
 
-    assert (AGENT_ANNOUNCEMENTS_PROMPT in captured["system_prompt"]) is announcements
-    assert (AGENT_STAFF_PROMPT in captured["system_prompt"]) is staff
-    assert (AGENT_PAYMENTS_PROMPT in captured["system_prompt"]) is payments
+    tool_rules = {
+        AGENT_ANNOUNCEMENTS_PROMPT,
+        AGENT_CALENDAR_PROMPT,
+        AGENT_PAYMENTS_PROMPT,
+        AGENT_STAFF_PROMPT,
+    }
+    assert {rule for rule in tool_rules if rule in captured["system_prompt"]} == rules
 
 
 def test_staff_prompt_asks_for_get_staff_on_person_questions():
