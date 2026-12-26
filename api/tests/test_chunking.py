@@ -90,11 +90,24 @@ def test_join_chunks_restores_a_split_table_without_repeating_rows() -> None:
     assert join_chunks((c.section, c.content) for c in chunks) == table
 
 
-def test_join_chunks_keeps_text_repeated_across_sections() -> None:
+def test_join_chunks_keeps_equal_text_of_separate_sections() -> None:
     line = "The student submits a request."
+    markdown = f"## A\n### Terms\n{line}\n## B\n### Terms\n{line}"
 
-    assert join_chunks([("Член 1", line), ("Член 2", line)]) == f"{line}\n{line}"
+    chunks = chunk_markdown(markdown)
+
+    assert join_chunks((c.section, c.content) for c in chunks) == f"{line}\n{line}"
 
 
-def test_join_chunks_ignores_a_coincidental_short_match() -> None:
-    assert join_chunks([(None, "| a |"), (None, "| b |")]) == "| a |\n| b |"
+def test_join_chunks_keeps_rows_that_only_share_empty_cells() -> None:
+    left = f"| {'a' * 1200} |  |"
+    right = f"|  | {'b' * 200} |"
+
+    assert join_chunks([(None, left), (None, right)]) == f"{left}\n{right}"
+
+
+def test_join_chunks_keeps_a_match_inside_a_word() -> None:
+    left = "a" * 1300 + " registration"
+    right = "ration card"
+
+    assert join_chunks([(None, left), (None, right)]) == f"{left}\n{right}"

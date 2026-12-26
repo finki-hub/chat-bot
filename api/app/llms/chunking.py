@@ -149,10 +149,25 @@ def chunk_markdown(markdown: str) -> list[Chunk]:
     return chunks
 
 
+def _is_overlap(left: str, right: str, length: int) -> bool:
+    if not left.endswith(right[:length]):
+        return False
+    before, after = left[:-length], right[length:]
+    if right.startswith("|"):
+        # Table rows only repeat whole; matching cells are a coincidence.
+        return before.endswith("\n") and after.startswith("\n")
+    return not (before[-1:].isalnum() and right[0].isalnum()) and not (
+        right[length - 1].isalnum() and after[:1].isalnum()
+    )
+
+
 def _overlap_length(left: str, right: str) -> int:
+    if len(left) + len(right) <= TARGET_CHARS:
+        # The splitter would have kept these together, so they are separate sections.
+        return 0
     longest = min(OVERLAP_CHARS, len(left), len(right))
     for length in range(longest, _MIN_OVERLAP_CHARS - 1, -1):
-        if left.endswith(right[:length]):
+        if _is_overlap(left, right, length):
             return length
     return 0
 
