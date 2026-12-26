@@ -31,7 +31,8 @@ _CYRILLIC: Final = re.compile(r"[Ѐ-ӿ]")
 _MK_MIN_CYRILLIC: Final = 0.6
 _EN_MAX_CYRILLIC: Final = 0.3
 _QUOTA_ERROR: Final = "free_quota_exhausted"
-_EXIT_QUOTA: Final = 2
+# The run or the comparison is missing answers it needs.
+_EXIT_INCOMPLETE: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,7 +305,7 @@ async def _run(args: argparse.Namespace) -> int:
             f"STOPPED: the free quota ran out, {refused} of {len(asked)} questions "
             "have no answer and are not scored"
         )
-        return _EXIT_QUOTA
+        return _EXIT_INCOMPLETE
     return status
 
 
@@ -327,9 +328,14 @@ def _score(golden: Path, results_path: Path, baseline_path: Path | None) -> int:
     print(f"\n{ran - failed}/{ran} passed")
     if baseline_path is None:
         return int(failed > 0)
-    regressed, fixed = compare(cases, results, load_results(baseline_path))
+    baseline = load_results(baseline_path)
+    regressed, fixed = compare(cases, results, baseline)
     print(f"fixed: {', '.join(fixed) or '-'}")
     print(f"regressed: {', '.join(regressed) or '-'}")
+    if missing := baseline.keys() - results.keys():
+        print(f"not compared, no answer in this run: {len(missing)}")
+    if not baseline.keys() & results.keys():
+        return _EXIT_INCOMPLETE
     return int(bool(regressed))
 
 

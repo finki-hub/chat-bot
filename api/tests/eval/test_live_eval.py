@@ -165,6 +165,18 @@ def test_run_stops_when_the_free_quota_runs_out(
     assert "3 of 4 questions" in printed
 
 
+def test_comparison_without_common_cases_is_not_a_pass(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before, after = tmp_path / "before.jsonl", tmp_path / "after.jsonl"
+    before.write_text('{"id": "case", "answer": "Да."}\n', encoding="utf-8")
+    after.write_text("", encoding="utf-8")
+
+    assert live_eval.main(["score", str(after), "--baseline", str(before)]) == 2
+    assert "not compared, no answer in this run: 1" in capsys.readouterr().out
+
+
 def test_repeated_answers_are_compared_by_how_many_pass(tmp_path: Path) -> None:
     def saved(name: str, *answers: str) -> Path:
         path = tmp_path / name
