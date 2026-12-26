@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from tests.eval import live_eval
 from tests.eval.live_eval import (
     LiveCase,
     LiveResult,
@@ -102,6 +104,65 @@ def test_compare_reports_regressions_and_fixes() -> None:
     }
 
     assert compare(cases, current, baseline) == (["a"], ["b"])
+
+
+def test_unanswered_cases_are_not_regressions() -> None:
+    passed = {"case": (_result("Казната е 1.000 ден."),)}
+
+    assert compare((_case(),), {}, passed) == ([], [])
+
+
+def test_run_stops_when_the_free_quota_runs_out(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    golden = tmp_path / "golden.jsonl"
+    golden.write_text(
+        "".join(
+            json.dumps(
+                {"id": str(n), "category": "c", "query": "Колку?", "must": ["1000"]}
+            )
+            + "\n"
+            for n in range(4)
+        ),
+        encoding="utf-8",
+    )
+    asked: list[str] = []
+
+    async def ask(_client: object, case: LiveCase, _args: object) -> dict[str, Any]:
+        asked.append(case.id)
+        refused = len(asked) > 1
+        return {
+            "answer": "" if refused else "Казната е 1.000 ден.",
+            "error": "free_quota_exhausted" if refused else None,
+            "id": case.id,
+            "tools": [],
+        }
+
+    monkeypatch.setattr(live_eval, "_ask", ask)
+    out = tmp_path / "out.jsonl"
+
+    status = live_eval.main(
+        [
+            "--golden",
+            str(golden),
+            "run",
+            "--model",
+            "m",
+            "--out",
+            str(out),
+            "--concurrency",
+            "1",
+        ]
+    )
+
+    assert status == 2
+    assert asked == ["0", "1"]
+    assert list(load_results(out)) == ["0"]
+    printed = capsys.readouterr().out
+    assert "1/1 passed" in printed
+    assert "3 of 4 questions" in printed
 
 
 def test_repeated_answers_are_compared_by_how_many_pass(tmp_path: Path) -> None:
