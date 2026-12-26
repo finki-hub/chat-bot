@@ -1,3 +1,6 @@
+// The app uses iterator helpers, which Safari before 18.4 lacks. This file runs
+// before the rest of the app.
+import 'core-js/stable/iterator';
 import { posthog } from 'posthog-js';
 // Bundles the web vitals observers, so they work without PostHog loading
 // external scripts.
