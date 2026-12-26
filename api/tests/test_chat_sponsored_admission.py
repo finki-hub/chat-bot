@@ -31,6 +31,7 @@ def _request(
     *,
     conversation_id: str | None = None,
     legacy_vendor_session_id: str | None = None,
+    client_host: str = "172.18.0.9",
 ):
     headers = {"X-Distinct-Id": "test-distinct-id"}
     if conversation_id is not None:
@@ -40,6 +41,7 @@ def _request(
     return SimpleNamespace(
         app=SimpleNamespace(state=SimpleNamespace(settings=current_settings)),
         headers=headers,
+        client=SimpleNamespace(host=client_host),
     )
 
 
@@ -100,6 +102,7 @@ async def _run_stream(
     embeddings_model: Model = Model.BGE_M3_LOCAL,
     conversation_id: str | None = None,
     legacy_vendor_session_id: str | None = None,
+    client_host: str = "172.18.0.9",
 ):
     released: list[tuple[UUID, UUID]] = []
     captured: list[tuple[str, dict[str, object]]] = []
@@ -151,12 +154,38 @@ async def _run_stream(
                 current_settings,
                 conversation_id=conversation_id,
                 legacy_vendor_session_id=legacy_vendor_session_id,
+                client_host=client_host,
             ),
             database,
             response_id,
         )
     ]
     return chunks, released, captured, response_id
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("client_host", "expected_limit"),
+    [("127.0.0.1", 7), ("::1", 7), ("172.18.0.9", 10)],
+)
+async def test_loopback_requests_leave_part_of_the_daily_quota(
+    monkeypatch, client_host, expected_limit
+):
+    limits: list[object] = []
+
+    async def admit(db, **kwargs):
+        limits.append(kwargs["global_limit"])
+        return _admission(kwargs["request_id"])
+
+    await _run_stream(
+        monkeypatch,
+        current_settings=settings(),
+        user_credentials=credentials(openai=False),
+        admit=admit,
+        client_host=client_host,
+    )
+
+    assert limits == [expected_limit]
 
 
 @pytest.mark.anyio

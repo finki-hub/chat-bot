@@ -93,6 +93,7 @@ _TZ = ZoneInfo(settings.TZ)
 _PRE_STREAM_ERROR_MSG = (
     "Се случи грешка при подготовка на одговорот. Обидете се повторно."
 )
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1"})
 _SPONSORED_QUOTA_MSG = (
     "Бесплатната квота е искористена. Обидете се повторно по ресетирањето."
 )
@@ -727,6 +728,17 @@ class _PreparationOutcome:
             )
 
 
+def _global_limit_for(request: Request, global_limit: int) -> int:
+    """Keep a quarter of the shared daily quota out of reach of test scripts.
+
+    They run inside the API container; the web app and the Discord bot never call
+    from the loopback address.
+    """
+    if request.client is not None and request.client.host in _LOOPBACK_HOSTS:
+        return max(global_limit * 3 // 4, 1)
+    return global_limit
+
+
 async def _chat_response_stream(
     payload: ChatSchema,
     request: Request,
@@ -914,7 +926,7 @@ async def _prepare_chat_response_stream(
                     user_id=payload.user_id,
                     request_id=response_id,
                     user_limit=settings.SPONSORED_DAILY_USER_LIMIT,
-                    global_limit=global_limit,
+                    global_limit=_global_limit_for(request, global_limit),
                     lease_ttl=timedelta(
                         seconds=settings.SPONSORED_REQUEST_LEASE_SECONDS,
                     ),

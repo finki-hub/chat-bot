@@ -68,6 +68,7 @@ def prepared(monkeypatch):
         request=SimpleNamespace(
             headers={"X-Distinct-Id": SENTINEL, "X-PostHog-Session-Id": SENTINEL},
             app=SimpleNamespace(state=SimpleNamespace(settings=settings())),
+            client=None,
         ),
     )
 
