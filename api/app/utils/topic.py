@@ -351,6 +351,26 @@ def classify_language(query: str) -> str:
     return "en"
 
 
+# Common English words that Macedonian in Latin letters does not use ("do", "to", "me",
+# "on" and "i" are left out for that reason).
+_ENGLISH_WORDS = frozenset(
+    {
+        "the", "is", "are", "was", "does", "did", "can", "could", "should", "will",
+        "would", "have", "has", "what", "when", "where", "which", "who", "why", "how",
+        "my", "you", "your", "for", "of", "from", "with", "and", "or", "if", "about",
+        "there", "this", "that", "many", "much", "please", "tell", "explain", "am", "an",
+        "any", "at", "in", "need", "get", "take", "pass", "show", "give",
+    },
+)  # fmt: skip
+_LATIN_WORD_RE = re.compile(r"[a-z]+")
+
+
+def may_be_english(query: str) -> bool:
+    """Whether ``query`` may be English, even with Macedonian names in it."""
+    words = _LATIN_WORD_RE.findall(query.casefold())
+    return not _ENGLISH_WORDS.isdisjoint(words) or classify_language(query) == "en"
+
+
 def classify_script(query: str) -> QueryScript:
     has_cyrillic = False
     has_latin = False

@@ -97,10 +97,17 @@ def test_gpu_user_prompt_isolates_untrusted_history():
         ("How many credits can I enroll in per semester?", True),
         ("What score do I need to get an E?", True),
         ("When is the exam for Структурно програмирање?", True),
+        ("What is Барање за запишување на семестар по истек на рок?", True),
+        ("How do I pay for upis na semestar?", True),
+        ("Erasmus deadline", True),
+        ("Am I allowed to take Оперативни системи?", True),
+        ("Do I need an E to pass?", True),
         ("Колку кредити може да запишам?", False),
+        ("Do kolku raboti studentska sluzhba?", False),
+        ("Не ми работи iKnow", False),
     ],
 )
-def test_questions_with_latin_letters_get_the_answer_language_note(
+def test_questions_that_may_be_english_get_the_answer_language_note(
     question: str,
     noted: bool,
 ) -> None:
