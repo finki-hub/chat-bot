@@ -214,6 +214,67 @@ async def get_matching_questions(
     return [_question_from_row(row) for row in result]
 
 
+async def get_questions_by_word_stems(
+    db: Database,
+    query: str,
+    limit: int = 10,
+) -> list[QuestionSchema]:
+    """Rank FAQs by the query words they contain, without embeddings.
+
+    Words match by their beginning, because Macedonian endings vary. Rare words
+    count more, and a match in the title counts on top of one in the text.
+    """
+    sql = """
+    WITH stem AS (
+        SELECT DISTINCT left(word, greatest(4, length(word) - 2)) AS value
+        FROM unnest(tsvector_to_array(to_tsvector('simple', $1))) AS word
+        WHERE length(word) > 2
+    ), faq AS (
+        SELECT
+            id,
+            tsvector_to_array(to_tsvector('simple', name)) AS name_words,
+            tsvector_to_array(to_tsvector('simple', content)) AS content_words
+        FROM question
+    ), hit AS (
+        SELECT
+            faq.id,
+            stem.value AS stem,
+            EXISTS (
+                SELECT 1 FROM unnest(faq.name_words) AS word
+                WHERE starts_with(word, stem.value)
+            ) AS in_name,
+            EXISTS (
+                SELECT 1 FROM unnest(faq.content_words) AS word
+                WHERE starts_with(word, stem.value)
+            ) AS in_content
+        FROM faq CROSS JOIN stem
+    ), weight AS (
+        SELECT
+            stem,
+            ln(
+                count(*)::float
+                / (1 + count(*) FILTER (WHERE in_name OR in_content))
+            ) AS value
+        FROM hit
+        GROUP BY stem
+    ), ranked AS (
+        SELECT
+            hit.id,
+            sum(weight.value * (hit.in_name::int * 2 + hit.in_content::int)) AS score
+        FROM hit JOIN weight USING (stem)
+        GROUP BY hit.id
+    )
+    SELECT q.id, q.name, q.content, q.user_id, q.links, q.assistant_note,
+           q.created_at, q.updated_at
+    FROM ranked JOIN question q USING (id)
+    WHERE ranked.score > 0
+    ORDER BY ranked.score DESC, q.name ASC
+    LIMIT $2
+    """
+    result = await db.fetch(sql, query, limit)
+    return [_question_from_row(row) for row in result]
+
+
 async def get_closest_questions(
     db: Database,
     embedded_query: list[float],
