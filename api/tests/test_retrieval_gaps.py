@@ -1,10 +1,12 @@
 from collections.abc import AsyncIterator
+from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import anyio
 import pytest
+from fastapi import Request
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import ToolMessage
 
@@ -360,3 +362,17 @@ async def test_failed_write_is_logged_without_content(monkeypatch, caplog) -> No
     [record] = [r for r in caplog.records if r.name == retrieval_gap_writes.__name__]
     assert "RuntimeError" in record.getMessage()
     assert "упис" not in record.getMessage()
+
+
+def test_a_test_script_leaves_no_retrieval_gaps() -> None:
+    writes = RetrievalGapWrites()
+    app = SimpleNamespace(state=SimpleNamespace(retrieval_gap_writes=writes))
+    db = cast("Database", object())
+
+    def recorded(host: str) -> object:
+        request = SimpleNamespace(app=app, client=SimpleNamespace(host=host))
+        return chat_api._retrieval_gap_writes(cast("Request", request), db)
+
+    assert recorded("172.18.0.5") == (writes, db)
+    assert recorded("127.0.0.1") is None
+    assert recorded("::1") is None
