@@ -246,6 +246,23 @@ def test_embedding_failure_falls_back_to_faqs_found_by_words(
     assert not result.weak
 
 
+def test_hung_embedding_service_falls_back_to_the_word_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    searched = _fail_embedding(monkeypatch, [])
+
+    async def hang(*args, **kwargs):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(context_module, "_embed_variant", hang)
+    monkeypatch.setattr(context_module, "_QUERY_EMBEDDING_TIMEOUT_S", 0.01)
+
+    with pytest.raises(RetrievalError):
+        _search_context("Каде е службата?")
+
+    assert searched == ["Каде е службата?"]
+
+
 def test_embedding_failure_without_matching_faqs_is_a_retrieval_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

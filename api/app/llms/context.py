@@ -73,6 +73,8 @@ _WEAK_MATCH_NOTICE = (
     "Слаб извор: ниту еден пронајден извор не е јасно релевантен за прашањето, "
     "па е задржан само најблискиот."
 )
+# Embedding a query takes about a second; a hung service must not hold the answer.
+_QUERY_EMBEDDING_TIMEOUT_S: float = 20.0
 _WORD_SEARCH_NOTICE = (
     "Ограничено пребарување: документите моментално не се достапни, а подолу се само "
     "FAQ што споделуваат зборови со барањето. Користи само FAQ што директно одговара "
@@ -488,19 +490,20 @@ async def get_retrieved_context_with_sources(
     try:
         try:
             with timed("retrieval.embed"):
-                embeddings = await asyncio.gather(
-                    *(
-                        _embedding_for_variant(
-                            variant.kind,
-                            variant.text,
-                            embedding_model,
-                            is_document=variant.is_document,
-                            original_embedding_task=original_embedding_task,
-                            credentials=credentials,
-                        )
-                        for variant in variant_bundle.variants
-                    ),
-                )
+                async with asyncio.timeout(_QUERY_EMBEDDING_TIMEOUT_S):
+                    embeddings = await asyncio.gather(
+                        *(
+                            _embedding_for_variant(
+                                variant.kind,
+                                variant.text,
+                                embedding_model,
+                                is_document=variant.is_document,
+                                original_embedding_task=original_embedding_task,
+                                credentials=credentials,
+                            )
+                            for variant in variant_bundle.variants
+                        ),
+                    )
         # ruff: ignore[BLE001] -- any embedding failure degrades to the word search
         except Exception as exc:
             logger.warning(
