@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -5,6 +6,8 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 TARGET_CHARS = 1300
 HARD_CHARS = 1650
 OVERLAP_CHARS = 150
+# Shorter matches can be a coincidence, such as two neighbours sharing a "|".
+_MIN_OVERLAP_CHARS = 3
 
 _SEPARATORS = ["\n\n", "\n", ". ", "! ", "? ", "; ", ", ", " ", ""]
 
@@ -144,3 +147,29 @@ def chunk_markdown(markdown: str) -> list[Chunk]:
                 chunks.append(Chunk(index=index, content=piece, section=section))
                 index += 1
     return chunks
+
+
+def _overlap_length(left: str, right: str) -> int:
+    longest = min(OVERLAP_CHARS, len(left), len(right))
+    for length in range(longest, _MIN_OVERLAP_CHARS - 1, -1):
+        if left.endswith(right[:length]):
+            return length
+    return 0
+
+
+def join_chunks(chunks: Iterable[tuple[str | None, str]]) -> str:
+    """Join consecutive (section, content) chunks without repeating their overlap.
+
+    A repeated table row would otherwise read as two separate rows.
+    """
+    joined = ""
+    previous_section: str | None = None
+    previous = ""
+    for section, content in chunks:
+        overlap = (
+            _overlap_length(previous, content) if section == previous_section else 0
+        )
+        separator = "" if overlap or not joined else "\n"
+        joined += separator + content[overlap:]
+        previous_section, previous = section, content
+    return joined

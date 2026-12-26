@@ -2,7 +2,7 @@ from time import perf_counter
 
 import pytest
 
-from app.llms.chunking import chunk_markdown
+from app.llms.chunking import chunk_markdown, join_chunks
 
 
 def _sections_and_content(markdown: str) -> list[tuple[str | None, str]]:
@@ -75,3 +75,26 @@ def test_member_document_preserves_preamble_and_skips_empty_sections() -> None:
         ("Преамбула", "intro"),
         ("Член 2", "body"),
     ]
+
+
+def test_join_chunks_restores_a_split_table_without_repeating_rows() -> None:
+    header = "| No. | Course | Credits |\n| --- | --- | --- |\n"
+    table = header + "\n".join(
+        f"| {number} | Elective course for advanced knowledge | 6 |"
+        for number in range(1, 80)
+    )
+
+    chunks = chunk_markdown(table)
+
+    assert len(chunks) > 2
+    assert join_chunks((c.section, c.content) for c in chunks) == table
+
+
+def test_join_chunks_keeps_text_repeated_across_sections() -> None:
+    line = "The student submits a request."
+
+    assert join_chunks([("Член 1", line), ("Член 2", line)]) == f"{line}\n{line}"
+
+
+def test_join_chunks_ignores_a_coincidental_short_match() -> None:
+    assert join_chunks([(None, "| a |"), (None, "| b |")]) == "| a |\n| b |"
