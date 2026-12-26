@@ -47,6 +47,16 @@ describe('timetableCalendar', () => {
     );
   });
 
+  it('leaves out the days without classes', () => {
+    const calendar = unfold(
+      timetableCalendar({ ...widget, daysOff: ['2027-01-06', '2027-01-07'] }) ??
+        '',
+    );
+
+    expect(calendar).toContain('EXDATE;TZID=Europe/Skopje:20270106T100000');
+    expect(calendar).not.toContain('20270107');
+  });
+
   it('keeps every line within 75 octets and ends lines with CRLF', () => {
     const calendar = timetableCalendar(widget, NOW) ?? '';
     const encoder = new TextEncoder();

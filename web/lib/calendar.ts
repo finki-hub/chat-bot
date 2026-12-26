@@ -122,13 +122,20 @@ const EVENT_START = 'BEGIN:VEVENT';
 const EVENT_END = 'END:VEVENT';
 
 type EventInput = {
+  daysOff: readonly string[];
   entry: TimetableEntry;
   index: number;
   now: Date;
   period: { end: string; start: string };
 };
 
-const eventLines = ({ entry, index, now, period }: EventInput): string[] => {
+const eventLines = ({
+  daysOff,
+  entry,
+  index,
+  now,
+  period,
+}: EventInput): string[] => {
   const day = compactDate(firstDate(period.start, entry.day));
   const kind = kindLabel(entry.kind);
   const summary =
@@ -146,6 +153,12 @@ const eventLines = ({ entry, index, now, period }: EventInput): string[] => {
     `DTEND;TZID=Europe/Skopje:${day}T${compactTime(entry.ends)}`,
     // UNTIL must be in UTC; 22:59:59Z is the last second of the day in winter time.
     `RRULE:FREQ=WEEKLY;UNTIL=${compactDate(period.end)}T225959Z`,
+    ...daysOff
+      .filter((date) => firstDate(date, entry.day) === date)
+      .map(
+        (date) =>
+          `EXDATE;TZID=Europe/Skopje:${compactDate(date)}T${compactTime(entry.starts)}`,
+      ),
     `SUMMARY:${escapeText(summary)}`,
     ...(entry.room === undefined ? [] : [`LOCATION:${escapeText(entry.room)}`]),
     ...(description.length === 0
@@ -176,13 +189,13 @@ export const timetableCalendar = (
   widget: TimetableWidget,
   now: Date = new Date(),
 ): null | string => {
-  const { end, start } = widget;
+  const { daysOff = [], end, start } = widget;
 
   return start === undefined || end === undefined
     ? null
     : calendarFile(
         widget.entries.flatMap((entry, index) =>
-          eventLines({ entry, index, now, period: { end, start } }),
+          eventLines({ daysOff, entry, index, now, period: { end, start } }),
         ),
       );
 };

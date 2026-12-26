@@ -189,6 +189,27 @@ def test_timetable_keeps_valid_entries_and_the_semester_period() -> None:
     }
 
 
+def test_timetable_ends_with_the_classes_and_names_the_days_off() -> None:
+    days = {
+        "timetable": "raspored-zimski-2026-27-W (10/10/2026 - 15/1/2027)",
+        "classes_until": "2027-01-12",
+        "days_without_classes": ["2027-01-07", "2027-13-01"],
+    }
+    expected = {
+        "start": "2026-10-10",
+        "end": "2027-01-12",
+        "daysOff": ["2027-01-07"],
+    }
+    member = {"name": "Костадин Мишев", "staff": {}, "schedule": [_entry()], **days}
+
+    group = build_widget("schedule", {}, _mcp({"entries": [_entry()], **days}))
+    staff = build_widgets("get_staff", {"include": ["schedule"]}, _mcp(member))
+
+    assert group is not None
+    assert expected.items() <= group.items()
+    assert expected.items() <= staff[-1].items()
+
+
 def _listed(**fields: object) -> dict[str, object]:
     return {
         "course": "Вештачка интелигенција",
