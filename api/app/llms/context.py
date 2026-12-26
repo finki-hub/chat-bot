@@ -14,6 +14,7 @@ from app.data.questions import (
     get_closest_questions,
     get_questions_by_word_stems,
 )
+from app.llms.chunking import join_chunks
 from app.llms.embeddings import generate_embeddings
 from app.llms.models import Model
 from app.llms.provider_credentials import (
@@ -850,7 +851,7 @@ def _render_passage(chunks: list[ChunkSchema], source: RetrievalSource) -> str:
     passage_section = chunks[0].section if len(sections) == 1 else None
     label = f"{title} ({passage_section})" if passage_section else title
     metadata_source = replace(source, section=passage_section)
-    body = "\n".join(c.content for c in chunks)
+    body = join_chunks((c.section, c.content) for c in chunks)
     return _document_block(label, metadata_source, body)
 
 
