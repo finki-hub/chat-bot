@@ -174,15 +174,19 @@ async def get_questions_by_word_stems(
 ) -> list[QuestionSchema]:
     """Rank FAQs by the query words they contain, without embeddings.
 
-    Words match by their beginning, because Macedonian endings vary. Rare words
-    count more, and a match in the title counts on top of one in the text.
+    Words match by their beginning, because Macedonian endings vary, and two-letter
+    acronyms of study programmes match whole. Rare words count more, and a match in the title
+    counts on top of one in the text.
     """
     sql = """
     WITH stem AS (
         SELECT DISTINCT left(word, greatest(4, length(word) - 2)) AS value
         FROM unnest(tsvector_to_array(to_tsvector('simple', $1))) AS word
         WHERE length(word) > 2
-    ), faq AS (
+        UNION
+        SELECT lower(match[1])
+        FROM regexp_matches($1, '\\m([A-ZА-ЯЃЌЅЏЉЊЈ]{2})\\M', 'g') AS match
+    ), faq AS MATERIALIZED (  -- otherwise every stem parses every FAQ again
         SELECT
             id,
             tsvector_to_array(to_tsvector('simple', name)) AS name_words,
@@ -194,11 +198,17 @@ async def get_questions_by_word_stems(
             stem.value AS stem,
             EXISTS (
                 SELECT 1 FROM unnest(faq.name_words) AS word
-                WHERE starts_with(word, stem.value)
+                WHERE CASE
+                    WHEN length(stem.value) = 2 THEN word = stem.value
+                    ELSE starts_with(word, stem.value)
+                END
             ) AS in_name,
             EXISTS (
                 SELECT 1 FROM unnest(faq.content_words) AS word
-                WHERE starts_with(word, stem.value)
+                WHERE CASE
+                    WHEN length(stem.value) = 2 THEN word = stem.value
+                    ELSE starts_with(word, stem.value)
+                END
             ) AS in_content
         FROM faq CROSS JOIN stem
     ), weight AS (

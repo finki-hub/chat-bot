@@ -21,7 +21,8 @@ def test_word_stem_search_matches_endings_and_prefers_rare_title_words() -> None
                     ('00000000-0000-0000-0000-000000000411', 'Мирување на студии', 'Студиите може да мируваат една година.'),
                     ('00000000-0000-0000-0000-000000000412', 'Запишување семестар', 'Студентите поднесуваат барање за мирување посебно.'),
                     ('00000000-0000-0000-0000-000000000413', 'Паркинг', 'Местото е пред зградата.'),
-                    ('00000000-0000-0000-0000-000000000414', 'Библиотека', 'Книгите се позајмуваат.')
+                    ('00000000-0000-0000-0000-000000000414', 'Библиотека', 'Книгите се позајмуваат.'),
+                    ('00000000-0000-0000-0000-000000000415', 'Смерови', 'КН, КИ и ПИТ.')
                 """,
             )
 
@@ -29,6 +30,7 @@ def test_word_stem_search_matches_endings_and_prefers_rare_title_words() -> None
                 current_database,
                 "Како се бара мирувањето на студиите?",
             )
+            acronym = await get_questions_by_word_stems(current_database, "што е КН")
             unmatched = await get_questions_by_word_stems(
                 current_database,
                 "https://example.com/?ad=qwe&",
@@ -38,6 +40,7 @@ def test_word_stem_search_matches_endings_and_prefers_rare_title_words() -> None
             "Мирување на студии",
             "Запишување семестар",
         ]
+        assert [question.name for question in acronym] == ["Смерови"]
         assert unmatched == []
 
     anyio.run(run)
