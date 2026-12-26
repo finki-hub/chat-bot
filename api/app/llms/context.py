@@ -10,7 +10,11 @@ from asyncpg import PostgresError
 
 from app.data.connection import Database
 from app.data.documents import get_chunks_window, get_closest_chunks
-from app.data.questions import get_closest_questions, get_matching_questions
+from app.data.questions import (
+    get_closest_questions,
+    get_matching_questions,
+    get_questions_by_word_stems,
+)
 from app.llms.embeddings import generate_embeddings
 from app.llms.models import Model
 from app.llms.provider_credentials import (
@@ -68,6 +72,12 @@ _ASSISTANT_NOTE_LABEL = "Белешка за асистентот (не ја п�
 _WEAK_MATCH_NOTICE = (
     "Слаб извор: ниту еден пронајден извор не е јасно релевантен за прашањето, "
     "па е задржан само најблискиот."
+)
+_WORD_SEARCH_NOTICE = (
+    "Ограничено пребарување: документите моментално не се достапни, а подолу се само "
+    "FAQ што споделуваат зборови со барањето. Користи само FAQ што директно одговара "
+    "на прашањето. Ако нема такво, кажи дека пребарувањето моментално е ограничено и "
+    "предложи да се праша повторно подоцна."
 )
 type _CandidateRetrievalPath = Literal["dense", "lexical", "hybrid"]
 
@@ -393,6 +403,51 @@ async def best_match_score(
     return max(score for _, score in ranked)
 
 
+async def _word_search_context(
+    db: Database,
+    query: str,
+    embedding_model: Model,
+    top_k: int,
+) -> RetrievedContext:
+    """Find FAQs by their words when the query cannot be embedded.
+
+    Raises when nothing matches: the documents were not searched, so the caller
+    must not report that there is no information.
+    """
+    variants = query_search_variants(query)
+    with timed("retrieval.lexical_search"):
+        questions = await get_questions_by_word_stems(
+            db,
+            " ".join(variants),
+            limit=top_k,
+        )
+    if not questions:
+        raise LookupError("No FAQ shares a word with the query")
+    final = [_question_candidate(question, "lexical") for question in questions]
+    record_retrieval_candidates(
+        RetrievalCandidateMetrics(
+            transliteration_variant_added=len(variants) > 1,
+            lexical_search_outcome="matched",
+            dense_faq_candidate_count=0,
+            dense_document_candidate_count=0,
+            lexical_faq_candidate_count=len(final),
+        ),
+    )
+    record_retrieval_shape(len(final), None)
+    record_retrieval_selection(
+        RetrievalSelectionMetrics(
+            final_faq_count=len(final),
+            final_document_count=0,
+            lexical_only_final_count=len(final),
+            reranker_fallback=False,
+            retrieval_path="lexical",
+        ),
+    )
+    record_retrieval_ids([c.key for c in final[:_RETRIEVAL_IDS_CAP]])
+    text = await _expand_and_render(db, final, embedding_model)
+    return RetrievedContext(text=f"{_WORD_SEARCH_NOTICE}\n\n{text}")
+
+
 async def get_retrieved_context_with_sources(
     db: Database,
     query: str,
@@ -431,20 +486,28 @@ async def get_retrieved_context_with_sources(
     per_query_k = budget.per_query_k
 
     try:
-        with timed("retrieval.embed"):
-            embeddings = await asyncio.gather(
-                *(
-                    _embedding_for_variant(
-                        variant.kind,
-                        variant.text,
-                        embedding_model,
-                        is_document=variant.is_document,
-                        original_embedding_task=original_embedding_task,
-                        credentials=credentials,
-                    )
-                    for variant in variant_bundle.variants
-                ),
+        try:
+            with timed("retrieval.embed"):
+                embeddings = await asyncio.gather(
+                    *(
+                        _embedding_for_variant(
+                            variant.kind,
+                            variant.text,
+                            embedding_model,
+                            is_document=variant.is_document,
+                            original_embedding_task=original_embedding_task,
+                            credentials=credentials,
+                        )
+                        for variant in variant_bundle.variants
+                    ),
+                )
+        # ruff: ignore[BLE001] -- any embedding failure degrades to the word search
+        except Exception as exc:
+            logger.warning(
+                "Embedding failed; searching FAQs by words error_type=%s",
+                type(exc).__name__,
             )
+            return await _word_search_context(db, query, embedding_model, top_k)
 
         with timed("retrieval.vector_search"):
             search_tasks = [

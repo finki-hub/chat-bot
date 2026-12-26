@@ -1,5 +1,7 @@
 import asyncio
+from datetime import datetime
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import anyio
 import pytest
@@ -9,6 +11,7 @@ from app.llms import context as context_module
 from app.llms.context import _search_both, get_retrieved_context_with_sources
 from app.llms.models import Model
 from app.llms.query_variants import QueryVariant, QueryVariantBundle
+from app.schemas.questions import QuestionSchema
 from app.utils.exceptions import RetrievalError
 
 
@@ -187,6 +190,69 @@ def test_search_failure_is_a_retrieval_error(
     with pytest.raises(RetrievalError, match="multi-query vector search") as exc_info:
         anyio.run(run)
     assert isinstance(exc_info.value.__cause__, RuntimeError)
+
+
+def _fail_embedding(monkeypatch: pytest.MonkeyPatch, faqs: list) -> list[str]:
+    searched: list[str] = []
+
+    async def embed(*args, **kwargs):
+        raise RuntimeError("embedding service is down")
+
+    async def by_words(_db, query, limit):
+        searched.append(query)
+        return faqs[:limit]
+
+    async def unexpected(*args, **kwargs):
+        raise AssertionError("must not run without an embedding")
+
+    monkeypatch.setattr(context_module, "_embed_variant", embed)
+    monkeypatch.setattr(context_module, "get_questions_by_word_stems", by_words)
+    monkeypatch.setattr(context_module, "_search_both", unexpected)
+    monkeypatch.setattr(context_module, "_post_rerank", unexpected)
+    return searched
+
+
+def _search_context(query: str):
+    async def run():
+        return await get_retrieved_context_with_sources(
+            Database("postgresql://unused"),
+            query,
+            Model.BGE_M3_LOCAL,
+        )
+
+    return anyio.run(run)
+
+
+def test_embedding_failure_falls_back_to_faqs_found_by_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    faq = QuestionSchema(
+        id=uuid4(),
+        name="Студентска служба",
+        content="Работи од 09:00 до 12:00.",
+        user_id=None,
+        links=None,
+        created_at=datetime(2026, 1, 1),  # ruff: ignore[DTZ001]
+        updated_at=datetime(2026, 1, 1),  # ruff: ignore[DTZ001]
+    )
+    searched = _fail_embedding(monkeypatch, [faq])
+
+    result = _search_context("studentska sluzhba")
+
+    assert "студентска" in searched[0]
+    assert result.text.startswith("Ограничено пребарување:")
+    assert "Работи од 09:00 до 12:00." in result.text
+    assert result.sources == ()
+    assert not result.weak
+
+
+def test_embedding_failure_without_matching_faqs_is_a_retrieval_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fail_embedding(monkeypatch, [])
+
+    with pytest.raises(RetrievalError):
+        _search_context("Каде е службата?")
 
 
 def test_knowledge_base_search_has_no_vector_distance_cutoff(monkeypatch) -> None:
