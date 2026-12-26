@@ -55,6 +55,7 @@ async def test_chat_points_agent_to_search_without_pre_retrieval(
         "Request",
         SimpleNamespace(
             app=SimpleNamespace(state=SimpleNamespace(settings=settings())),
+            client=None,
             headers={"X-Distinct-Id": "test-distinct-id"},
         ),
     )

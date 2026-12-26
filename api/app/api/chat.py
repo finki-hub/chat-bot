@@ -689,10 +689,20 @@ def _schedule_retrieval_gap(
     )
 
 
+def _from_test_script(request: Request) -> bool:
+    """Test scripts run inside the API container; the web app and the Discord bot
+    never call from the loopback address."""
+    return request.client is not None and request.client.host in _LOOPBACK_HOSTS
+
+
 def _retrieval_gap_writes(
     request: Request,
     db: Database,
 ) -> tuple[RetrievalGapWrites, Database] | None:
+    """Where unanswered questions and the web pages searches found are recorded;
+    None for a test script's."""
+    if _from_test_script(request):
+        return None
     writes = getattr(request.app.state, "retrieval_gap_writes", None)
     return (writes, db) if isinstance(writes, RetrievalGapWrites) else None
 
@@ -730,12 +740,8 @@ class _PreparationOutcome:
 
 
 def _global_limit_for(request: Request, global_limit: int) -> int:
-    """Keep a quarter of the shared daily quota out of reach of test scripts.
-
-    They run inside the API container; the web app and the Discord bot never call
-    from the loopback address.
-    """
-    if request.client is not None and request.client.host in _LOOPBACK_HOSTS:
+    """Keep a quarter of the shared daily quota out of reach of test scripts."""
+    if _from_test_script(request):
         return max(global_limit * 3 // 4, 1)
     return global_limit
 
