@@ -100,6 +100,8 @@ def test_gpu_user_prompt_isolates_untrusted_history():
         ("What is Барање за запишување на семестар по истек на рок?", True),
         ("How do I pay for upis na semestar?", True),
         ("Erasmus deadline", True),
+        ("Am I allowed to take Оперативни системи?", True),
+        ("Do I need an E to pass?", True),
         ("Колку кредити може да запишам?", False),
         ("Do kolku raboti studentska sluzhba?", False),
         ("Не ми работи iKnow", False),

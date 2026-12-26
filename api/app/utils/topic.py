@@ -358,7 +358,8 @@ _ENGLISH_WORDS = frozenset(
         "the", "is", "are", "was", "does", "did", "can", "could", "should", "will",
         "would", "have", "has", "what", "when", "where", "which", "who", "why", "how",
         "my", "you", "your", "for", "of", "from", "with", "and", "or", "if", "about",
-        "there", "this", "that", "many", "much", "please", "tell", "explain",
+        "there", "this", "that", "many", "much", "please", "tell", "explain", "am", "an",
+        "any", "at", "in", "need", "get", "take", "pass", "show", "give",
     },
 )  # fmt: skip
 _LATIN_WORD_RE = re.compile(r"[a-z]+")
