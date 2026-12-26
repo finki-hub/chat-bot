@@ -53,15 +53,6 @@ from app.llms.context import (
     _select_with_source_priority,
     _valid_rerank_results,
 )
-from app.llms.faq_evidence_constraints import (
-    apply_faq_constraints_to_candidates,
-    faq_constraints_filter_evidence,
-    plan_faq_evidence_constraints,
-)
-from app.llms.faq_query_recovery_plan import (
-    FaqQueryRecoveryOutcome,
-    plan_faq_query_recovery,
-)
 from app.llms.models import MODEL_DISTANCE_THRESHOLDS, Model
 from app.llms.query_normalization import query_search_variants
 from app.llms.query_variants import build_query_variants
@@ -146,13 +137,6 @@ class Result:
     rank: int | None = None
     n_candidates: int = 0
     candidate_hit: bool = False
-    faq_evidence_constraint_applied: bool = False
-    faq_evidence_constraint_reason: str = "none"
-    faq_evidence_excluded_candidate_count: int = 0
-    faq_evidence_constrained_abstained: bool = False
-    local_faq_recovery_outcome: FaqQueryRecoveryOutcome = "skipped"
-    local_query_variant_added: bool = False
-    local_rerank_query_used: bool = False
     best_distance: float | None = None
     effective_initial_k: int | None = None
     effective_per_query_k: int | None = None
@@ -327,32 +311,12 @@ async def evaluate_one(
     ideal_limit: int,
 ) -> Result:
     accepted = ex.accepted
-    evidence_plan = await plan_faq_evidence_constraints(db, ex.query)
-    if evidence_plan.outcome == "error":
-        raise ValueError("FAQ evidence constraint catalog failure")
-    constraints = evidence_plan.constraints
-
     variant_bundle = build_query_variants(ex.query)
     variants = [
         (variant.text, variant.is_document) for variant in variant_bundle.variants
     ]
     budget = retrieval_budget(initial_k, variant_count=len(variants))
-    recovery_plan = await plan_faq_query_recovery(db, ex.query)
-    canonical_query = (
-        recovery_plan.recovery.canonical_query
-        if recovery_plan.recovery is not None
-        else None
-    )
-    local_variant_added = (
-        canonical_query is not None
-        and canonical_query.casefold().rstrip("?!. ").split()
-        != ex.query.casefold().rstrip("?!. ").split()
-    )
-    per_query_k = (
-        min(budget.per_query_k, 31)
-        if recovery_plan.outcome == "matched"
-        else budget.per_query_k
-    )
+    per_query_k = budget.per_query_k
     ideal_probe_limit = max(ideal_limit, per_query_k)
 
     embeddings = await asyncio.gather(
@@ -361,40 +325,12 @@ async def evaluate_one(
             for text, is_doc in variants
         ),
     )
-    mandatory_embedding_count = len(embeddings)
-    if local_variant_added and canonical_query is not None:
-        try:
-            canonical_embedding = await _embed_variant(
-                canonical_query,
-                embedding_model,
-                is_document=False,
-            )
-        except Exception:  # ruff: ignore[BLE001] -- same optional canonical-embedding degradation as production
-            local_variant_added = False
-        else:
-            embeddings.append(canonical_embedding)
-
-    # Mandatory searches retain their existing error semantics. Only the extra
-    # local canonical search is optional, as in production.
     prod_lists = await asyncio.gather(
         *(
             _search_pair(db, emb, embedding_model, limit=per_query_k)
-            for emb in embeddings[:mandatory_embedding_count]
+            for emb in embeddings
         ),
     )
-    if local_variant_added:
-        try:
-            canonical_results = await _search_pair(
-                db,
-                embeddings[-1],
-                embedding_model,
-                limit=per_query_k,
-            )
-        except Exception:  # ruff: ignore[BLE001] -- only optional canonical search degrades; cancellation propagates
-            local_variant_added = False
-            embeddings.pop()
-        else:
-            prod_lists.append(canonical_results)
 
     # --- ANN ideal (no threshold) ---
     ideal_lists = await asyncio.gather(
@@ -434,7 +370,7 @@ async def evaluate_one(
     # --- Build the production rerank candidate pool ---
     lexical_lists: list[list[QuestionSchema]] = []
     lexical_queries = query_search_variants(ex.query)
-    if recovery_plan.outcome != "matched" and lexical_faq_expansion_allowed(
+    if lexical_faq_expansion_allowed(
         (
             question.distance
             for questions, _chunks in prod_lists
@@ -468,20 +404,7 @@ async def evaluate_one(
     for questions in lexical_lists:
         for question in questions:
             natural_by_key[f"Q:{question.id}"] = question_key(question)
-    direct_faq = recovery_plan.question if recovery_plan.outcome == "matched" else None
-    if direct_faq is not None:
-        natural_by_key[f"Q:{direct_faq.id}"] = question_key(direct_faq)
-    candidates = _build_candidates(prod_lists, lexical_lists, direct_faq)
-    pre_constraint_count = len(candidates)
-    constrained_abstained = False
-    strict_constraints = (
-        constraints
-        if constraints is not None and faq_constraints_filter_evidence(constraints)
-        else None
-    )
-    if constraints is not None:
-        candidates = apply_faq_constraints_to_candidates(candidates, constraints)
-        constrained_abstained = pre_constraint_count > 0 and not candidates
+    candidates = _build_candidates(prod_lists, lexical_lists)
     cand_keys = [candidate.key for candidate in candidates]
     cand_rerank = [candidate.rerank_text for candidate in candidates]
     cand_nat = [natural_by_key[key] for key in cand_keys]
@@ -489,33 +412,21 @@ async def evaluate_one(
     final_hit = False
     rank: int | None = None
     if cand_rerank:
-        try:
-            response = await _post_rerank(
-                {
-                    "query": canonical_query or variant_bundle.rerank_query,
-                    "documents": cand_rerank,
-                },
-            )
-            ranked, _invalid_count = _valid_rerank_results(
-                response.json(), len(candidates)
-            )
-        except Exception:  # noqa: BLE001 -- constrained production path abstains on reranker failure
-            if strict_constraints is None:
-                raise
-            ranked = []
+        response = await _post_rerank(
+            {"query": variant_bundle.rerank_query, "documents": cand_rerank},
+        )
+        ranked, _invalid_count = _valid_rerank_results(response.json(), len(candidates))
         kept_candidates: list[_Candidate] = []
         for idx, score in ranked:
             if score < settings.RERANKER_MIN_SCORE:
                 continue
             kept_candidates.append(candidates[idx])
         if (
-            not kept_candidates and ranked and strict_constraints is None
+            not kept_candidates and ranked
         ):  # production keeps the single best if all below floor
             best_idx = ranked[0][0]
             if 0 <= best_idx < len(cand_nat):
                 kept_candidates = [candidates[best_idx]]
-        if strict_constraints is not None and not kept_candidates:
-            constrained_abstained = True
         natural_key_by_candidate = dict(zip(cand_keys, cand_nat, strict=True))
         topk = [
             natural_key_by_candidate[candidate.key]
@@ -530,17 +441,9 @@ async def evaluate_one(
         final=final_hit,
         rank=rank,
         n_candidates=len(cand_keys),
-        faq_evidence_constraint_applied=constraints is not None,
-        faq_evidence_constraint_reason=constraints.reason if constraints else "none",
-        faq_evidence_excluded_candidate_count=pre_constraint_count - len(candidates),
-        faq_evidence_constrained_abstained=constrained_abstained,
         candidate_hit=bool(cand_keys)
         if ex.is_abstain
         else not accepted.isdisjoint(cand_nat),
-        local_faq_recovery_outcome=recovery_plan.outcome,
-        local_query_variant_added=local_variant_added,
-        local_rerank_query_used=recovery_plan.recovery is not None
-        and bool(cand_rerank),
         best_distance=round(best_distance, 4) if best_distance is not None else None,
         effective_initial_k=budget.initial_k,
         effective_per_query_k=per_query_k,
@@ -679,28 +582,7 @@ async def main_async(ns: argparse.Namespace) -> int:
                     "candidate_hit": r.candidate_hit
                     if r.execution_status == "completed"
                     else None,
-                    "local_faq_recovery_outcome": r.local_faq_recovery_outcome
-                    if r.execution_status == "completed"
-                    else None,
-                    "local_query_variant_added": r.local_query_variant_added
-                    if r.execution_status == "completed"
-                    else None,
-                    "local_rerank_query_used": r.local_rerank_query_used
-                    if r.execution_status == "completed"
-                    else None,
                     "best_distance": r.best_distance,
-                    "faq_evidence_constraint_applied": r.faq_evidence_constraint_applied
-                    if r.execution_status == "completed"
-                    else None,
-                    "faq_evidence_constraint_reason": r.faq_evidence_constraint_reason
-                    if r.execution_status == "completed"
-                    else None,
-                    "faq_evidence_excluded_candidate_count": r.faq_evidence_excluded_candidate_count
-                    if r.execution_status == "completed"
-                    else None,
-                    "faq_evidence_constrained_abstained": r.faq_evidence_constrained_abstained
-                    if r.execution_status == "completed"
-                    else None,
                     "effective_initial_k": r.effective_initial_k,
                     "effective_per_query_k": r.effective_per_query_k,
                 }

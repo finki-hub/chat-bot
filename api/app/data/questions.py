@@ -60,17 +60,8 @@ async def get_questions_query(db: Database) -> list[QuestionSchema]:
     return [_question_from_row(row) for row in result]
 
 
-async def get_question_names_query(
-    db: Database,
-    *,
-    limit: int | None = None,
-) -> list[str]:
-    if limit is None:
-        query = "SELECT name FROM question ORDER BY name ASC"
-        result = await db.fetch(query)
-    else:
-        query = "SELECT name FROM question ORDER BY name ASC LIMIT $1"
-        result = await db.fetch(query, limit)
+async def get_question_names_query(db: Database) -> list[str]:
+    result = await db.fetch("SELECT name FROM question ORDER BY name ASC")
 
     return [str(row["name"]) for row in result]
 

@@ -12,15 +12,6 @@ from app.data.connection import Database
 from app.data.documents import get_chunks_window, get_closest_chunks
 from app.data.questions import get_closest_questions, get_matching_questions
 from app.llms.embeddings import generate_embeddings
-from app.llms.faq_evidence_constraints import (
-    apply_faq_constraints_to_candidates,
-    faq_constraints_filter_evidence,
-    plan_faq_evidence_constraints,
-)
-from app.llms.faq_query_recovery_plan import (
-    plan_faq_query_recovery,
-    plan_faq_query_recovery_from_titles,
-)
 from app.llms.models import Model
 from app.llms.provider_credentials import (
     LlmProviderCredentials,
@@ -53,8 +44,6 @@ from app.utils.timing import (
     RetrievalCandidateMetrics,
     RetrievalPath,
     RetrievalSelectionMetrics,
-    record_faq_evidence_constraint,
-    record_local_faq_recovery,
     record_reranker_scores,
     record_retrieval_candidates,
     record_retrieval_ids,
@@ -303,7 +292,6 @@ def _chunk_candidate(c: ChunkSchema) -> _Candidate:
 def _build_candidates(
     search_results: list[tuple[list[QuestionSchema], list[ChunkSchema]]],
     lexical_results: list[list[QuestionSchema]],
-    direct_faq: QuestionSchema | None = None,
 ) -> list[_Candidate]:
     merged: dict[str, _Candidate] = {}
     for questions, chunks in search_results:
@@ -320,13 +308,6 @@ def _build_candidates(
                 merged[candidate.key] = candidate
             elif existing.retrieval_path == "dense":
                 merged[candidate.key] = replace(existing, retrieval_path="hybrid")
-    if direct_faq is not None:
-        candidate = _question_candidate(direct_faq, "lexical")
-        existing = merged.get(candidate.key)
-        if existing is None:
-            merged[candidate.key] = candidate
-        elif existing.retrieval_path == "dense":
-            merged[candidate.key] = replace(existing, retrieval_path="hybrid")
     return list(merged.values())
 
 
@@ -443,81 +424,11 @@ async def get_retrieved_context_with_sources(
     )
     variant_bundle = build_query_variants(search_query)
 
-    try:
-        with timed("retrieval.faq_evidence_constraints"):
-            evidence_plan = await plan_faq_evidence_constraints(db, query)
-    except asyncio.CancelledError:
-        original_embedding_task.cancel()
-        await asyncio.gather(original_embedding_task, return_exceptions=True)
-        raise
-
-    active_faq_constraints = evidence_plan.constraints
-    # Only constraints that can remove evidence disable the forced fallbacks; a FINKI
-    # scope keeps every candidate, so it retrieves exactly like an unqualified query.
-    strict_faq_constraints = (
-        active_faq_constraints
-        if active_faq_constraints is not None
-        and faq_constraints_filter_evidence(active_faq_constraints)
-        else None
-    )
-    if evidence_plan.outcome == "error":
-        original_embedding_task.cancel()
-        await asyncio.gather(original_embedding_task, return_exceptions=True)
-        record_faq_evidence_constraint(
-            applied=True,
-            reason="catalog_error",
-            constrained_abstained=True,
-        )
-        return RetrievedContext(text="")
-    if active_faq_constraints is not None:
-        record_faq_evidence_constraint(
-            applied=True,
-            reason=active_faq_constraints.reason,
-        )
-
-    try:
-        with timed("retrieval.local_faq_recovery"):
-            if evidence_plan.catalog_titles is not None:
-                local_recovery_plan = await plan_faq_query_recovery_from_titles(
-                    db,
-                    search_query,
-                    evidence_plan.catalog_titles,
-                )
-            else:
-                local_recovery_plan = await plan_faq_query_recovery(
-                    db,
-                    search_query,
-                )
-    except asyncio.CancelledError:
-        original_embedding_task.cancel()
-        await asyncio.gather(original_embedding_task, return_exceptions=True)
-        raise
-    local_canonical_query = (
-        local_recovery_plan.recovery.canonical_query
-        if local_recovery_plan.recovery is not None
-        else None
-    )
-    local_query_variant_added = (
-        local_canonical_query is not None
-        and local_canonical_query.casefold().rstrip("?!. ").split()
-        != search_query.casefold().rstrip("?!. ").split()
-    )
-    local_rerank_query_used = False
-    record_local_faq_recovery(
-        outcome=local_recovery_plan.outcome,
-        query_variant_added=False,
-        rerank_query_used=False,
-    )
-
     budget = retrieval_budget(
         initial_k,
         variant_count=len(variant_bundle.variants),
     )
-    per_query_k = (
-        min(budget.per_query_k, 31)
-        if local_recovery_plan.outcome == "matched"
-        else budget.per_query_k
-    )
+    per_query_k = budget.per_query_k
 
     try:
         with timed("retrieval.embed"):
@@ -534,58 +445,13 @@ async def get_retrieved_context_with_sources(
                     for variant in variant_bundle.variants
                 ),
             )
-            if local_query_variant_added and local_canonical_query is not None:
-                try:
-                    canonical_embedding = await _embed_variant(
-                        local_canonical_query,
-                        embedding_model,
-                        is_document=False,
-                        credentials=credentials,
-                    )
-                except asyncio.CancelledError:
-                    raise
-                except Exception as exc:  # ruff: ignore[BLE001] -- optional variant degrades to raw retrieval
-                    local_query_variant_added = False
-                    logger.warning(
-                        "Local FAQ query embedding unavailable error_type=%s",
-                        type(exc).__name__,
-                    )
-                else:
-                    embeddings.append(canonical_embedding)
 
         with timed("retrieval.vector_search"):
-            # Recovery is intentionally bounded at 3 queries (raw, optional
-            # transliteration, canonical) x 2 sources x 31 candidates, plus one exact
-            # FAQ row: at most 187 pre-dedup inputs.
-            async def search_canonical_optional(
-                embedding: list[float],
-            ) -> tuple[list[QuestionSchema], list[ChunkSchema]]:
-                try:
-                    return await _search_both(
-                        db,
-                        embedding,
-                        embedding_model,
-                        per_query_k,
-                    )
-                except asyncio.CancelledError:
-                    raise
-                except Exception as exc:  # ruff: ignore[BLE001] -- canonical search is optional
-                    logger.warning(
-                        "Local FAQ canonical search unavailable error_type=%s",
-                        type(exc).__name__,
-                    )
-                    return [], []
-
-            canonical_search_added = local_query_variant_added and len(
-                embeddings
-            ) > len(variant_bundle.variants)
             search_tasks = [
                 asyncio.create_task(
-                    search_canonical_optional(embedding)
-                    if canonical_search_added and index == len(embeddings) - 1
-                    else _search_both(db, embedding, embedding_model, per_query_k)
+                    _search_both(db, embedding, embedding_model, per_query_k)
                 )
-                for index, embedding in enumerate(embeddings)
+                for embedding in embeddings
             ]
             try:
                 search_results: list[
@@ -597,17 +463,11 @@ async def get_retrieved_context_with_sources(
                         task.cancel()
                 await asyncio.gather(*search_tasks, return_exceptions=True)
                 raise
-            local_query_variant_added = canonical_search_added
-            record_local_faq_recovery(
-                outcome=local_recovery_plan.outcome,
-                query_variant_added=local_query_variant_added,
-                rerank_query_used=False,
-            )
 
         lexical_results: list[list[QuestionSchema]] = []
         lexical_queries = query_search_variants(search_query)
         lexical_search_outcome: LexicalSearchOutcome = "skipped"
-        if local_recovery_plan.outcome != "matched" and lexical_faq_expansion_allowed(
+        if lexical_faq_expansion_allowed(
             (
                 question.distance
                 for questions, _ in search_results
@@ -638,28 +498,7 @@ async def get_retrieved_context_with_sources(
                         exc_info=True,
                     )
 
-        candidates = _build_candidates(
-            search_results,
-            lexical_results,
-            local_recovery_plan.question
-            if local_recovery_plan.outcome == "matched"
-            else None,
-        )
-        candidates_before_constraints = len(candidates)
-        if active_faq_constraints is not None:
-            candidates = apply_faq_constraints_to_candidates(
-                candidates,
-                active_faq_constraints,
-            )
-            excluded_candidates = candidates_before_constraints - len(candidates)
-            record_faq_evidence_constraint(
-                applied=True,
-                reason=active_faq_constraints.reason,
-                excluded_candidate_count=excluded_candidates,
-                constrained_abstained=(
-                    candidates_before_constraints > 0 and not candidates
-                ),
-            )
+        candidates = _build_candidates(search_results, lexical_results)
         dense_faq_candidate_count = sum(
             candidate.source == "faq"
             and candidate.retrieval_path in {"dense", "hybrid"}
@@ -720,19 +559,9 @@ async def get_retrieved_context_with_sources(
         logger.info("Sending %d candidates to re-ranker...", len(rerank_texts))
 
         with timed("retrieval.rerank"):
-            local_rerank_query_used = local_recovery_plan.recovery is not None
-            record_local_faq_recovery(
-                outcome=local_recovery_plan.outcome,
-                query_variant_added=local_query_variant_added,
-                rerank_query_used=local_rerank_query_used,
-            )
             response = await _post_rerank(
                 {
-                    "query": (
-                        local_canonical_query
-                        if local_rerank_query_used and local_canonical_query is not None
-                        else variant_bundle.rerank_query
-                    ),
+                    "query": variant_bundle.rerank_query,
                     "documents": rerank_texts,
                 },
             )
@@ -742,14 +571,7 @@ async def get_retrieved_context_with_sources(
         )
         if not ranked:
             reranker_fallback_reason = "empty_or_invalid_response"
-            if strict_faq_constraints is None:
-                dense_fallback = True
-            else:
-                record_faq_evidence_constraint(
-                    applied=True,
-                    reason=strict_faq_constraints.reason,
-                    constrained_abstained=True,
-                )
+            dense_fallback = True
 
         # The reranker returns each candidate's original index, so we map straight back
         # to the candidate list — no fragile text matching that could silently drop a
@@ -791,7 +613,7 @@ async def get_retrieved_context_with_sources(
                 [(key, source, round(score, 4)) for key, source, score in dropped],
             )
 
-        if not ranked_candidates and ranked and strict_faq_constraints is None:
+        if not ranked_candidates and ranked:
             # Everything was scored but nothing cleared the floor — rather than return
             # empty context, keep the single best-scored candidate (ranked is desc).
             best_idx = ranked[0][0]
@@ -804,12 +626,6 @@ async def get_retrieved_context_with_sources(
             ranked_candidates = [candidates[best_idx]]
             reranker_fallback = True
             reranker_fallback_reason = "score_floor"
-        elif not ranked_candidates and ranked and strict_faq_constraints is not None:
-            record_faq_evidence_constraint(
-                applied=True,
-                reason=strict_faq_constraints.reason,
-                constrained_abstained=True,
-            )
 
         final = _select_with_source_priority(ranked_candidates, top_k)
         sources = visible_sources(
@@ -830,16 +646,7 @@ async def get_retrieved_context_with_sources(
     except Exception as exc:
         reranker_fallback = True
         reranker_fallback_reason = "error"
-        if strict_faq_constraints is None:
-            dense_fallback = True
-        else:
-            final = []
-            sources = ()
-            record_faq_evidence_constraint(
-                applied=True,
-                reason=strict_faq_constraints.reason,
-                constrained_abstained=True,
-            )
+        dense_fallback = True
         logger.warning(
             "Reranking failed; using vector order error_type=%s",
             type(exc).__name__,
