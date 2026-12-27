@@ -12,18 +12,14 @@ describe('useStoredSettings', () => {
 
   it('is ready once the saved settings are read', async () => {
     vi.spyOn(useUiStore.persist, 'hasHydrated').mockReturnValue(false);
-    let finish = (): void => undefined;
-    vi.spyOn(useUiStore.persist, 'rehydrate').mockReturnValue(
-      new Promise<void>((resolve) => {
-        finish = resolve;
-      }),
-    );
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    vi.spyOn(useUiStore.persist, 'rehydrate').mockReturnValue(promise);
     const { result } = renderHook(() => useStoredSettings());
 
     expect(result.current).toBe(false);
 
     act(() => {
-      finish();
+      resolve(undefined);
     });
 
     await waitFor(() => {

@@ -74,6 +74,7 @@ const renderForm = (
       professors={PROFESSORS}
       professorsError={false}
       professorsLoading={false}
+      ready
       setForm={vi.fn<() => void>()}
       setKeywordDraft={vi.fn<() => void>()}
       setMentorError={vi.fn<() => void>()}

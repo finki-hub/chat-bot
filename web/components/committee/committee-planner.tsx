@@ -512,6 +512,7 @@ export const CommitteePlanner = () => {
         professors={professors}
         professorsError={professorsError}
         professorsLoading={professorsLoading}
+        ready={draftReady}
         setForm={setForm}
         setKeywordDraft={setKeywordDraft}
         setMentorError={setMentorError}

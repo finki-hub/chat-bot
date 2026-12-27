@@ -193,7 +193,9 @@ const OrderedList = ({
 
 export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => {
-    const plugins = useMarkdownPlugins(props.children ?? "");
+    const plugins = useMarkdownPlugins(
+      props.plugins === undefined ? (props.children ?? "") : ""
+    );
     // Kept between renders, so a streaming answer redraws only its new blocks.
     const allComponents = useMemo(
       () => ({ a: AnswerLink, img: imageText, ol: OrderedList, ...components }),

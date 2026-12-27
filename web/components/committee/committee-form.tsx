@@ -23,6 +23,8 @@ type CommitteeFormProps = {
   professors: Professor[];
   professorsError: boolean;
   professorsLoading: boolean;
+  // Until then the server's form is on screen, and typed text would be lost.
+  ready: boolean;
   setForm: (value: ((previous: FormState) => FormState) | FormState) => void;
   setKeywordDraft: (value: string) => void;
   setMentorError: (value: boolean) => void;
@@ -63,6 +65,7 @@ export const CommitteeForm = ({
   professors,
   professorsError,
   professorsLoading,
+  ready,
   setForm,
   setKeywordDraft,
   setMentorError,
@@ -124,6 +127,7 @@ export const CommitteeForm = ({
     <form
       className="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6"
       data-testid="committee-form"
+      inert={!ready}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();

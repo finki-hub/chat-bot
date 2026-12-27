@@ -35,6 +35,10 @@ const SessionScopedModelCache = () => {
             query.queryKey[0] === CREDENTIALS_QUERY_KEY[0]) &&
           query.queryKey[1] !== sessionKey,
       });
+      // Saving the reset would overwrite settings that no page has read yet.
+      if (!useUiStore.persist.hasHydrated()) {
+        void useUiStore.persist.rehydrate();
+      }
       useUiStore.getState().resetModel();
     }
     previousSessionKeyRef.current = sessionKey;

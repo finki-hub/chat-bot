@@ -1,18 +1,27 @@
 import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MessageResponse } from '@/components/ai-elements/message';
+const INTRO = /Збирот е/u;
 
 describe('MessageResponse', () => {
-  it('draws a formula once its library has loaded', async () => {
-    const { container } = render(
-      <MessageResponse>{'Збирот е $$x^2$$.'}</MessageResponse>,
-    );
-
-    expect(screen.getByText(/Збирот е/u)).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(container.querySelector('.katex')).not.toBeNull();
-    });
+  // Each formula starts without the library another one has loaded.
+  beforeEach(() => {
+    vi.resetModules();
   });
+
+  it.each(['Збирот е $$x^2$$.', 'Збирот е:\n\n```math\nx^2\n```'])(
+    'draws the formula in %j once its library has loaded',
+    async (answer) => {
+      const { MessageResponse } =
+        await import('@/components/ai-elements/message');
+      const { container } = render(<MessageResponse>{answer}</MessageResponse>);
+
+      expect(screen.getByText(INTRO)).toBeInTheDocument();
+      expect(container.querySelector('.katex')).toBeNull();
+
+      await waitFor(() => {
+        expect(container.querySelector('.katex')).not.toBeNull();
+      });
+    },
+  );
 });

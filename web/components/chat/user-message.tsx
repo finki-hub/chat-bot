@@ -19,11 +19,15 @@ export const UserMessage = ({
   highlighted = false,
   message,
   onEdit,
+  reserveEdit = false,
 }: {
   className?: string;
   highlighted?: boolean;
   message: MyUIMessage;
   onEdit?: (messageId: string, text: string) => void;
+  // Keeps the edit button's place while a question cannot be edited yet, so the
+  // text does not wrap anew later.
+  reserveEdit?: boolean;
 }) => {
   const text = joinText(message);
   const [draft, setDraft] = useState<null | string>(null);
@@ -121,13 +125,13 @@ export const UserMessage = ({
     >
       {/* The control sits beside the bubble, so it adds no height to the thread. */}
       <div className="flex max-w-full items-start justify-end gap-1">
-        {onEdit === undefined ? (
-          // Keeps the place, so the text does not wrap anew once it can be edited.
+        {onEdit === undefined && reserveEdit ? (
           <span
             aria-hidden="true"
             className="size-11 shrink-0 sm:pointer-fine:size-8"
           />
-        ) : (
+        ) : null}
+        {onEdit === undefined ? null : (
           <ControlTooltip label={t('message.edit')}>
             <button
               aria-label={t('message.edit')}

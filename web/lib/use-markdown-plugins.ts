@@ -27,7 +27,7 @@ const LAZY_PLUGINS: ReadonlyArray<{
       return { math };
     },
     name: 'math',
-    needed: /\$\$/u,
+    needed: /\$\$|(?:```|~~~)\s*math/u,
   },
   {
     load: async () => {
@@ -39,11 +39,30 @@ const LAZY_PLUGINS: ReadonlyArray<{
   },
 ];
 
-let loaded: LazyPlugins = {};
+// Shared by all answers, so a library is asked for once per visit.
+const loaded = new Map<keyof LazyPlugins, LazyPlugins>();
+
+const loadPlugins = async (names: readonly string[]): Promise<void> => {
+  await Promise.all(
+    LAZY_PLUGINS.filter(({ name }) => names.includes(name)).map(
+      async ({ load, name }) => {
+        try {
+          loaded.set(name, await load());
+        } catch (error: unknown) {
+          // The others still apply; this part stays plain text.
+          reportError(error);
+        }
+      },
+    ),
+  );
+};
+
+const loadedPlugins = (): LazyPlugins =>
+  Object.assign({}, ...loaded.values()) as LazyPlugins;
 
 // The Markdown plugins for a text, loading the large ones when it needs them.
 export const useMarkdownPlugins = (text: string): PluginConfig => {
-  const [available, setAvailable] = useState(loaded);
+  const [available, setAvailable] = useState(loadedPlugins);
   const missing = LAZY_PLUGINS.filter(
     ({ name, needed }) => available[name] === undefined && needed.test(text),
   )
@@ -51,26 +70,19 @@ export const useMarkdownPlugins = (text: string): PluginConfig => {
     .join(' ');
 
   useEffect(() => {
-    if (missing === '') {
-      return;
-    }
-
     let mounted = true;
 
     const loadMissing = async (): Promise<void> => {
-      const plugins = await Promise.all(
-        LAZY_PLUGINS.filter(({ name }) => missing.split(' ').includes(name)).map(
-          async ({ load }) => load(),
-        ),
-      );
-      loaded = Object.assign({}, loaded, ...plugins) as LazyPlugins;
+      await loadPlugins(missing.split(' '));
 
       if (mounted) {
-        setAvailable(loaded);
+        setAvailable(loadedPlugins());
       }
     };
 
-    fireAndForget(loadMissing());
+    if (missing !== '') {
+      fireAndForget(loadMissing());
+    }
 
     return () => {
       mounted = false;

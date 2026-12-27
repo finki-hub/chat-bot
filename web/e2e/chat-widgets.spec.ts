@@ -671,6 +671,7 @@ test.describe('chat widgets', () => {
     await mockModels(page);
     await installMockChatState(page, { streamUrl: 'http://127.0.0.1:9/' });
     await page.goto('/');
+    await expect(page.getByTestId('composer-input')).toBeVisible();
     const toggle = page.getByRole('button', { name: 'Промени тема' });
     await expect(toggle).toBeVisible();
 
