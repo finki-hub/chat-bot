@@ -207,6 +207,7 @@ class StreamObservation:
             "output": 0,
             "total": 0,
             "cache_read": 0,
+            "cache_write": 0,
             "reasoning": 0,
         },
     )
@@ -602,6 +603,12 @@ def _accumulate_usage(usage: dict[str, int], output: object) -> None:
     output_details = metadata.get("output_token_details") or {}
     usage["cache_read"] = usage.get("cache_read", 0) + (
         input_details.get("cache_read") or 0
+    )
+    # Claude reports the tokens it wrote under one of these keys, by cache lifetime.
+    usage["cache_write"] = (
+        usage.get("cache_write", 0)
+        + (input_details.get("cache_creation") or 0)
+        + (input_details.get("ephemeral_5m_input_tokens") or 0)
     )
     usage["reasoning"] = usage.get("reasoning", 0) + (
         output_details.get("reasoning") or 0

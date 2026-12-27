@@ -13,7 +13,8 @@ from langchain.agents.middleware import (
     ToolErrorMiddleware,
 )
 from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage
+from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_core.tools import BaseTool
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
@@ -183,4 +184,31 @@ def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         AnswerOnLastModelCall(),
         # Without this, one unreachable tool server ends the whole answer.
         ToolErrorMiddleware(_tool_unavailable),
+    ]
+
+
+def claude_agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
+    """Claude caches a prompt only on request; other providers do it on their own."""
+    return [*agent_middleware(), AnthropicPromptCachingMiddleware()]
+
+
+def with_cached_instructions(messages: list[BaseMessage]) -> list[BaseMessage]:
+    """Let Claude reuse the system message in the next question too.
+
+    The middleware marks only the tools and the newest message, which differs between
+    questions.
+    """
+    return [
+        SystemMessage(
+            content=[
+                {
+                    "type": "text",
+                    "text": message.text,
+                    "cache_control": {"type": "ephemeral", "ttl": "5m"},
+                }
+            ]
+        )
+        if isinstance(message, SystemMessage)
+        else message
+        for message in messages
     ]

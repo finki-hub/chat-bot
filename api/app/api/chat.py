@@ -342,7 +342,13 @@ def _usage_props(
         props["$ai_cache_read_input_tokens"] = usage["cache_read"]
     if usage.get("reasoning"):
         props["$ai_reasoning_tokens"] = usage["reasoning"]
-    costs = cost_usd(model, input_tokens, output_tokens, usage.get("cache_read", 0))
+    costs = cost_usd(
+        model,
+        input_tokens,
+        output_tokens,
+        usage.get("cache_read", 0),
+        usage.get("cache_write", 0),
+    )
     if costs is not None:
         props["$ai_input_cost_usd"] = round(costs[0], 6)
         props["$ai_output_cost_usd"] = round(costs[1], 6)
@@ -603,6 +609,7 @@ async def _instrument_stream(
                 effective_usage["input"],
                 effective_usage["output"],
                 effective_usage.get("cache_read", 0),
+                effective_usage.get("cache_write", 0),
             )
             if costs is not None:
                 meta_payload["cost"] = {

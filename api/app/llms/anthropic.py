@@ -21,7 +21,12 @@ from app.llms.models import (
 )
 from app.llms.prompts import build_agent_messages
 from app.llms.provider_credentials import require_provider_credential
-from app.llms.tools import agent_middleware, fallback_prompts, get_agent_tools
+from app.llms.tools import (
+    claude_agent_middleware,
+    fallback_prompts,
+    get_agent_tools,
+    with_cached_instructions,
+)
 from app.schemas.chat_credentials import ChatCredentialSecret
 
 logger = logging.getLogger(__name__)
@@ -229,9 +234,11 @@ async def stream_anthropic_agent_response(
             ", ".join(tool.name for tool in tools) if tools else "None",
         )
 
-        agent = create_agent(llm, tools, middleware=agent_middleware())
+        agent = create_agent(llm, tools, middleware=claude_agent_middleware())
 
-        messages = build_agent_messages(system_prompt, history or [], user_prompt)
+        messages = with_cached_instructions(
+            build_agent_messages(system_prompt, history or [], user_prompt)
+        )
 
         # Sonnet 5.6 thinks even with reasoning off; keep that thinking out of the
         # stream.
