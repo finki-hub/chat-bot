@@ -89,10 +89,13 @@ async def handle_chat(
             str(MAX_SEARCHES_PER_ANSWER),
         ),
     ]
+    turns = payload.capped_history(settings.CHAT_HISTORY_MAX_TURNS)
+    earlier_questions = [turn.content for turn in turns if turn.role == "user"]
     user_prompt = build_user_agent_prompt(
         PROMPT_SEPARATOR.join([context, AGENT_SEARCH_CONTEXT]),
         payload.query,
         payload.language,
+        earlier_questions,
     )
     history = to_history_messages(
         [
@@ -102,7 +105,7 @@ async def handle_chat(
                 if turn.role == "user"
                 else strip_citation_markers(turn.content),
             )
-            for turn in payload.capped_history(settings.CHAT_HISTORY_MAX_TURNS)
+            for turn in turns
         ],
     )
 
@@ -178,6 +181,7 @@ async def handle_chat(
                 PROMPT_SEPARATOR.join([context, sources]),
                 payload.query,
                 payload.language,
+                earlier_questions,
             ),
         )
 

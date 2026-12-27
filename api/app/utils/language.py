@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterable
 from typing import Final, Literal
 from unicodedata import normalize
 
@@ -52,14 +53,125 @@ _TURKISH_LETTERS: Final = frozenset("ışğ")
 _PLAIN: Final = str.maketrans("ëçışğöü", "ecisgou")
 _WORD_RE: Final = re.compile(r"[^\W\d_]+")
 
+_LANGUAGE_WORDS: Final[dict[str, SiteLanguage]] = {
+    **dict.fromkeys(("english", "anglisht", "ingilizce", "англиски", "angliski"), "en"),
+    **dict.fromkeys(
+        ("macedonian", "maqedonisht", "makedonca", "македонски", "makedonski"), "mk"
+    ),
+    **dict.fromkeys(("albanian", "shqip", "arnavutca", "албански", "albanski"), "sq"),
+    **dict.fromkeys(("turkish", "turqisht", "turkce", "турски", "turski"), "tr"),
+}
+_NAME: Final = f"(?P<name>{'|'.join(_LANGUAGE_WORDS)})"
 
-def albanian_or_turkish(text: str) -> LatinLanguage | None:
+# Requests for an answer in a language, without diacritics. Each has to be the start of
+# its clause, so "Can I answer in English?" and "Does the professor speak English?" are
+# none. "no" marks the refusals.
+_ENGLISH_REQUEST: Final = (
+    r"^(?:(?:please|just|now|then|but|actually|ok) )*"
+    r"(?:(?:can|could|will|would) you (?:please )?|i (?:want|need|would like|d like) you to "
+    r"|(?P<refusal>i (?:don t|dont|do not) want you to ))?"
+    r"(?P<no>(?:don t|dont|do not|never|not) )?"
+    r"(?:(?:answer|reply|respond|write|explain)(?: me| it| to me)? in|speak(?: in)?) "
+    rf"{_NAME}\b"
+)
+_ALBANIAN_REQUEST: Final = (
+    r"^(?:(?:te lutem|ju lutem|tani) )*"
+    r"(?:(?:a )?mund te (?:me |m )?(?:pergjigjesh|pergjigjeni|shkruash|flasesh)"
+    r"|(?P<no>mos (?:me |m )?(?:u )?)?(?:pergjigj(?:u|uni|mu)?|shkruaje?|shkruani|fol|folni|flisni))"
+    rf"(?: ne)? {_NAME}\b"
+)
+_ALBANIAN_REQUEST_VERB_LAST: Final = (
+    rf"^(?:(?:te|ju) lutem )?ne {_NAME} pergjigj(?:u|uni|mu)\b"
+)
+_MACEDONIAN_REQUEST: Final = (
+    r"^(?:(?:те молам|ве молам|сега) )*"
+    r"(?:(?:дали )?(?:можеш|може)(?: ли)? да (?:ми )?(?:одговориш|одговараш|пишуваш|зборуваш)"
+    r"|(?P<no>не )?(?:ми )?(?:одгов[ао]рај|одговори|одговорете|пишувај|пиши|напиши|зборувај)(?: ми)?)"
+    r" на "
+)
+_CYRILLIC_TO_LATIN: Final = str.maketrans(
+    dict(zip("абвгдезијклмнопрсту", "abvgdezijklmnoprstu", strict=True))
+    | {"ж": "zh?", "ш": "sh?"},
+)
+# The verb comes last in Turkish: "yaz" is also "summer", as in "İngilizce yaz okulu".
+_TURKISH_VERB: Final = r"(?:yanitla|cevapla|acikla|anlat|yaz|konus|(?:cevap|yanit) ver)"
+_TURKISH_REQUEST: Final = (
+    rf"\b{_NAME} (?:olarak )?(?:{_TURKISH_VERB}"
+    r"(?:(?:y?[ae]bilir|[aeiu]?r) m[iu]s[iu]n(?:iz|uz)?|y?[iu]n(?:[iu]z)?)?"
+    rf"|(?P<no>{_TURKISH_VERB}m[ae](?:y[iu]n(?:[iu]z)?)?))(?: lutfen)?$"
+)
+_REQUESTS: Final = tuple(
+    re.compile(request)
+    for request in (
+        _ENGLISH_REQUEST,
+        _ALBANIAN_REQUEST,
+        _ALBANIAN_REQUEST_VERB_LAST,
+        rf"{_MACEDONIAN_REQUEST}{_NAME}\b",
+        rf"{_MACEDONIAN_REQUEST.translate(_CYRILLIC_TO_LATIN)}{_NAME}\b",
+        _TURKISH_REQUEST,
+    )
+)
+# A whole sentence, as "In English, please."
+_COURTESY: Final = r"(?:please|lutfen|(?:te|ju) lutem|(?:те|ве) молам|(?:te|ve) molam)"
+_SHORT_REQUEST: Final = re.compile(
+    rf"(?:{_COURTESY} )?(?:in |ne |на |na )?{_NAME}(?: {_COURTESY})?",
+)
+_SENTENCE_END_RE: Final = re.compile(r"[.;:!?\n]+")
+_CLAUSE_END_RE: Final = re.compile(r"[,()]+")
+
+
+def _lowered(text: str) -> str:
+    return normalize("NFC", text).replace("İ", "i").lower()
+
+
+def _plain_words(lowered: str) -> list[str]:
+    return [word.translate(_PLAIN) for word in _WORD_RE.findall(lowered)]
+
+
+def _request_in(sentence: str) -> re.Match[str] | None:
+    """The last request in the sentence, or None."""
+    words = _plain_words(sentence)
+    # The name alone may be a course.
+    if len(words) > 1 and (short := _SHORT_REQUEST.fullmatch(" ".join(words))):
+        return short
+    found = None
+    for clause in _CLAUSE_END_RE.split(sentence):
+        plain = " ".join(_plain_words(clause))
+        for request in _REQUESTS:
+            match = request.search(plain)
+            # "Answer in English, don't answer in Turkish" still asks for English.
+            if match and (found is None or _refuses(found) or not _refuses(match)):
+                found = match
+    return found
+
+
+def _refuses(request: re.Match[str]) -> bool:
+    groups = request.groupdict()
+    return bool(groups.get("no") or groups.get("refusal"))
+
+
+def asked_language(messages: Iterable[str]) -> SiteLanguage | None:
+    """The language the user last asked for, as in "Përgjigju në anglisht"."""
+    asked = None
+    for message in messages:
+        for sentence in _SENTENCE_END_RE.split(_lowered(message)):
+            if request := _request_in(sentence):
+                language = _LANGUAGE_WORDS[request["name"]]
+                if not _refuses(request):
+                    asked = language
+                elif asked == language:
+                    asked = None
+    return asked
+
+
+def albanian_or_turkish(text: str, *, margin: int = 1) -> LatinLanguage | None:
     """Whether ``text`` is in Albanian or Turkish, also when typed without diacritics.
 
     Its words must outnumber the ones of English and of Macedonian in Latin letters, so
-    a name such as "Gëzim" does not decide the language of a question."""
-    lowered = normalize("NFC", text.replace("İ", "i")).lower()
-    words = [word.translate(_PLAIN) for word in _WORD_RE.findall(lowered)]
+    a name such as "Gëzim" does not decide the language of a question. A larger ``margin``
+    of words makes it surer."""
+    lowered = _lowered(text)
+    words = _plain_words(lowered)
     letters = set(lowered)
     albanian = sum(_ALBANIAN_WORD.fullmatch(word) is not None for word in words) + (
         not _ALBANIAN_LETTERS.isdisjoint(letters)
@@ -71,8 +183,8 @@ def albanian_or_turkish(text: str) -> LatinLanguage | None:
         sum(word in ENGLISH_WORDS for word in words),
         sum(word in MACEDONIAN_WORDS for word in words),
     )
-    if albanian > max(turkish, others):
+    if albanian >= max(turkish, others) + margin:
         return "sq"
-    if turkish > max(albanian, others):
+    if turkish >= max(albanian, others) + margin:
         return "tr"
     return None
