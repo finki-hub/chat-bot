@@ -1,4 +1,12 @@
-import { History } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  CreditCard,
+  DoorOpen,
+  GraduationCap,
+  History,
+  Users,
+  Video,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import type { ErrorNotice, MyUIMessage, StatusPart } from '@/lib/api-types';
@@ -23,7 +31,7 @@ import {
   lastText,
 } from '@/lib/message-parts';
 import { coursesShownBefore } from '@/lib/shown-courses';
-import { starterQuestions } from '@/lib/starter-questions';
+import { STARTER_TOPICS, starterQuestions } from '@/lib/starter-questions';
 import { useNow } from '@/lib/use-today';
 
 // The question the assistant message at `index` answers.
@@ -72,8 +80,57 @@ const JUMP_TIMEOUT_MS = 2_000;
 
 const CHIP =
   'group rounded-xl border border-border bg-card/60 px-4 py-3 text-left text-pretty text-sm text-foreground/90 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const TOPIC_ICONS = {
+  consultations: Users,
+  internships: BriefcaseBusiness,
+  payments: CreditCard,
+  recordings: Video,
+  rooms: DoorOpen,
+  theses: GraduationCap,
+} as const;
 const MESSAGE_ENTRANCE =
   'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500';
+
+// One tap asks a ready question about something the chat can look up. On phones
+// the topics slide in one row, so they fit above the composer.
+const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => (
+  <div className="flex w-full flex-col items-center gap-2.5">
+    <p
+      className="text-sm text-muted-foreground"
+      id="starter-topics"
+    >
+      {t('thread.topics')}
+    </p>
+    <ul
+      aria-labelledby="starter-topics"
+      className="flex max-w-full gap-2 flex-wrap justify-center max-sm:pointer-coarse:w-full max-sm:pointer-coarse:flex-nowrap max-sm:pointer-coarse:justify-start max-sm:pointer-coarse:overflow-x-auto max-sm:pointer-coarse:p-1 max-sm:pointer-coarse:[scrollbar-width:none]"
+    >
+      {STARTER_TOPICS.map(({ key, label, question }) => {
+        const Icon = TOPIC_ICONS[key];
+
+        return (
+          <li key={key}>
+            <button
+              aria-label={`${label}: ${question}`}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+              onClick={() => {
+                onPick(question);
+              }}
+              title={question}
+              type="button"
+            >
+              <Icon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              {label}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+);
 
 // Appears as one short fade, suggestions included, so a fresh load is never
 // briefly blank or half-built.
@@ -88,10 +145,10 @@ const Welcome = ({
   const now = useNow();
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 py-12 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-3">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 py-12 text-center max-sm:gap-4 max-sm:py-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-3">
       <img
         alt="ФИНКИ Хаб"
-        className="h-16 w-16 object-contain drop-shadow-sm [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12"
+        className="h-16 w-16 object-contain max-sm:h-12 max-sm:w-12 drop-shadow-sm [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12"
         height={64}
         src="/logo.png"
         width={64}
@@ -136,6 +193,7 @@ const Welcome = ({
           </span>
         </button>
       ) : null}
+      {onPick ? <StarterTopics onPick={onPick} /> : null}
     </div>
   );
 };
