@@ -9,7 +9,6 @@ import { SessionProvider, useSession } from 'next-auth/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { fireAndForget } from '@/lib/async';
 import { useUiStore } from '@/lib/ui-store';
 import { CREDENTIALS_QUERY_KEY } from '@/lib/use-credentials';
 import { getModelsSessionKey, MODELS_QUERY_KEY } from '@/lib/use-models';
@@ -46,35 +45,12 @@ const SessionScopedModelCache = () => {
 
 export const Providers = ({ children }: ProvidersProps) => {
   const [queryClient] = useState(() => new QueryClient());
-  const [hydrated, setHydrated] = useState(() =>
-    useUiStore.persist.hasHydrated(),
-  );
-
-  useEffect(() => {
-    let mounted = true;
-
-    const rehydrate = async (): Promise<void> => {
-      try {
-        await useUiStore.persist.rehydrate();
-      } finally {
-        if (mounted) {
-          setHydrated(true);
-        }
-      }
-    };
-
-    fireAndForget(rehydrate());
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
         <SessionScopedModelCache />
-        <TooltipProvider>{hydrated ? children : null}</TooltipProvider>
+        <TooltipProvider>{children}</TooltipProvider>
       </QueryClientProvider>
     </SessionProvider>
   );

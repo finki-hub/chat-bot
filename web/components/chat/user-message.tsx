@@ -121,7 +121,13 @@ export const UserMessage = ({
     >
       {/* The control sits beside the bubble, so it adds no height to the thread. */}
       <div className="flex max-w-full items-start justify-end gap-1">
-        {onEdit === undefined ? null : (
+        {onEdit === undefined ? (
+          // Keeps the place, so the text does not wrap anew once it can be edited.
+          <span
+            aria-hidden="true"
+            className="size-11 shrink-0 sm:pointer-fine:size-8"
+          />
+        ) : (
           <ControlTooltip label={t('message.edit')}>
             <button
               aria-label={t('message.edit')}
