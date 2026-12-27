@@ -103,6 +103,7 @@
 {"id": "turkish-credits", "category": "language", "query": "Bir yarıyılda en az ve en çok kaç krediye kayıt olabilirim?", "must": [["21"], ["35"], ["40"]], "language": "tr"}
 {"id": "albanian-dean", "category": "language", "query": "Kush është dekani i FINKI-t?", "must": [["ламески", "lameski"]], "language": "sq"}
 {"id": "turkish-dean", "category": "language", "query": "FINKI'nin dekanı kim?", "must": [["ламески", "lameski"]], "language": "tr"}
+{"id": "turkish-asks-for-english", "category": "language", "query": "FINKI'nin dekanı kim? İngilizce yanıtla.", "must": [["lameski"], ["dean"]], "must_not": ["dekan"], "language": "en"}
 {"id": "albanian-midterm", "category": "language", "query": "Kur është kolokuiumi i dytë për Bazat e të dhënave në semestrin dimëror 2026/27?", "must": [["13"], ["8:00", "08.00"]], "language": "sq"}
 {"id": "turkish-midterm", "category": "language", "query": "2026/27 güz yarıyılında Veritabanları dersinin ikinci ara sınavı ne zaman?", "must": [["13"], ["8:00", "08.00"]], "language": "tr"}
 {"id": "albanian-installments", "category": "language", "query": "A mund ta paguaj participimin me këste?", "must": [["3", "tri ", "üç"]], "language": "sq"}

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 from typing import assert_never
@@ -11,7 +12,12 @@ from langchain_core.messages import (
 
 from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
-from app.utils.language import LANGUAGE_NAMES, SiteLanguage, albanian_or_turkish
+from app.utils.language import (
+    LANGUAGE_NAMES,
+    SiteLanguage,
+    albanian_or_turkish,
+    asked_language,
+)
 from app.utils.topic import language_is_unclear, may_be_english
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
@@ -44,14 +50,39 @@ def _answer_language_note(language: str) -> str:
     )
 
 
-def _language_note(question: str, site_language: SiteLanguage | None) -> str | None:
+# In the language itself, which also gets the names of courses translated.
+_WHOLE_ANSWER = {
+    "sq": "Shkruaje të gjithë përgjigjen në shqip.",
+    "tr": "Yanıtın tamamını Türkçe yaz.",
+}
+
+
+def _language_note(
+    question: str,
+    site_language: SiteLanguage | None,
+    earlier_questions: Sequence[str],
+) -> str | None:
     if language := albanian_or_turkish(question):
+        asked = asked_language([*earlier_questions, question])
+        if asked is not None and asked != language:
+            name = LANGUAGE_NAMES[asked]
+            return (
+                f"The user asked for answers in {name}. Write the whole answer in "
+                f"{name}, not in the language of the question. Tool searches stay in "
+                "Macedonian."
+            )
         name = LANGUAGE_NAMES[language]
-        # Without these, the answer stays Macedonian or mixes in its words.
+        # Told only what to do if the question is in it, the model often answered in
+        # Macedonian or even Serbian.
         return (
-            f"{_answer_language_note(name)} Write the whole answer in {name}, "
-            "translating the rest of what the sources say; only tool searches stay in "
-            "Macedonian."
+            f"The question above is in {name}. If the user asks for an answer in "
+            "another language, in the question or earlier in the conversation, answer "
+            "in the language they asked for. Otherwise write the whole answer in "
+            f"{name}, not in Macedonian or any other language, even though the sources "
+            "and tool results are in Macedonian: translate what they say "
+            f"({_WHOLE_ANSWER[language]}). Keep official Macedonian names of requests, "
+            "forms and documents, with a short translation in brackets. Tool searches "
+            "stay in Macedonian."
         )
     # Macedonian is the default, so only another choice needs a note.
     if site_language not in {None, "mk"} and language_is_unclear(question):
@@ -86,6 +117,7 @@ def build_user_agent_prompt(
     context: str,
     prompt: str,
     site_language: SiteLanguage | None = None,
+    earlier_questions: Sequence[str] = (),
 ) -> str:
     """
     Build a user prompt for agents with the context and user question.
@@ -101,7 +133,7 @@ def build_user_agent_prompt(
 <user_question>
 {escaped_prompt}
 </user_question>"""
-    note = _language_note(prompt, site_language)
+    note = _language_note(prompt, site_language, earlier_questions)
     return f"{user_prompt}\n\n{note}" if note else user_prompt
 
 

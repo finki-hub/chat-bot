@@ -133,8 +133,50 @@ def test_albanian_and_turkish_questions_get_a_note_for_their_language(
 ) -> None:
     prompt = build_user_agent_prompt("Извор: Правилник", question)
 
-    assert f"Write the whole answer in {language}" in prompt
+    assert f"write the whole answer in {language}, not in Macedonian" in prompt
     assert "answer in English" not in prompt
+
+
+@pytest.mark.parametrize(
+    ("earlier", "question", "language"),
+    [
+        ([], "FINKI'nin dekanı kim? İngilizce yanıtla.", "English"),
+        ([], "FINKI'nin dekanı kim? Lütfen İngilizce cevap ver.", "English"),
+        ([], "Sınav ne zaman? In English, please.", "English"),
+        ([], "Sa kredite duhen? Përgjigju në anglisht.", "English"),
+        ([], "Sa kredite duhen? Përgjigju në maqedonisht.", "Macedonian"),
+        (
+            ["Please answer in English from now on, even when I write in Turkish."],
+            "Sınav ne zaman?",
+            "English",
+        ),
+        (["Одговарај ми на англиски."], "Sınav ne zaman?", "English"),
+        (["Answer in English.", "Türkçe yanıtla."], "Sınav ne zaman?", None),
+        ([], "Sınavda İngilizce cevap verebilir miyim?", None),
+        ([], "A mund të përgjigjem në anglisht në provim?", None),
+        ([], "İngilizce sınavı ne zaman?", None),
+        ([], "A mund ta shkruaj diplomën në anglisht?", None),
+        (["Can I answer in English at the exam?"], "Sınav ne zaman?", None),
+        (["Don't answer in English."], "Sınav ne zaman?", None),
+    ],
+)
+def test_a_request_for_another_language_beats_the_language_of_the_question(
+    earlier: list[str],
+    question: str,
+    language: str | None,
+) -> None:
+    prompt = build_user_agent_prompt(
+        "Извор: Правилник",
+        question,
+        earlier_questions=earlier,
+    )
+
+    if language is None:
+        assert "The user asked for answers in" not in prompt
+        assert "The question above is in" in prompt
+    else:
+        assert f"The user asked for answers in {language}." in prompt
+        assert "The question above is in" not in prompt
 
 
 @pytest.mark.parametrize(
