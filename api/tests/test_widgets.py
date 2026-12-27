@@ -210,6 +210,28 @@ def test_timetable_ends_with_the_classes_and_names_the_days_off() -> None:
     assert expected.items() <= staff[-1].items()
 
 
+def test_a_planned_timetable_shows_the_best_plan() -> None:
+    plans = [
+        {"days": 1, "entries": [_entry(course="Прв")]},
+        {"days": 2, "entries": [_entry(course="Втор")]},
+    ]
+    result = {
+        "timetable": "raspored-zimski-2026-27-W (10/10/2026 - 15/1/2027)",
+        "classes_until": "2027-01-12",
+        "plans": plans,
+    }
+
+    widget = build_widget("plan_timetable", {}, _mcp(result))
+
+    assert widget is not None
+    assert widget["type"] == "timetable"
+    assert widget["end"] == "2027-01-12"
+    entries = widget["entries"]
+    assert isinstance(entries, list)
+    assert [entry["course"] for entry in entries] == ["Прв"]
+    assert build_widget("plan_timetable", {}, _mcp({"clashes": ["А и Б"]})) is None
+
+
 def _listed(**fields: object) -> dict[str, object]:
     return {
         "course": "Вештачка интелигенција",
