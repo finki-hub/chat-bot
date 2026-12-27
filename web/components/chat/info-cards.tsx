@@ -460,7 +460,43 @@ const RoomCard = ({ room }: { room: Room }) => (
   </li>
 );
 
-export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
+const BuildingCard = ({
+  building,
+  compact = false,
+}: {
+  building: Building;
+  compact?: boolean;
+}) => (
+  <li className="flex min-w-0 flex-col gap-2 p-3">
+    <span className="text-sm font-semibold">{building.name}</span>
+    <iframe
+      // OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
+      className={cn(
+        compact ? 'h-36' : 'h-56',
+        'w-full rounded-md dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]',
+      )}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
+      sandbox="allow-scripts allow-same-origin allow-popups"
+      src={embedMapUrl(building, compact)}
+      title={`${t('widgets.mapOf')} ${building.name}`}
+    />
+    <ExternalLinkText
+      href={googleMapsUrl(building)}
+      label={t('widgets.openInGoogleMaps')}
+    />
+  </li>
+);
+
+// The rooms and, under them, a map of each building they are in.
+export const RoomCards = ({
+  buildings,
+  rooms,
+}: {
+  buildings: readonly Building[];
+  rooms: readonly Room[];
+}) => (
   <TitledCard
     icon={MapPin}
     label={t('widgets.rooms')}
@@ -474,27 +510,20 @@ export const RoomCards = ({ rooms }: { rooms: readonly Room[] }) => (
         />
       ))}
     </ul>
+    {buildings.length === 0 ? null : (
+      <ul
+        className={cn('border-t border-border/60', cardGrid(buildings.length))}
+      >
+        {buildings.map((building) => (
+          <BuildingCard
+            building={building}
+            compact
+            key={building.code}
+          />
+        ))}
+      </ul>
+    )}
   </TitledCard>
-);
-
-const BuildingCard = ({ building }: { building: Building }) => (
-  <li className="flex min-w-0 flex-col gap-2 p-3">
-    <span className="text-sm font-semibold">{building.name}</span>
-    <iframe
-      // OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
-      className="h-56 w-full rounded-md dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]"
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
-      sandbox="allow-scripts allow-same-origin allow-popups"
-      src={embedMapUrl(building)}
-      title={`${t('widgets.mapOf')} ${building.name}`}
-    />
-    <ExternalLinkText
-      href={googleMapsUrl(building)}
-      label={t('widgets.openInGoogleMaps')}
-    />
-  </li>
 );
 
 export const BuildingCards = ({

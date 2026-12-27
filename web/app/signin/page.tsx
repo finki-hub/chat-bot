@@ -63,7 +63,7 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
                 Имаш прашање за ФИНКИ?
               </h1>
               <p className="text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-                Од запишување до дипломирање — прашај било што, било кога.
+                Од запишување до дипломирање: прашај било што, било кога.
               </p>
             </div>
 

@@ -32,6 +32,24 @@ const rowTooltip = ({ title, updatedAt }: ConversationRow): string => {
   return time === null ? title : `${title}\n${time}`;
 };
 
+const titleKey = (title: string): string =>
+  title.trim().toLocaleLowerCase('mk');
+
+// Titles that several chats share; those rows also show their time.
+const repeatedTitles = (
+  conversations: readonly ConversationRow[],
+): ReadonlySet<string> => {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+
+  for (const { title } of conversations) {
+    const key = titleKey(title);
+    (seen.has(key) ? repeated : seen).add(key);
+  }
+
+  return repeated;
+};
+
 // Saved chats sit in a tinted card with a bookmark, apart from the date groups.
 const ConversationGroupSection = ({
   group,
@@ -149,6 +167,14 @@ export const ConversationList = ({
   };
 
   const groups = groupConversationsByDate(conversations);
+  const repeated = repeatedTitles(conversations);
+  const distinguishingTime = ({
+    title,
+    updatedAt,
+  }: ConversationRow): null | string =>
+    updatedAt === undefined || !repeated.has(titleKey(title))
+      ? null
+      : shortDateTime(updatedAt);
 
   const renderRow = (c: ConversationRow) => (
     <li
@@ -180,7 +206,14 @@ export const ConversationList = ({
             {c.title}
           </span>
         ) : (
-          <span className="line-clamp-2 break-words">{c.title}</span>
+          <>
+            <span className="line-clamp-2 break-words">{c.title}</span>
+            {distinguishingTime(c) === null ? null : (
+              <span className="block text-xs font-normal tabular-nums text-muted-foreground">
+                {distinguishingTime(c)}
+              </span>
+            )}
+          </>
         )}
       </button>
       <div className="relative z-10 flex shrink-0 pointer-fine:absolute pointer-fine:inset-y-0 pointer-fine:right-1 pointer-fine:items-center">

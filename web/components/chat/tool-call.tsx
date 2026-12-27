@@ -100,10 +100,11 @@ export const ToolCall = ({
 
   return (
     <div
-      className={`w-fit max-w-full rounded-lg border text-sm transition-colors duration-300 ${
+      // A running call stands out; a finished one steps back to a quiet line.
+      className={`w-fit max-w-full ${
         isRunning
-          ? 'border-primary/30 bg-primary/5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1'
-          : 'border-border bg-muted/40'
+          ? 'rounded-lg border border-primary/30 bg-primary/5 text-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1'
+          : 'text-xs'
       } ${className}`}
       data-state={status}
       data-testid="tool-call"
@@ -112,7 +113,11 @@ export const ToolCall = ({
       <button
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
-        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={`flex w-full min-w-0 items-center text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          isRunning
+            ? 'gap-2 rounded-lg px-3 py-1.5'
+            : 'gap-1.5 rounded-md py-0.5 pointer-coarse:py-2'
+        }`}
         onClick={() => {
           setOpen(!open);
         }}
@@ -120,7 +125,7 @@ export const ToolCall = ({
       >
         <ToolIcon
           aria-hidden="true"
-          className="size-4 shrink-0"
+          className={isRunning ? 'size-4 shrink-0' : 'size-3.5 shrink-0'}
         />
         <span className="line-clamp-2 min-w-0 break-words">
           <span className={isRunning ? 'text-shimmer' : undefined}>
@@ -154,7 +159,7 @@ export const ToolCall = ({
       {open ? (
         <Reveal>
           <dl
-            className="flex flex-col gap-1 border-t border-border/60 px-3 py-2 text-xs"
+            className="my-1 flex flex-col gap-1 border-l border-border/60 px-3 py-1 text-xs"
             data-testid="tool-call-panel"
             id={panelId}
           >
@@ -200,7 +205,7 @@ const reasoningSummary = ({ durationMs }: FinishedReasoning): string => {
 
 // A finished run of calls collapses into one row that expands to the calls.
 // Reasoning that led into the answer joins the same row, so the work behind an
-// answer is one line above it.
+// answer is one quiet line above it.
 export const ToolCallGroup = ({
   className = '',
   parts,
@@ -238,7 +243,7 @@ export const ToolCallGroup = ({
       <button
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
-        className="flex w-fit max-w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-md py-0.5 text-left text-xs text-muted-foreground transition-colors pointer-coarse:py-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-testid="tool-call-summary"
         onClick={() => {
           setOpen(!open);
@@ -247,7 +252,7 @@ export const ToolCallGroup = ({
       >
         <GroupIcon
           aria-hidden="true"
-          className="size-4 shrink-0"
+          className="size-3.5 shrink-0"
         />
         <span className="min-w-0 break-words">{counts}</span>
         {problems > 0 ? (
