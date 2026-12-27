@@ -302,4 +302,4 @@ def test_chat_title_uses_the_selected_language_when_the_question_is_unclear(
 
     anyio.run(chat_title.generate_chat_title, payload)
 
-    assert ("write the title in Turkish" in prompts[0]) is noted
+    assert ("title in Turkish" in prompts[0]) is noted

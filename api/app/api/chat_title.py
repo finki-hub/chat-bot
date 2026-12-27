@@ -242,8 +242,8 @@ async def generate_chat_title(
         payload.first_user_text
     ):
         system_prompt += (
-            "\n\nIf the language of the first message is unclear, write the title in "
-            f"{LANGUAGE_NAMES[payload.language]}."
+            "\n\nIf the language of the user's first message is unclear, write the "
+            f"title in {LANGUAGE_NAMES[payload.language]}."
         )
     raw_title = await transform_query(
         prompt,

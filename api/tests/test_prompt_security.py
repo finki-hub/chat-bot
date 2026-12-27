@@ -3,6 +3,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from app.llms import prompts as prompt_module
 from app.llms.prompts import (
+    DEFAULT_AGENT_SYSTEM_PROMPT,
     build_user_agent_prompt,
     history_transcript,
     stitch_conversation,
@@ -157,3 +158,10 @@ def test_the_selected_language_decides_only_unclear_questions(
     prompt = build_user_agent_prompt("Извор: Правилник", question, site_language)
 
     assert ("in Albanian if this is its first question" in prompt) is noted
+
+
+def test_the_system_prompt_lets_the_note_decide_unclear_questions() -> None:
+    assert (
+        "Ако јазикот на прашањето не е јасен, следи ја напомената за јазикот по "
+        "прашањето, ако ја има"
+    ) in DEFAULT_AGENT_SYSTEM_PROMPT
