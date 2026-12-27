@@ -103,7 +103,7 @@ const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => (
     </p>
     <ul
       aria-labelledby="starter-topics"
-      className="flex max-w-full gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:p-1 max-sm:[scrollbar-width:none] sm:flex-wrap sm:justify-center"
+      className="flex max-w-full gap-2 flex-wrap justify-center max-sm:pointer-coarse:w-full max-sm:pointer-coarse:flex-nowrap max-sm:pointer-coarse:justify-start max-sm:pointer-coarse:overflow-x-auto max-sm:pointer-coarse:p-1 max-sm:pointer-coarse:[scrollbar-width:none]"
     >
       {STARTER_TOPICS.map(({ key, label, question }) => {
         const Icon = TOPIC_ICONS[key];
@@ -178,7 +178,6 @@ const Welcome = ({
           ))}
         </div>
       ) : null}
-      {onPick ? <StarterTopics onPick={onPick} /> : null}
       {resumable ? (
         <button
           className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -194,6 +193,7 @@ const Welcome = ({
           </span>
         </button>
       ) : null}
+      {onPick ? <StarterTopics onPick={onPick} /> : null}
     </div>
   );
 };

@@ -4,6 +4,8 @@ import { installMockChatState } from './helpers/chat-state';
 import { mockModels } from './helpers/models';
 import { startChatStreamServer } from './helpers/sse';
 
+test.use({ hasTouch: true, isMobile: true });
+
 test('the start page topics fit on a phone', async ({ page }) => {
   const server = await startChatStreamServer({ gapMs: 0, head: [], tail: [] });
 
@@ -16,15 +18,23 @@ test('the start page topics fit on a phone', async ({ page }) => {
     const topics = page.getByRole('list', { name: 'Или прашај за' });
 
     await expect(topics).toBeInViewport({ ratio: 1 });
+    expect(
+      await topics.evaluate((list) => list.scrollWidth > list.clientWidth),
+    ).toBe(true);
     // The last topic is reached by sliding the row; the page stays put.
     await topics.getByRole('listitem').last().scrollIntoViewIfNeeded();
     await expect(topics.getByRole('listitem').last()).toBeInViewport();
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    const overflowing = await topics.evaluate((list) => {
+      let parent = list.parentElement;
+
+      while (parent !== null) {
+        if (parent.scrollWidth > parent.clientWidth) return true;
+        parent = parent.parentElement;
+      }
+
+      return false;
+    });
+    expect(overflowing).toBe(false);
   } finally {
     await server.close();
   }
