@@ -19,7 +19,7 @@ import {
   toCourse,
   toCourseTopics,
 } from '@/lib/course-widget';
-import { feeNames } from '@/lib/fee-names';
+import { feeNames } from '@/lib/locales/fee-names';
 import { WORD_CHAR, wordIndex, wordPattern } from '@/lib/word-match';
 
 export const ANNOUNCEMENT_BOARDS = [
@@ -1400,7 +1400,7 @@ const MONEY =
 const OTHER_MONEY = wordPattern([
   // English
   'cost',
-  'fees?(?!\\p{Letter})',
+  String.raw`fees?(?!\p{Letter})`,
   'paid',
   'pay',
   'price',
@@ -1426,7 +1426,7 @@ const isAboutMoney = (sentence: string): boolean =>
   sentence.match(PRICES) !== null;
 
 // The other languages' "and" and "or" are a slash by now.
-const NAME_AND = / (?:и|\/) /u;
+const NAME_AND = / [и/] /u;
 
 // "Електронско запишување и заверување на семестар" goes by its first part too,
 // where the same sentence gives its price.
@@ -1811,15 +1811,15 @@ const OTHER_WINTER_WORD = wordPattern([
   'autumn semest',
   'dim[ëe]r',
   'fall semest',
-  'g[üu]z(?!\\p{Letter})',
-  'k[ıi][şs](?!\\p{Letter})',
+  String.raw`g[üu]z(?!\p{Letter})`,
+  String.raw`k[ıi][şs](?!\p{Letter})`,
 ]);
 const SUMMER_WORD = /летн|letn|summer/iu;
 const OTHER_SUMMER_WORD = wordPattern([
-  'bahar(?!\\p{Letter})',
+  String.raw`bahar(?!\p{Letter})`,
   'spring',
   'veror',
-  'yaz(?!\\p{Letter})',
+  String.raw`yaz(?!\p{Letter})`,
 ]);
 
 // The semesters a question asks about by name, as in "Кога завршува зимскиот

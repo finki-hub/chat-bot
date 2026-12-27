@@ -15,8 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/ui/reveal';
 import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
-import { feeName, feeText } from '@/lib/fee-names';
 import { isSingular, type Language, type Translate } from '@/lib/i18n';
+import { feeName, feeText } from '@/lib/locales/fee-names';
 import { useLanguage, useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
