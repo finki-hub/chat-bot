@@ -578,6 +578,8 @@ export const mk = {
   'widgets.office': 'Кабинет',
   'widgets.openInGoogleMaps': 'Отвори во Google Maps',
   'widgets.payment.account': 'Сметка на корисникот',
+  'widgets.payment.credit': 'кредит',
+  'widgets.payment.credits': 'кредити',
   'widgets.payment.denars': 'ден.',
   'widgets.payment.details': 'Детали',
   'widgets.payment.fill': 'Пополни уплатница',

@@ -576,6 +576,8 @@ export const sq: Record<keyof typeof mk, string> = {
   'widgets.office': 'Kabineti',
   'widgets.openInGoogleMaps': 'Hap në Google Maps',
   'widgets.payment.account': 'Llogaria e përfituesit',
+  'widgets.payment.credit': 'kredit',
+  'widgets.payment.credits': 'kredite',
   'widgets.payment.denars': 'den.',
   'widgets.payment.details': 'Detaje',
   'widgets.payment.fill': 'Plotëso fletëpagesën',

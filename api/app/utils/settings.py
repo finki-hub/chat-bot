@@ -109,6 +109,7 @@ class Settings(BaseSettings):
     GPU_API_URL: str = "http://gpu-api:8888"
     DIPLOMAS_API_URL: str = "https://bachelors-api.finki-hub.com/diplomas"
     DIRECTUS_STAFF_URL: str = "https://data.finki-hub.com/items/staff"
+    DIRECTUS_COURSES_URL: str = "https://data.finki-hub.com/items/courses"
     DIRECTUS_THESIS_STAFF_URL: str = (
         "https://data.finki-hub.com/items/bachelor_thesis_staff"
     )

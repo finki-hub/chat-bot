@@ -263,6 +263,7 @@ const exactIndex = (passage: string, needle: string | undefined): number => {
 const courseIndex = (passage: string, course: CourseWidget): number => {
   const found = [
     wordIndex(passage, course.name),
+    wordIndex(passage, course.nameEn ?? ''),
     exactIndex(passage, course.abbreviation),
     exactIndex(passage, course.code),
   ].filter((index) => index !== -1);

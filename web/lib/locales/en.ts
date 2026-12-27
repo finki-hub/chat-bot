@@ -571,6 +571,8 @@ export const en: Record<keyof typeof mk, string> = {
   'widgets.office': 'Office',
   'widgets.openInGoogleMaps': 'Open in Google Maps',
   'widgets.payment.account': "Payee's account",
+  'widgets.payment.credit': 'credit',
+  'widgets.payment.credits': 'credits',
   'widgets.payment.denars': 'den.',
   'widgets.payment.details': 'Details',
   'widgets.payment.fill': 'Fill in a payment slip',

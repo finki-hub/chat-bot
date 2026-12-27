@@ -39,7 +39,7 @@ import {
 import { selectCourses } from '@/lib/course-widget';
 import { type TKey } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
-import { useT } from '@/lib/use-language';
+import { useLanguage, useT } from '@/lib/use-language';
 import { useNow } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
@@ -58,6 +58,7 @@ import {
   type TimetableWidget,
   timetableWidgets,
   WEEKDAYS,
+  withCourseNames,
 } from '@/lib/widgets';
 
 const NEW_FOR_DAYS = 7;
@@ -305,8 +306,9 @@ const TimetableRow = ({
   );
 };
 
-const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
+const TimetableCard = ({ widget: found }: { widget: TimetableWidget }) => {
   const t = useT();
+  const widget = withCourseNames(useLanguage(), found);
 
   const [expanded, setExpanded] = useState(false);
   const listId = useId();

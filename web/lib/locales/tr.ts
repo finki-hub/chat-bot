@@ -567,6 +567,8 @@ export const tr: Record<keyof typeof mk, string> = {
   'widgets.office': 'Ofis',
   'widgets.openInGoogleMaps': "Google Haritalar'da aç",
   'widgets.payment.account': 'Alıcı hesabı',
+  'widgets.payment.credit': 'kredi',
+  'widgets.payment.credits': 'kredi',
   'widgets.payment.denars': 'den.',
   'widgets.payment.details': 'Ayrıntılar',
   'widgets.payment.fill': 'Ödeme fişini doldur',

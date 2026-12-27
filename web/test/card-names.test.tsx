@@ -1,0 +1,146 @@
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ChatWidgets } from '@/components/chat/chat-widgets';
+import { type Language } from '@/lib/i18n';
+import { LanguageContext } from '@/lib/use-language';
+import { parseWidgets } from '@/lib/widgets';
+
+const DATABASES = 'Бази на податоци';
+
+const WIDGETS = parseWidgets([
+  {
+    entries: [
+      {
+        course: DATABASES,
+        courseEn: 'Databases',
+        day: 'Понеделник',
+        ends: '12:00',
+        staff: [],
+        starts: '10:00',
+      },
+    ],
+    type: 'timetable',
+  },
+  {
+    course: DATABASES,
+    items: [
+      {
+        coursesEn: ['Databases'],
+        date: '2027-01-20',
+        session: 'Јануари',
+        title: DATABASES,
+      },
+    ],
+    type: 'exams',
+  },
+  {
+    items: [
+      {
+        amount: 2_000,
+        perItem: '200 ден. × Број на признаени испити',
+        revenueCode: '723019',
+        title: 'Промена на студиска програма',
+        url: 'https://payments.finki-hub.com/program-change/',
+        variants: [{ amount: 3_000, label: 'Од понова акредитација' }],
+        when: 'секој семестар',
+      },
+    ],
+    payee: 'Трезор',
+    type: 'payments',
+  },
+  {
+    items: [
+      {
+        creditPrices: [
+          {
+            label: 'Државна квота',
+            price: 205,
+            url: 'https://payments.finki-hub.com/participation/?choice=state',
+          },
+        ],
+        revenueCode: '723012',
+        title: 'Партиципација',
+        url: 'https://payments.finki-hub.com/participation/',
+      },
+    ],
+    payee: 'Трезор',
+    type: 'payments',
+  },
+]);
+
+const show = (language: Language, answer: string) => {
+  render(
+    <LanguageContext value={language}>
+      <ChatWidgets
+        answer={answer}
+        widgets={WIDGETS}
+      />
+    </LanguageContext>,
+  );
+};
+
+const card = (name: string) => within(screen.getByTestId(`widget-${name}`));
+
+describe('names on the cards', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      now: Temporal.Instant.from('2027-01-18T10:00:00Z').epochMilliseconds,
+      shouldAdvanceTime: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows English course names outside Macedonian', () => {
+    show('sq', 'Provimi është më 20 janar 2027.');
+
+    expect(card('timetable').getByText('Databases')).toBeVisible();
+
+    const exams = card('exams');
+
+    expect(exams.getByText('Databases')).toBeVisible();
+    // The schedule lists the exam under this name.
+    expect(exams.getByText(DATABASES)).toHaveAttribute('lang', 'mk');
+  });
+
+  it('keeps the Macedonian names in Macedonian', () => {
+    show('mk', 'Испитот е на 20 јануари 2027.');
+
+    expect(card('timetable').getByText(DATABASES)).toBeVisible();
+    expect(card('exams').getByText(DATABASES)).toBeVisible();
+    expect(screen.queryByText('Databases')).not.toBeInTheDocument();
+  });
+
+  it('translates the fees', () => {
+    show('tr', 'Program değişikliği 3.000 denar tutar.');
+
+    const payments = card('payments');
+
+    expect(payments.getByText('Program değişikliği')).toBeVisible();
+    expect(payments.getByText('Daha yeni akreditasyona')).toBeVisible();
+    expect(payments.getByText('her yarıyıl')).toBeVisible();
+    expect(
+      payments.getByText('+ 200 den. × tanınan sınav sayısı'),
+    ).toBeVisible();
+  });
+
+  it.each([
+    [
+      'mk' as const,
+      'Партиципацијата во државна квота за 30 кредити е 6.150 денари.',
+      'Државна квота, 30 кредити',
+    ],
+    [
+      'en' as const,
+      'Participation in the state quota is 6,150 denars for 30 credits.',
+      'State quota, 30 credits',
+    ],
+  ])('names the credits in %s', (language, answer, label) => {
+    show(language, answer);
+
+    expect(card('payments').getByText(label)).toBeVisible();
+  });
+});

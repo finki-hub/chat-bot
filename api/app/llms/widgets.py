@@ -5,13 +5,15 @@ Only fields that were checked here reach the client, never the raw tool output.
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date, datetime
 from typing import Final
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from app.data.courses import course_key, get_english_course_names
 
 _MAX_OUTPUT_CHARS: Final = 200_000
 _MAX_ANNOUNCEMENTS: Final = 5
@@ -972,6 +974,46 @@ def _course(text: str) -> Widget | None:
         ),
         **details,
     }
+
+
+def _entry_with_english(
+    entry: dict[str, object], names: Mapping[str, str]
+) -> dict[str, object]:
+    english = names.get(course_key(str(entry["course"])))
+    return {**entry, "courseEn": english} if english else entry
+
+
+def _exam_with_english(
+    exam: dict[str, object], names: Mapping[str, str]
+) -> dict[str, object]:
+    """The names of all the exam's courses, or none when one is missing."""
+    title = names.get(course_key(str(exam["title"])))
+    courses = exam.get("courses")
+    found = (
+        [title]
+        if title
+        else [
+            names.get(course_key(str(course)))
+            for course in (courses if isinstance(courses, list) else [])
+        ]
+    )
+    return {**exam, "coursesEn": found} if found and all(found) else exam
+
+
+async def with_english_names(widgets: list[Widget]) -> list[Widget]:
+    """The timetable and exam cards with their courses' English names added."""
+    fields = {"timetable": "entries", "exams": "items"}
+    if not any(widget["type"] in fields for widget in widgets):
+        return widgets
+    names = await get_english_course_names()
+    add = {"timetable": _entry_with_english, "exams": _exam_with_english}
+    return [
+        {**widget, field: [add[kind](row, names) for row in rows]}
+        if (field := fields.get(kind := str(widget["type"])))
+        and isinstance(rows := widget[field], list)
+        else widget
+        for widget in widgets
+    ]
 
 
 def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]:

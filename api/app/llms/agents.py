@@ -21,7 +21,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.llms.retrieval_result import RetrievalSourcePayload
 from app.llms.site_status import SERVICE_STATUS_TOOL, down_sites_note
 from app.llms.web_search import WEB_SEARCH_TOOL_NAME
-from app.llms.widgets import build_widgets
+from app.llms.widgets import build_widgets, with_english_names
 from app.schemas.sponsored_access import SafeErrorDetails, SponsoredErrorCode
 from app.utils.async_iterators import closing_stream
 from app.utils.posthog_client import capture
@@ -789,7 +789,11 @@ async def create_agent_token_generator[ResponseT](
                                 observation.sources = sources
                             yield sources_event(sources)
                         widgets = (
-                            build_widgets(name, tool_input, output) if succeeded else []
+                            await with_english_names(
+                                build_widgets(name, tool_input, output)
+                            )
+                            if succeeded
+                            else []
                         )
                         for widget in widgets:
                             # Announcement and course lookups also run for questions
