@@ -261,7 +261,7 @@ const TimetableRow = ({
           {kind === undefined ? null : (
             <span
               className={cn(
-                'rounded px-1.5 py-px text-[11px] font-medium',
+                'rounded px-1.5 py-px text-[0.6875rem] font-medium',
                 KIND_STYLES[entry.kind ?? ''] ?? 'bg-muted text-foreground/80',
               )}
             >
@@ -354,7 +354,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
             className={firstDays.has(day) ? undefined : ADDED}
             key={day}
           >
-            <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <h4 className="mb-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
               {day}
             </h4>
             <ul className="divide-y divide-border/50">

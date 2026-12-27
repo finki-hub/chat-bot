@@ -108,7 +108,7 @@ const SourceMeta = ({
     <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
       {citeRef === undefined ? null : (
         // Matches the `[N]` chips in the answer.
-        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[10px] font-medium tabular-nums">
+        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-muted px-1 text-[0.625rem] font-medium tabular-nums">
           {citeRef}
         </span>
       )}
@@ -134,7 +134,7 @@ const SourceMeta = ({
       )}
       {isOutdatedSource(source) ? (
         <span
-          className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+          className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-amber-700 dark:text-amber-400"
           data-testid="source-outdated"
           title={t('sources.outdatedHint')}
         >

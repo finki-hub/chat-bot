@@ -51,7 +51,7 @@ const MatchContext = ({
   const date = shortDate(message.createdAt);
 
   return (
-    <span className="text-[11px] text-muted-foreground/80">
+    <span className="text-[0.6875rem] text-muted-foreground/80">
       {message.role === 'user'
         ? t('search.roleUser')
         : t('search.roleAssistant')}
@@ -94,7 +94,7 @@ export const ConversationSearchResults = ({
               {result.conversationTitle ?? t('conversation.untitled')}
             </span>
             {result.message === null ? (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
                 {t('search.titleMatch')}
               </span>
             ) : null}

@@ -76,7 +76,7 @@ const ExamRow = ({ exam, today }: { exam: Exam; today: string }) => (
   <li className="px-3 py-2.5">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <span className="text-sm font-medium">{exam.title}</span>
-      <span className="rounded-full bg-primary/10 px-1.5 py-px text-[11px] font-medium text-primary">
+      <span className="rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
         {countdown(exam.date, today)}
       </span>
     </div>

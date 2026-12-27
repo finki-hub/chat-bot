@@ -380,7 +380,7 @@ export const ChatShowcase = () => {
                 <p>{renderAnswer(message.text)}</p>
                 {message.source === undefined ? null : (
                   <div className="rounded-lg border border-border/70 bg-muted/20 p-3 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both stagger-1">
-                    <span className="rounded-full border border-border/70 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="rounded-full border border-border/70 px-1.5 py-0.5 text-[0.625rem] font-medium uppercase tracking-wide text-muted-foreground">
                       {message.source.type}
                     </span>
                     <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug text-foreground">

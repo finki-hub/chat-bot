@@ -428,8 +428,9 @@ test.describe('chat widgets', () => {
   test('shows the person, room and semester the answer talks about', async ({
     page,
   }) => {
-    // The photo would come from finki.ukim.mk; without it the card shows initials.
-    await page.route('https://finki.ukim.mk/wp-content/**', async (route) => {
+    // The server would fetch the photo from finki.ukim.mk, however slow it is;
+    // without it the card shows initials.
+    await page.route('**/_next/image?*finki.ukim.mk*', async (route) => {
       await route.abort();
     });
     const server = await startChatStreamServer({

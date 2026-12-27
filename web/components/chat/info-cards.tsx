@@ -189,7 +189,7 @@ const SlotRow = ({
       <span className="w-36 shrink-0 whitespace-nowrap text-sm font-medium">
         <time dateTime={slot.date}>{shortDate(slot.date)}</time>
         {relative === undefined ? null : (
-          <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-px text-[11px] font-medium text-primary">
+          <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
             {relative}
           </span>
         )}
@@ -244,7 +244,7 @@ const Consultations = ({
   return (
     <div className="border-t border-border/60 px-3 py-2.5">
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <h4 className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
           <Clock
             aria-hidden="true"
             className="size-3"
@@ -410,7 +410,7 @@ export const PersonCard = ({
 
 const RoomFact = ({ label, value }: { label: string; value: string }) => (
   <div className="min-w-0">
-    <dt className="text-[11px] text-muted-foreground">{label}</dt>
+    <dt className="text-[0.6875rem] text-muted-foreground">{label}</dt>
     <dd className="break-words text-sm font-medium">{value}</dd>
   </div>
 );
@@ -420,7 +420,7 @@ const RoomCard = ({ room }: { room: Room }) => (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-base font-semibold">{room.name}</span>
       {room.kind === undefined ? null : (
-        <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-foreground/80">
+        <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
           {room.kind}
         </span>
       )}
