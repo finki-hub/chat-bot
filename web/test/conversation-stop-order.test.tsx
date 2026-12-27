@@ -22,8 +22,8 @@ vi.mock('@ai-sdk/react', () => ({
   }),
 }));
 
-vi.mock('posthog-js', () => ({
-  posthog: { capture: () => null },
+vi.mock('@/lib/analytics', () => ({
+  analytics: { capture: () => null },
 }));
 
 vi.mock('@/lib/transport', () => ({

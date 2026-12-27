@@ -1,6 +1,5 @@
 'use client';
 
-import { posthog } from 'posthog-js';
 import {
   useCallback,
   useEffect,
@@ -22,6 +21,7 @@ import { Header } from '@/components/shell/header';
 import { Sidebar } from '@/components/shell/sidebar';
 import { DESKTOP_SIDEBAR_QUERY } from '@/components/shell/sidebar-helpers';
 import { SidebarUserIdentity } from '@/components/shell/sidebar-user-identity';
+import { analytics } from '@/lib/analytics';
 import { isModelAvailable, recoverSelectedModel } from '@/lib/model-catalog';
 import { isReasoningEnabledForModel } from '@/lib/reasoning';
 import { DEFAULT_MODEL, useUiStore } from '@/lib/ui-store';
@@ -82,7 +82,7 @@ const useResumable = (
     ? undefined
     : {
         onResume: () => {
-          posthog.capture('conversation_resumed');
+          analytics.capture('conversation_resumed');
           onSelect(id);
         },
         title,

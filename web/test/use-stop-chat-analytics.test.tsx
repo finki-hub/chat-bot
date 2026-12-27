@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     >(),
   stopServer: vi.fn<() => Promise<void>>(),
 }));
-vi.mock('posthog-js', () => ({ posthog: { capture: mocks.capture } }));
+vi.mock('@/lib/analytics', () => ({ analytics: { capture: mocks.capture } }));
 vi.mock('@/lib/transport', () => ({ stopChatStream: mocks.stopServer }));
 
 describe('stop analytics linkage', () => {

@@ -12,7 +12,9 @@ import { translators } from '@/lib/i18n';
 
 const t = translators.mk;
 
-vi.mock('posthog-js', () => ({ posthog: { capture: vi.fn<() => void>() } }));
+vi.mock('@/lib/analytics', () => ({
+  analytics: { capture: vi.fn<() => void>() },
+}));
 
 const source = (ref: number, title: string, url: string): RetrievedSource => ({
   id: `s${ref}`,

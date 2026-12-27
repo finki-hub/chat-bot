@@ -14,12 +14,10 @@ import {
 } from '@/lib/transport';
 import { useUiStore } from '@/lib/ui-store';
 
-vi.mock('posthog-js', () => ({
-  posthog: {
-    // eslint-disable-next-line camelcase -- PostHog SDK method name.
-    get_distinct_id: () => 'browser-distinct-id',
-    // eslint-disable-next-line camelcase -- PostHog SDK method name.
-    get_session_id: () => 'session-test-id',
+vi.mock('@/lib/analytics', () => ({
+  analytics: {
+    distinctId: () => 'browser-distinct-id',
+    sessionId: () => 'session-test-id',
   },
 }));
 

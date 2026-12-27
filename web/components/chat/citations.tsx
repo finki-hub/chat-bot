@@ -1,6 +1,5 @@
 'use client';
 
-import { posthog } from 'posthog-js';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
 
 import type { RetrievedSource } from '@/lib/api-types';
@@ -12,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { analytics } from '@/lib/analytics';
 import {
   CitationContext,
   type CitationState,
@@ -111,7 +111,7 @@ export const CitationRef = ({
         setPreviewOpen(open);
         if (open) {
           /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-          posthog.capture('citation_clicked', {
+          analytics.capture('citation_clicked', {
             citation_ref: ref,
             source_count: citations.sources.length,
           });

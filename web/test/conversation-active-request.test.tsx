@@ -13,13 +13,11 @@ const capture = vi.hoisted(() =>
     (event: string, properties: Readonly<Record<string, unknown>>) => void
   >(),
 );
-vi.mock('posthog-js', () => ({
-  posthog: {
+vi.mock('@/lib/analytics', () => ({
+  analytics: {
     capture,
-    /* eslint-disable camelcase -- SDK methods. */
-    get_distinct_id: () => 'anonymous',
-    get_session_id: () => 'session',
-    /* eslint-enable camelcase -- SDK methods. */
+    distinctId: () => 'anonymous',
+    sessionId: () => 'session',
   },
 }));
 vi.mock('@/lib/use-models', () => ({

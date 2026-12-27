@@ -23,6 +23,11 @@ const RESPONSE_ID = 'opaque-response';
 
 const importInstrumentation = async (): Promise<void> => {
   await import('@/instrumentation-client');
+  // PostHog loads in a task after the page.
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+  await vi.dynamicImportSettled();
 };
 
 type BeforeSend = (event: CaptureResult) => CaptureResult | null;

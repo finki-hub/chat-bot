@@ -1,7 +1,6 @@
 'use client';
 
 import { Check, Copy, LoaderCircle, Share2 } from 'lucide-react';
-import { posthog } from 'posthog-js';
 import { type ReactNode, useState } from 'react';
 
 import {
@@ -24,6 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-controls';
 import { Input } from '@/components/ui/input';
+import { analytics } from '@/lib/analytics';
 import { type Translate } from '@/lib/i18n';
 import { useT } from '@/lib/use-language';
 
@@ -57,7 +57,7 @@ const ActiveShare = ({
   const openShareMenu = async (url: string): Promise<void> => {
     try {
       await navigator.share({ url });
-      posthog.capture('share_link_sent');
+      analytics.capture('share_link_sent');
     } catch (error) {
       // Closing the menu or tapping twice is not a failure. Some in-app browsers
       // refuse to open it.

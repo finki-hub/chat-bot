@@ -1,7 +1,6 @@
-import { posthog } from 'posthog-js';
-
 import type { MyUIMessage } from '@/lib/api-types';
 
+import { analytics } from '@/lib/analytics';
 import {
   citationNumbering,
   renumberSources,
@@ -131,7 +130,7 @@ export const exportConversation = (
 ): void => {
   downloadConversation(t, title, messages);
   /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-  posthog.capture('conversation_exported', {
+  analytics.capture('conversation_exported', {
     message_count: messages.length,
   });
   /* eslint-enable camelcase -- end of PostHog snake_case properties. */

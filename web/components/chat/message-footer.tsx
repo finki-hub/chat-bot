@@ -1,7 +1,6 @@
 'use client';
 
 import { Ellipsis } from 'lucide-react';
-import { posthog } from 'posthog-js';
 import { type ReactNode, useId, useState } from 'react';
 
 import type { MyUIMessage, RetrievedSource } from '@/lib/api-types';
@@ -12,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { analytics } from '@/lib/analytics';
 import { useCitations } from '@/lib/citation-context';
 import { toolTimes } from '@/lib/diagnostics';
 import { formatDuration } from '@/lib/duration';
@@ -366,7 +366,7 @@ export const MessageFooter = ({
             onToggle={() => {
               if (!sourcesOpen) {
                 /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-                posthog.capture('sources_opened', {
+                analytics.capture('sources_opened', {
                   response_id: responseId,
                   source_count: count,
                 });

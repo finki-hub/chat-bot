@@ -1,4 +1,3 @@
-import { posthog } from 'posthog-js';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -17,6 +16,7 @@ import {
 } from '@/components/chat/composer-actions';
 import { LengthNotice } from '@/components/chat/length-notice';
 import { QueuedNotice } from '@/components/chat/queued-notice';
+import { analytics } from '@/lib/analytics';
 import { useDraft } from '@/lib/composer-drafts';
 import { type Translate } from '@/lib/i18n';
 import {
@@ -184,7 +184,7 @@ const useSubmission = ({
     }
     if (isBusy) {
       if (!queued) {
-        posthog.capture('question_queued');
+        analytics.capture('question_queued');
       }
       hold(true);
     } else if (modelPending) {
