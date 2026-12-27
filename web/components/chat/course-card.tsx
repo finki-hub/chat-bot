@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ExternalLink } from 'lucide-react';
+import { BookOpen, ChevronDown, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
 import { useAnswer, useInAnswer } from '@/components/chat/answer-context';
@@ -238,21 +238,108 @@ const courseFacts = (course: Course, answer: string, alone: boolean) =>
         },
   ].filter((fact) => fact !== null);
 
+const Facts = ({ facts }: { facts: ReturnType<typeof courseFacts> }) =>
+  facts.length === 0 ? null : (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 px-3 py-2.5 sm:grid-cols-4">
+      {facts.map((fact) => (
+        <Fact
+          key={fact.label}
+          label={fact.label}
+          value={fact.value}
+        />
+      ))}
+    </dl>
+  );
+
+const Details = ({ course }: { course: Course }) => (
+  <div className="space-y-1.5 border-t border-border/60 px-3 py-2.5">
+    {course.prerequisites === undefined ? null : (
+      <p className="text-xs">
+        <span className="text-muted-foreground">
+          {t('widgets.course.prerequisites')}:{' '}
+        </span>
+        {course.prerequisites}
+      </p>
+    )}
+    <Programs
+      label={t('widgets.course.mandatory')}
+      mandatory
+      programs={course.mandatory}
+    />
+    <Programs
+      label={t('widgets.course.elective')}
+      mandatory={false}
+      programs={course.elective}
+    />
+    <People
+      label={t('widgets.course.professors')}
+      names={course.professors}
+    />
+    <People
+      label={t('widgets.course.assistants')}
+      names={course.assistants}
+    />
+  </div>
+);
+
+const hasDetails = (course: Course): boolean =>
+  course.prerequisites !== undefined ||
+  course.mandatory !== undefined ||
+  course.elective !== undefined ||
+  course.professors !== undefined ||
+  course.assistants !== undefined;
+
+const MoreButton = ({
+  controls,
+  course,
+  expanded,
+  onToggle,
+}: {
+  controls: string;
+  course: string;
+  expanded: boolean;
+  onToggle: () => void;
+}) => {
+  const label = expanded ? t('widgets.less') : t('widgets.more');
+
+  return (
+    <button
+      aria-controls={expanded ? controls : undefined}
+      aria-expanded={expanded}
+      aria-label={`${label}: ${course}`}
+      className="inline-flex min-h-11 items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-0"
+      onClick={onToggle}
+      type="button"
+    >
+      {label}
+      <ChevronDown
+        aria-hidden="true"
+        className={cn(
+          'size-3.5 transition-transform',
+          expanded && 'rotate-180',
+        )}
+      />
+    </button>
+  );
+};
+
+// Shows the main facts and opens to the rest. A course whose card already
+// stands higher in the conversation starts as its name only.
 export const CourseCard = ({
   alone = false,
   course,
+  repeated = false,
 }: {
   alone?: boolean;
   course: Course;
+  repeated?: boolean;
 }) => {
+  const [expanded, setExpanded] = useState(false);
+  const moreId = useId();
   const { answer } = useAnswer();
-  const facts = courseFacts(course, answer, alone);
-  const hasDetails =
-    course.prerequisites !== undefined ||
-    course.mandatory !== undefined ||
-    course.elective !== undefined ||
-    course.professors !== undefined ||
-    course.assistants !== undefined;
+  const facts = courseFacts(course, answer, alone && !repeated);
+  const details = hasDetails(course);
+  const foldable = details || (repeated && facts.length > 0);
 
   return (
     <section
@@ -276,7 +363,7 @@ export const CourseCard = ({
               </span>
             )}
           </span>
-          {course.nameEn === undefined ? null : (
+          {repeated || course.nameEn === undefined ? null : (
             <span
               className="block text-xs text-muted-foreground"
               lang="en"
@@ -285,53 +372,31 @@ export const CourseCard = ({
             </span>
           )}
         </span>
-        <span className="ml-auto shrink-0">
+        <span className="ml-auto flex shrink-0 items-center gap-x-3">
+          {foldable ? (
+            <MoreButton
+              controls={moreId}
+              course={course.name}
+              expanded={expanded}
+              onToggle={() => {
+                setExpanded(!expanded);
+              }}
+            />
+          ) : null}
           <ChannelLink
             href={courseListingUrl(course)}
             label={t('widgets.course.details')}
           />
         </span>
       </header>
-      {facts.length > 0 ? (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 px-3 py-2.5 sm:grid-cols-4">
-          {facts.map((fact) => (
-            <Fact
-              key={fact.label}
-              label={fact.label}
-              value={fact.value}
-            />
-          ))}
-        </dl>
-      ) : null}
-      {hasDetails ? (
-        <div className="space-y-1.5 border-t border-border/60 px-3 py-2.5">
-          {course.prerequisites === undefined ? null : (
-            <p className="text-xs">
-              <span className="text-muted-foreground">
-                {t('widgets.course.prerequisites')}:{' '}
-              </span>
-              {course.prerequisites}
-            </p>
-          )}
-          <Programs
-            label={t('widgets.course.mandatory')}
-            mandatory
-            programs={course.mandatory}
-          />
-          <Programs
-            label={t('widgets.course.elective')}
-            mandatory={false}
-            programs={course.elective}
-          />
-          <People
-            label={t('widgets.course.professors')}
-            names={course.professors}
-          />
-          <People
-            label={t('widgets.course.assistants')}
-            names={course.assistants}
-          />
-        </div>
+      {repeated ? null : <Facts facts={facts} />}
+      {expanded ? (
+        <Reveal>
+          <div id={moreId}>
+            {repeated ? <Facts facts={facts} /> : null}
+            {details ? <Details course={course} /> : null}
+          </div>
+        </Reveal>
       ) : null}
       {course.discord === undefined ? null : (
         <Discord channels={course.discord} />

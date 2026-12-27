@@ -2,11 +2,15 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import type { MyUIMessage } from '@/lib/api-types';
+
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { courseListingUrl, selectCourses } from '@/lib/course-widget';
+import { coursesShownBefore } from '@/lib/shown-courses';
 import { type ChatWidget, parseWidgets } from '@/lib/widgets';
 
 const WEB = 'Веб програмирање';
+const MORE = `Повеќе: ${WEB}`;
 
 const course: ChatWidget = {
   abbreviation: 'ВебП',
@@ -108,6 +112,10 @@ describe('course widgets', () => {
     expect(card).toHaveTextContent('F23L3W024');
     expect(card).toHaveTextContent('5 (зимски)');
     expect(card).toHaveTextContent('6 ЕКТС');
+    expect(card).not.toHaveTextContent('Задолжителен на');
+
+    await user.click(within(card).getByRole('button', { name: MORE }));
+
     expect(card).toHaveTextContent('Задолжителен на:КНПИТ');
     expect(card).toHaveTextContent('Професори: Костадин Мишев, Ристе Стојанов');
     expect(card).not.toHaveTextContent('Перзистентност');
@@ -233,6 +241,40 @@ describe('course widgets', () => {
 
     expect(card).toHaveTextContent('6 ЕКТС');
     expect(card).toHaveTextContent('Семестар');
+  });
+
+  it('starts as its name when the course was shown before', async () => {
+    const user = userEvent.setup();
+    render(
+      <ChatWidgets
+        answer={`${WEB} е во 5. семестар.`}
+        shownCourses={new Set([WEB])}
+        widgets={[course]}
+      />,
+    );
+
+    const card = screen.getByRole('region', { name: WEB });
+
+    expect(card).not.toHaveTextContent('F23L3W024');
+
+    await user.click(within(card).getByRole('button', { name: MORE }));
+
+    // Opened, it is complete, also with what the answer says.
+    expect(card).toHaveTextContent('5 (зимски)');
+    expect(card).toHaveTextContent('Костадин Мишев');
+  });
+
+  it('knows which courses earlier answers showed', () => {
+    const answer = (id: string): MyUIMessage => ({
+      id,
+      metadata: { widgets: [course] },
+      parts: [{ text: `${WEB} носи 6 кредити.`, type: 'text' }],
+      role: 'assistant',
+    });
+    const before = coursesShownBefore([answer('first'), answer('second')]);
+
+    expect(before.get('first')?.size).toBe(0);
+    expect(before.get('second')).toStrictEqual(new Set([WEB]));
   });
 
   it('drops a recordings link outside the recordings site', () => {

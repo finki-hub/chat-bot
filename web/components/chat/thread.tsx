@@ -22,6 +22,7 @@ import {
   hasToolCalls,
   lastText,
 } from '@/lib/message-parts';
+import { coursesShownBefore } from '@/lib/shown-courses';
 import { starterQuestions } from '@/lib/starter-questions';
 import { useNow } from '@/lib/use-today';
 
@@ -307,6 +308,7 @@ export const Thread = ({
   const lastAssistantId = messages.findLast((m) => m.role === 'assistant')?.id;
   const streaming = status === 'streaming' || status === 'submitted';
   const lastMessage = messages.at(-1);
+  const shownCourses = coursesShownBefore(messages);
   const lastQuestion = messages.findLast((m) => m.role === 'user');
   const editQuestion = streaming ? undefined : onEditMessage;
   const settledLastMessageId = streaming ? undefined : lastMessage?.id;
@@ -470,6 +472,7 @@ export const Thread = ({
                     message={m}
                     pending={activeAssistant}
                     question={questionBefore(messages, index)}
+                    shownCourses={shownCourses.get(m.id)}
                     statusPart={activeAssistant ? activeStatus : undefined}
                   />
                   <FollowUpSuggestions
