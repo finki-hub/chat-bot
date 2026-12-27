@@ -915,7 +915,7 @@ def test_go_agent_stream_failure_is_private_and_close_is_preserved(
             try:
                 yield {
                     "event": "on_chat_model_stream",
-                    "data": {"chunk": AIMessageChunk(content="partial")},
+                    "data": {"chunk": AIMessageChunk(content="partial ")},
                 }
                 if outcome == "error":
                     raise RuntimeError(f"{GO_KEY} private prompt")

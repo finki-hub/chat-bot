@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from itertools import groupby
 from types import SimpleNamespace
 from typing import cast
 from uuid import uuid4
@@ -150,7 +151,11 @@ async def test_real_agent_failure_outcomes(monkeypatch, captured, caplog, case, 
     expected_leases = [(USER_ID, response_id)] if mode == "sponsored" else []
     assert admitted == released == expected_leases
     frames = [frame.splitlines() for frame in response.text.strip().split("\n\n")]
-    names = [lines[0].removeprefix("event: ") for lines in frames]
+    # The last word may come in a token of its own.
+    names = [
+        name
+        for name, _ in groupby(lines[0].removeprefix("event: ") for lines in frames)
+    ]
     errors = [
         json.loads(lines[1].removeprefix("data: "))
         for lines in frames
