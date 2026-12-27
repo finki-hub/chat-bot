@@ -536,3 +536,33 @@ async def test_tool_output_is_streamed_when_enabled(
         ("a", "ТМФ, 2. кат"),
         ("b", "ТМФ\n-1"),
     ]
+
+
+@pytest.mark.anyio
+async def test_addresses_are_checked_against_what_the_tools_returned() -> None:
+    end = _tool_end("a", [])
+    end["data"]["output"].content = "ana.petrovska@finki.ukim.mk"
+    frames = await _run(
+        [
+            _tool_start("a", "мејл"),
+            end,
+            _text("Пиши на ana.petroska@fin"),
+            _text("ki.ukim.mk или library@finki.ukim.mk"),
+        ],
+    )
+
+    text = "".join(data["text"] for name, data in frames if name == "token")
+    assert text == "Пиши на ana.petrovska@finki.ukim.mk или "
+
+
+@pytest.mark.anyio
+async def test_text_held_back_before_a_tool_call_is_shown_before_it() -> None:
+    frames = await _run(
+        [_text("Checking"), _tool_start("a", "x"), _tool_end("a", []), _text("Готово")],
+    )
+
+    shown = [(n, d["text"]) for n, d in frames if n == "token"]
+    assert shown == [("token", "Checking"), ("token", "\n\nГотово")]
+    assert [n for n, _ in frames].index("token") < [n for n, _ in frames].index(
+        "tool_call",
+    )
