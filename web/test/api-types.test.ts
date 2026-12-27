@@ -12,7 +12,7 @@ import {
 
 describe('lib/api-types', () => {
   it('exposes the wire caps', () => {
-    expect(MAX_MESSAGES).toBe(10);
+    expect(MAX_MESSAGES).toBe(30);
     expect(MAX_CHARS_PER_TURN).toBe(4_000);
   });
 
