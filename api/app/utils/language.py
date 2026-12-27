@@ -65,19 +65,20 @@ _NAME: Final = f"(?P<name>{'|'.join(_LANGUAGE_WORDS)})"
 
 # Requests for an answer in a language, without diacritics. Each has to be the start of
 # its clause, so "Can I answer in English?" and "Does the professor speak English?" are
-# none. "no" marks the refusals.
+# none. "no" marks the refusals, and "write" a verb that may ask for a text instead, as
+# in "write in English an email to the professor".
 _ENGLISH_REQUEST: Final = (
     r"^(?:(?:please|just|now|then|but|actually|ok) )*"
     r"(?:(?:can|could|will|would) you (?:please )?|i (?:want|need|would like|d like) you to "
     r"|(?P<refusal>i (?:don t|dont|do not) want you to ))?"
     r"(?P<no>(?:don t|dont|do not|never|not) )?"
-    r"(?:(?:answer|reply|respond|write|explain)(?: me| it| to me)? in|speak(?: in)?) "
+    r"(?:(?:answer|reply|respond|(?P<write>write)|explain)(?: me| it| to me)? in|speak(?: in)?) "
     rf"{_NAME}\b"
 )
 _ALBANIAN_REQUEST: Final = (
     r"^(?:(?:te lutem|ju lutem|tani) )*"
     r"(?:(?:a )?mund te (?:me |m )?(?:pergjigjesh|pergjigjeni|shkruash|flasesh)"
-    r"|(?P<no>mos (?:me |m )?(?:u )?)?(?:pergjigj(?:u|uni|mu)?|shkruaje?|shkruani|fol|folni|flisni))"
+    r"|(?P<no>mos (?:me |m )?(?:u )?)?(?:pergjigj(?:u|uni|mu)?|(?P<write>shkruaje?|shkruani)|fol|folni|flisni))"
     rf"(?: ne)? {_NAME}\b"
 )
 _ALBANIAN_REQUEST_VERB_LAST: Final = (
@@ -86,7 +87,7 @@ _ALBANIAN_REQUEST_VERB_LAST: Final = (
 _MACEDONIAN_REQUEST: Final = (
     r"^(?:(?:те молам|ве молам|сега) )*"
     r"(?:(?:дали )?(?:можеш|може)(?: ли)? да (?:ми )?(?:одговориш|одговараш|пишуваш|зборуваш)"
-    r"|(?P<no>не )?(?:ми )?(?:одгов[ао]рај|одговори|одговорете|пишувај|пиши|напиши|зборувај)(?: ми)?)"
+    r"|(?P<no>не )?(?:ми )?(?:одгов[ао]рај|одговори|одговорете|(?P<write>пишувај|пиши|напиши)|зборувај)(?: ми)?)"
     r" на "
 )
 _CYRILLIC_TO_LATIN: Final = str.maketrans(
@@ -139,6 +140,8 @@ def _request_in(sentence: str) -> re.Match[str] | None:
         plain = " ".join(_plain_words(clause))
         for request in _REQUESTS:
             match = request.search(plain)
+            if match and match.groupdict().get("write") and plain[match.end() :]:
+                continue
             # "Answer in English, don't answer in Turkish" still asks for English.
             if match and (found is None or _refuses(found) or not _refuses(match)):
                 found = match

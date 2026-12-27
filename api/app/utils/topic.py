@@ -1,12 +1,17 @@
 """Residency-safe coarse topic labelling for chat queries (keyword match; label only)."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Literal
 from unicodedata import combining, name, normalize
 
 from app.llms.query_normalization import romanized_macedonian_variant
-from app.utils.language import ENGLISH_WORDS, MACEDONIAN_WORDS, albanian_or_turkish
+from app.utils.language import (
+    ENGLISH_WORDS,
+    MACEDONIAN_WORDS,
+    SiteLanguage,
+    albanian_or_turkish,
+)
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
@@ -382,6 +387,19 @@ def language_is_unclear(query: str) -> bool:
             and MACEDONIAN_WORDS.isdisjoint(words)
         )
     return language == "en" and ENGLISH_WORDS.isdisjoint(words)
+
+
+def conversation_language(earlier_questions: Sequence[str]) -> SiteLanguage | None:
+    """The language of the latest earlier question that tells it."""
+    for question in reversed(earlier_questions):
+        if language_is_unclear(question):
+            continue
+        # One word may be a name, as "Kim".
+        if language := albanian_or_turkish(question, margin=2):
+            return language
+        if albanian_or_turkish(question) is None:
+            return "mk" if classify_language(question) == "mk" else "en"
+    return None
 
 
 def classify_script(query: str) -> QueryScript:

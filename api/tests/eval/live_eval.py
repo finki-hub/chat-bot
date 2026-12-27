@@ -32,6 +32,10 @@ _LETTER: Final = re.compile(r"[^\W\d_]")
 _CYRILLIC: Final = re.compile(r"[Ѐ-ӿ]")
 _MK_MIN_CYRILLIC: Final = 0.6
 _EN_MAX_CYRILLIC: Final = 0.3
+# Letters with marks that an answer in the language can have. Others show that it is in
+# another one, as Hungarian, except for a few in names.
+_MARKED_LETTERS: Final = {"en": "", "sq": "çë", "tr": "çğıöşüâîû"}
+_MAX_FOREIGN_LETTERS: Final = 2
 _QUOTA_ERROR: Final = "free_quota_exhausted"
 # The run or the comparison is missing answers it needs.
 _EXIT_INCOMPLETE: Final = 2
@@ -130,6 +134,16 @@ def _cyrillic_ratio(text: str) -> float:
     return sum(1 for letter in letters if _CYRILLIC.match(letter)) / len(letters)
 
 
+def _foreign_letters(text: str, language: str) -> int:
+    letters = _LETTER.findall(text.replace("İ", "i").lower())
+    return sum(
+        not letter.isascii()
+        and _CYRILLIC.match(letter) is None
+        and letter not in _MARKED_LETTERS[language]
+        for letter in letters
+    )
+
+
 def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
     if result is None:
         return ("no result",)
@@ -155,7 +169,13 @@ def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
         ratio > _EN_MAX_CYRILLIC or albanian_or_turkish(result.answer) != case.language
     ):
         failures.append(f"not {case.language} (cyrillic {ratio:.2f})")
-    if case.language == "en" and ratio > _EN_MAX_CYRILLIC:
+    if case.language in _MARKED_LETTERS and (
+        _foreign_letters(result.answer, case.language) > _MAX_FOREIGN_LETTERS
+    ):
+        failures.append(f"not {case.language} (letters of another language)")
+    if case.language == "en" and (
+        ratio > _EN_MAX_CYRILLIC or albanian_or_turkish(result.answer) is not None
+    ):
         failures.append(f"not English (cyrillic {ratio:.2f})")
     if case.tools and not set(case.tools) & set(result.tools):
         failures.append(f"no tool: {' | '.join(case.tools)}")

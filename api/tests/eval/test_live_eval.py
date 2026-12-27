@@ -72,6 +72,11 @@ def test_language_is_checked() -> None:
     albanian = "Gjoba për paraqitje të vonuar është 1000 denarë për provim."
     assert score(_case(language="sq"), _result(albanian)) == ()
     assert score(_case(language="tr"), _result(albanian))[0].startswith("not tr")
+    assert score(_case(language="en"), _result(albanian))[0].startswith("not en ")
+    hungarian = "„Veritabanları“ tárgy ZH-ja január 13-án 1000 dénár között lesz."
+    assert score(_case(language="tr"), _result(hungarian)) == (
+        "not tr (letters of another language)",
+    )
 
 
 def test_required_tool_must_run() -> None:
