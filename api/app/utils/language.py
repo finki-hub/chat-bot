@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import Final, Literal
 from unicodedata import normalize
 
@@ -119,40 +119,49 @@ _SHORT_REQUEST: Final = re.compile(
 # "Write in English an email to the professor" asks for a text, not for an answer.
 _WRITE_VERB: Final = re.compile(r"\b(?:write|shkrua|пиш|напиш|pish?|napish?)")
 _AFTER_WRITE: Final = re.compile(
-    rf"(?: (?:{_COURTESY}|from now on|now|always|for me|tani|отсега|otsega))*",
+    rf"(?: (?:{_COURTESY}|from now on|now|always|for me|for the rest of (?:this|the|our) (?:conversation|chat)|tani|отсега|otsega))*",
 )
 _SENTENCE_END_RE: Final = re.compile(r"[.;:!?\n]+")
 _CLAUSE_END_RE: Final = re.compile(r"[,()]+")
 
 
-def _lowered(text: str) -> str:
+def lowered(text: str) -> str:
     return normalize("NFC", text).replace("İ", "i").lower()
 
 
-def _plain_words(lowered: str) -> list[str]:
-    return [word.translate(_PLAIN) for word in _WORD_RE.findall(lowered)]
+def _plain_words(text: str) -> list[str]:
+    return [word.translate(_PLAIN) for word in _WORD_RE.findall(text)]
+
+
+def _short_request(sentence: str) -> re.Match[str] | None:
+    """The request that is the whole sentence, as "In English, please"."""
+    words = _plain_words(sentence)
+    # The name alone may be a course.
+    return _SHORT_REQUEST.fullmatch(" ".join(words)) if len(words) > 1 else None
+
+
+def _clause_request(clause: str) -> re.Match[str] | None:
+    plain = " ".join(_plain_words(clause))
+    for request in _REQUESTS:
+        match = request.search(plain)
+        if match and (
+            _WRITE_VERB.search(match[0]) is None
+            or _AFTER_WRITE.fullmatch(plain[match.end() :])
+        ):
+            return match
+    return None
 
 
 def _request_in(sentence: str) -> re.Match[str] | None:
     """The last request in the sentence, or None."""
-    words = _plain_words(sentence)
-    # The name alone may be a course.
-    if len(words) > 1 and (short := _SHORT_REQUEST.fullmatch(" ".join(words))):
+    if short := _short_request(sentence):
         return short
     found = None
     for clause in _CLAUSE_END_RE.split(sentence):
-        plain = " ".join(_plain_words(clause))
-        for request in _REQUESTS:
-            match = request.search(plain)
-            if (
-                match
-                and _WRITE_VERB.search(match[0])
-                and not _AFTER_WRITE.fullmatch(plain[match.end() :])
-            ):
-                continue
-            # "Answer in English, don't answer in Turkish" still asks for English.
-            if match and (found is None or _refuses(found) or not _refuses(match)):
-                found = match
+        match = _clause_request(clause)
+        # "Answer in English, don't answer in Turkish" still asks for English.
+        if match and (found is None or _refuses(found) or not _refuses(match)):
+            found = match
     return found
 
 
@@ -161,26 +170,41 @@ def _refuses(request: re.Match[str]) -> bool:
     return bool(groups.get("no") or groups.get("refusal"))
 
 
+def _requests(messages: Iterable[str]) -> Iterator[tuple[SiteLanguage, bool]]:
+    """Each language asked for or refused, in order, and whether it was refused."""
+    for message in messages:
+        for sentence in _SENTENCE_END_RE.split(lowered(message)):
+            if request := _request_in(sentence):
+                yield _LANGUAGE_WORDS[request["name"]], _refuses(request)
+
+
 def asked_language(messages: Iterable[str]) -> SiteLanguage | None:
     """The language the user last asked for, as in "Përgjigju në anglisht"."""
     asked = None
-    for message in messages:
-        for sentence in _SENTENCE_END_RE.split(_lowered(message)):
-            if request := _request_in(sentence):
-                language = _LANGUAGE_WORDS[request["name"]]
-                if not _refuses(request):
-                    asked = language
-                elif asked == language:
-                    asked = None
+    for language, refused in _requests(messages):
+        if not refused:
+            asked = language
+        elif asked == language:
+            asked = None
     return asked
 
 
+def refused_languages(messages: Iterable[str]) -> set[SiteLanguage]:
+    """The languages the user does not want, as in "Don't answer in English"."""
+    last = dict(_requests(messages))
+    return {language for language, refused in last.items() if refused}
+
+
 def without_requests(message: str) -> str:
-    """The message without its sentences that ask for a language or refuse one."""
+    """The message in lower case, without what asks for a language or refuses one."""
     return ". ".join(
-        sentence
-        for sentence in _SENTENCE_END_RE.split(message)
-        if _request_in(_lowered(sentence)) is None
+        ", ".join(
+            clause
+            for clause in _CLAUSE_END_RE.split(sentence)
+            if _clause_request(clause) is None
+        )
+        for sentence in _SENTENCE_END_RE.split(lowered(message))
+        if _short_request(sentence) is None
     )
 
 
@@ -190,9 +214,9 @@ def albanian_or_turkish(text: str, *, margin: int = 1) -> LatinLanguage | None:
     Its words must outnumber the ones of English and of Macedonian in Latin letters, so
     a name such as "Gëzim" does not decide the language of a question. A larger ``margin``
     of words makes it surer."""
-    lowered = _lowered(text)
-    words = _plain_words(lowered)
-    letters = set(lowered)
+    plain = lowered(text)
+    words = _plain_words(plain)
+    letters = set(plain)
     albanian = sum(_ALBANIAN_WORD.fullmatch(word) is not None for word in words) + (
         not _ALBANIAN_LETTERS.isdisjoint(letters)
     )

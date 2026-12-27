@@ -17,6 +17,7 @@ from app.utils.language import (
     SiteLanguage,
     albanian_or_turkish,
     asked_language,
+    lowered,
     without_requests,
 )
 from app.utils.topic import (
@@ -115,11 +116,10 @@ def _question_language(question: str) -> str:
     """The language of the question itself, not of a request in it for a language."""
     text = without_requests(question)
     if language_is_unclear(text):
-        text = question
+        text = lowered(question)
+    language = classify_language(text)
     # A long Macedonian name does not make a question in English Macedonian.
-    if classify_language(text.casefold()) == "mk" and may_be_english(text):
-        return "en"
-    return classify_language(text.casefold())
+    return "en" if language == "mk" and may_be_english(text) else language
 
 
 def _language_note(
@@ -130,6 +130,10 @@ def _language_note(
     asked = asked_language([*earlier_questions, question])
     if asked is not None and asked != _question_language(question):
         return _requested_language_note(asked)
+    if asked == "mk":
+        # The request itself may be in another language than the question.
+        others = albanian_or_turkish(question) or may_be_english(question)
+        return _requested_language_note(asked) if others else None
     earlier = conversation_language(earlier_questions)
     if language := albanian_or_turkish(question):
         name = LANGUAGE_NAMES[language]

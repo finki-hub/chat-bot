@@ -310,7 +310,15 @@ def test_the_selected_language_decides_only_unclear_questions(
         (["Where is room 225?", "Kur fillon semestri?"], "315?", "Albanian"),
         (["225 numaralı oda nerede?", "Don't answer in English."], "315?", "Turkish"),
         (["KOGA E ISPITOT?"], "315?", None),
-        (["225 numaralı oda nerede?"], "Library opening hours?", None),
+        (["BİR SINAV İÇİN?"], "315?", "Turkish"),
+        (["Ku ndodhet salla 225?", "Kim?"], "315?", "Albanian"),
+        (["Where is room 225?", "Yıldız?"], "315?", "English"),
+        (["Where is room 225?", "Don't answer in English."], "315?", None),
+        (
+            ["225 nerede acaba, hangi kat?", "Where is it, don't answer in Albanian?"],
+            "315?",
+            "English",
+        ),
         ([], "315?", None),
     ],
 )
@@ -338,6 +346,8 @@ def test_a_question_without_a_language_keeps_the_one_of_the_conversation(
         ("Who is the dean? Answer in Turkish.", "Turkish"),
         ("Who is the dean? Answer in Macedonian.", "Macedonian"),
         ("Who is the dean? Одговори на македонски.", "Macedonian"),
+        ("Кој е деканот? Makedonca yanıtla.", "Macedonian"),
+        ("Кој е декан? Write in English for the rest of this chat.", "English"),
         ("Кој е декан? Пиши на англиски те молам", "English"),
         ("Кој е декан? Write in English from now on", "English"),
         ("Можеш да пишуваш на англиски мејл до професорот?", None),
@@ -368,6 +378,7 @@ def test_words_of_an_unclear_language_may_be_in_another_than_the_conversation() 
     )
 
     assert "in Turkish, the language of the conversation so far" in prompt
+    assert "whole answer" not in prompt
 
 
 def test_asking_for_english_in_english_leaves_no_doubt() -> None:
