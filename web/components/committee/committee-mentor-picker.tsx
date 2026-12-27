@@ -100,12 +100,17 @@ export const MentorPicker = ({
         <Popover.Portal>
           <Popover.Content
             align="start"
-            className="z-50 w-(--radix-popover-trigger-width) overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+            className="z-50 max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+            collisionPadding={8}
             sideOffset={4}
           >
             <Command>
-              <CommandInput placeholder={t('committee.mentorSearch')} />
-              <CommandList className="max-h-72">
+              <CommandInput
+                className="pointer-coarse:text-base"
+                placeholder={t('committee.mentorSearch')}
+              />
+              {/* Leaves room for the search field above it on short screens. */}
+              <CommandList className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-2.5rem))]">
                 <CommandEmpty>{t('committee.mentorSearchEmpty')}</CommandEmpty>
                 <CommandGroup>
                   {eligible.map((professor) => (

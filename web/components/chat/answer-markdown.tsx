@@ -91,7 +91,7 @@ export const AnswerMarkdown = ({
       // Streamdown pads every list item; long answers read better a bit tighter.
       // It also scrolls tables inside a short box; here they show all their rows.
       // Columns stay as wide as their longest word; a wide table scrolls sideways.
-      className={`text-[15px] [&_li]:py-0.5 [&_[data-streamdown=table]]:wrap-break-word [&_[data-streamdown=table]_[data-streamdown=link]]:wrap-break-word [&_[data-streamdown=table-wrapper]>div]:max-h-none! ${props.className ?? ''}`}
+      className={`text-[0.9375rem] [&_li]:py-0.5 [&_[data-streamdown=table]]:wrap-break-word [&_[data-streamdown=table]_[data-streamdown=link]]:wrap-break-word [&_[data-streamdown=table-wrapper]>div]:max-h-none! ${props.className ?? ''}`}
       components={components}
       controls={controls}
       remarkPlugins={animating ? fadingRemarkPlugins : finishedPlugins}
