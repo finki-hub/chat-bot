@@ -39,13 +39,14 @@ import {
 import { selectCourses } from '@/lib/course-widget';
 import { type TKey } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
-import { useLanguage, useT } from '@/lib/use-language';
+import { useT } from '@/lib/use-language';
 import { useNow } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
   type AnnouncementBoard,
   type BoardAnnouncement,
   type ChatWidget,
+  courseTitle,
   parseWidgets,
   selectAnnouncements,
   selectExams,
@@ -58,7 +59,6 @@ import {
   type TimetableWidget,
   timetableWidgets,
   WEEKDAYS,
-  withCourseNames,
 } from '@/lib/widgets';
 
 const NEW_FOR_DAYS = 7;
@@ -265,7 +265,7 @@ const TimetableRow = ({
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-sm font-medium leading-snug">
-            {entry.course}
+            {courseTitle(t, entry)}
           </span>
           {kind === undefined ? null : (
             <span
@@ -306,9 +306,8 @@ const TimetableRow = ({
   );
 };
 
-const TimetableCard = ({ widget: found }: { widget: TimetableWidget }) => {
+const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   const t = useT();
-  const widget = withCourseNames(useLanguage(), found);
 
   const [expanded, setExpanded] = useState(false);
   const listId = useId();

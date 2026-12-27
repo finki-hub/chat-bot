@@ -177,9 +177,10 @@ const WHERE_QUESTION = wordPattern([
   'зграда',
   'zgrada',
   // English
-  'address',
+  '(?:the|what|whose) address',
   'building',
-  'get to',
+  'how (?:can|do) (?:i|we) get to',
+  'how to get to',
   'locat',
   String.raw`map(?!\p{Letter})`,
   'where',

@@ -2,10 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
-import { type Language } from '@/lib/i18n';
+import { examsCalendar, timetableCalendar } from '@/lib/calendar';
+import { type Language, translators } from '@/lib/i18n';
 import { LanguageContext } from '@/lib/use-language';
 import { parseWidgets } from '@/lib/widgets';
 
+const UID = /^UID:.+$/gmu;
 const DATABASES = 'Бази на податоци';
 
 const WIDGETS = parseWidgets([
@@ -81,6 +83,44 @@ const show = (language: Language, answer: string) => {
 };
 
 const card = (name: string) => within(screen.getByTestId(`widget-${name}`));
+
+describe('names in the calendar files', () => {
+  const uids = (file: null | string) => file?.match(UID);
+  const exam = {
+    coursesEn: ['Databases'],
+    date: '2027-01-20',
+    session: 'Јануари',
+    title: DATABASES,
+  };
+  const timetable = {
+    end: '2027-01-15',
+    entries: [
+      {
+        course: DATABASES,
+        courseEn: 'Databases',
+        day: 'Понеделник' as const,
+        ends: '12:00',
+        staff: [],
+        starts: '10:00',
+      },
+    ],
+    start: '2026-10-05',
+    type: 'timetable' as const,
+  };
+
+  it('are translated, while the events stay the same ones', () => {
+    const { en, mk } = translators;
+
+    expect(examsCalendar(en, [exam])).toContain('Databases');
+    expect(uids(examsCalendar(en, [exam]))).toStrictEqual(
+      uids(examsCalendar(mk, [exam])),
+    );
+    expect(timetableCalendar(en, timetable)).toContain('SUMMARY:Databases');
+    expect(uids(timetableCalendar(en, timetable))).toStrictEqual(
+      uids(timetableCalendar(mk, timetable)),
+    );
+  });
+});
 
 describe('names on the cards', () => {
   beforeEach(() => {

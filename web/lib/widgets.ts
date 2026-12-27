@@ -2,8 +2,6 @@
 // before sending, and they are checked again here because stored conversations
 // and shared links replay whatever metadata was saved.
 
-import type { Language } from '@/lib/i18n';
-
 import { amountText } from '@/lib/amount-text';
 import {
   answerDates,
@@ -19,6 +17,7 @@ import {
   toCourse,
   toCourseTopics,
 } from '@/lib/course-widget';
+import { type Translate, translators } from '@/lib/i18n';
 import { feeNames } from '@/lib/locales/fee-names';
 import { WORD_CHAR, wordIndex, wordPattern } from '@/lib/word-match';
 
@@ -228,27 +227,19 @@ export type TimetableWidget = {
   type: 'timetable';
 };
 
-// The timetable and the exams with the English names of their courses, which
-// readers of the other languages see.
-export const withCourseNames = (
-  language: Language,
-  widget: TimetableWidget,
-): TimetableWidget =>
-  language === 'mk'
-    ? widget
-    : {
-        ...widget,
-        entries: widget.entries.map((entry) => ({
-          ...entry,
-          course: entry.courseEn ?? entry.course,
-        })),
-      };
+// Readers of the other languages see the English names of the courses.
+export const courseTitle = (
+  t: Translate,
+  { course, courseEn = course }: TimetableEntry,
+): string => (t === translators.mk ? course : courseEn);
 
 export const examTitle = (
-  language: Language,
+  t: Translate,
   { coursesEn = [], title }: Exam,
 ): string =>
-  language === 'mk' || coursesEn.length === 0 ? title : coursesEn.join(' / ');
+  t === translators.mk || coursesEn.length === 0
+    ? title
+    : coursesEn.join(' / ');
 
 export type Weekday = (typeof WEEKDAYS)[number];
 
@@ -1351,14 +1342,19 @@ const nameText = (value: string): string =>
     // A Turkish "İ" turns into two characters.
     .replaceAll('i\u{307}', 'i');
 
+const nameWords = (name: string): string[] => {
+  const words = nameText(name).replaceAll(':', '').split(NAME_BREAK);
+  const long = words.filter((word) => word.length >= MIN_NAME_WORD);
+
+  // One word of several, as in "Në akreditim më të ri", would say too little.
+  return long.length > 1 ? long : words;
+};
+
 // Where the answer names the fee, its words inflected as they may be:
 // "мирувањето на студиите" names "Мирување на студиите". Every word of three
 // letters or more must start a word of the answer.
 const paymentNameIndex = (answer: string, name: string): number => {
-  const words = nameText(name)
-    .replaceAll(':', '')
-    .split(NAME_BREAK)
-    .filter((word) => word.length >= MIN_NAME_WORD);
+  const words = nameWords(name);
   let first = -1;
 
   for (const word of words) {
@@ -1407,14 +1403,15 @@ const OTHER_MONEY = wordPattern([
   // Albanian
   'çmim',
   'kushto',
-  'pages',
+  'pages[aeë]',
   'pagu',
-  'taks',
+  'taks[aë]',
+  'taksit',
   // Turkish
   'fiyat',
   'harç',
-  'öde',
-  'tutar',
+  'öde(?!v)',
+  'tutar(?!l)',
   'ücret',
 ]);
 const NUMBER_CELL = /\|[\s*]*\d/u;
@@ -1553,7 +1550,7 @@ const MASTERS =
 
 // What starts the name of each kind of study.
 const KIND_STEMS: Readonly<Record<string, readonly string[]>> = {
-  'Државна квота': ['држав', 'state', 'shtet', 'devlet'],
+  'Државна квота': ['држав', 'state quota', 'state-funded', 'shtet', 'devlet'],
   Кофинансирање: [
     'кофин',
     'cofin',

@@ -346,6 +346,13 @@ describe('answers in other languages', () => {
     ],
     ['IKSA, 750 den. bir kez ödenir.', 'iksa/'],
     ['Tuition for foreign students is €2,000 per 60 ECTS.', ''],
+    ['You can ask about financial aid at student services.', ''],
+    ['See the index pages of the site.', ''],
+    ['Akreditimi 2023 është i ri.', ''],
+    [
+      'The rulebook states that participation with co-financing is 12,300 denars for 30 credits.',
+      'participation/?choice=cofinanced&credits=30',
+    ],
     ['Geç sınav kayıt cezası 1.000 denardır.', 'late-exam-registration/'],
     [
       "Participation for master's students is 6,150 denars for 30 credits.",
@@ -368,10 +375,19 @@ describe('answers in other languages', () => {
     ['The exam is on 13/01/2027.', [EXAM_DAY]],
     ['The exam was on January 13, 2026.', []],
     ['Up to 13 jan students.', []],
+    ['There are 13. January 15 is the first day.', []],
+    ['1. January 13, 2027', [EXAM_DAY]],
+    ['Room 13 Jana Petrova.', []],
     ["Sınav 13 Ocak'ta.", [EXAM_DAY]],
     ['Provimi mbahet më 13 janarit.', [EXAM_DAY]],
   ])('exams: %s', (answer, dates) => {
     expect(cards.exams(answer)).toStrictEqual(dates);
+  });
+
+  it('shows no map for an address that is not a place', () => {
+    expect(
+      cards.buildings('Ask in TMF.', 'How do I address a complaint?'),
+    ).toStrictEqual([]);
   });
 
   it('takes no semester for an exam session', () => {

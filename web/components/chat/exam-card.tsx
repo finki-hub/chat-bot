@@ -15,7 +15,7 @@ import {
 } from '@/lib/calendar';
 import { daysText, relativeDay } from '@/lib/day-text';
 import { fill, type Translate } from '@/lib/i18n';
-import { useLanguage, useT } from '@/lib/use-language';
+import { useT } from '@/lib/use-language';
 import { type Exam, examTitle } from '@/lib/widgets';
 import { wordIndex } from '@/lib/word-match';
 
@@ -75,7 +75,7 @@ const ExamPlace = ({ exam }: { exam: Exam }) => {
 
 const ExamRow = ({ exam, today }: { exam: Exam; today: string }) => {
   const t = useT();
-  const title = examTitle(useLanguage(), exam);
+  const title = examTitle(t, exam);
 
   return (
     <li className="px-3 py-2.5">
@@ -119,7 +119,6 @@ export const ExamCards = ({
   today: string;
 }) => {
   const t = useT();
-  const language = useLanguage();
 
   const coming = exams.filter(({ date }) => date >= today);
 
@@ -129,16 +128,7 @@ export const ExamCards = ({
         coming.length > 0 ? (
           <CalendarButton
             onClick={() => {
-              downloadCalendar(
-                examsCalendar(
-                  t,
-                  coming.map((exam) => ({
-                    ...exam,
-                    title: examTitle(language, exam),
-                  })),
-                ),
-                'ispiti-finki.ics',
-              );
+              downloadCalendar(examsCalendar(t, coming), 'ispiti-finki.ics');
             }}
             title={t('widgets.examsCalendarHint')}
           />
