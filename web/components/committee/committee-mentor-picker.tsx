@@ -14,7 +14,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Spinner } from '@/components/ui/spinner';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 type MentorPickerProps = {
@@ -38,6 +38,8 @@ export const MentorPicker = ({
   professorsLoading,
   selectId,
 }: MentorPickerProps) => {
+  const t = useT();
+
   const [open, setOpen] = useState(false);
 
   if (professorsLoading) {

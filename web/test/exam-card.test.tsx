@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { examsCalendar, examSessionsCalendar } from '@/lib/calendar';
+import { translators } from '@/lib/i18n';
 import { type ExamsWidget, parseWidget, selectExams } from '@/lib/widgets';
 
 const math = {
@@ -131,8 +132,8 @@ describe('exam cards', () => {
   });
 
   it('gives an exam the same calendar ID in every file', () => {
-    expect(EXAM_ID.exec(examsCalendar([web, math]))?.[0]).toBe(
-      EXAM_ID.exec(examsCalendar([web]))?.[0],
+    expect(EXAM_ID.exec(examsCalendar(translators.mk, [web, math]))?.[0]).toBe(
+      EXAM_ID.exec(examsCalendar(translators.mk, [web]))?.[0],
     );
   });
 
@@ -163,7 +164,10 @@ describe('exam cards', () => {
   });
 
   it('writes the exams to a calendar with a reminder', () => {
-    const file = examsCalendar([math, web]).replaceAll('\r\n ', '');
+    const file = examsCalendar(translators.mk, [math, web]).replaceAll(
+      '\r\n ',
+      '',
+    );
 
     expect(file).toContain('DTSTART;TZID=Europe/Skopje:20270120T120000');
     expect(file).toContain('DTEND;TZID=Europe/Skopje:20270120T150000');
@@ -178,12 +182,14 @@ describe('exam cards', () => {
 
   it('calls a midterm a midterm in the calendar', () => {
     expect(
-      examsCalendar([{ ...math, session: '2026/2027 Зимски - Прв Колоквиум' }]),
+      examsCalendar(translators.mk, [
+        { ...math, session: '2026/2027 Зимски - Прв Колоквиум' },
+      ]),
     ).toContain('SUMMARY:Колоквиум: Математика 3');
   });
 
   it('writes a session to a calendar from its first to its last day', () => {
-    const file = examSessionsCalendar([
+    const file = examSessionsCalendar(translators.mk, [
       {
         ends: '2027-02-12',
         session: '2026/2027 Јануари',

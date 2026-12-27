@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { denars } from '@/lib/denars';
+import { translators } from '@/lib/i18n';
 import {
   parseWidget,
   type PaymentsWidget,
   selectPayments,
 } from '@/lib/widgets';
+
+const t = translators.mk;
 
 const FREEZE = 'Мирување на студиите';
 const FREEZE_ANSWER = 'Мирувањето на студиите чини 2.000 денари.';
@@ -66,9 +69,9 @@ const CREDITS_NOTE = 'Се пресметува од бројот на кред�
 
 describe('payment cards', () => {
   it('writes amounts the Macedonian way', () => {
-    expect(denars(2_000)).toBe('2.000 ден.');
-    expect(denars(750)).toBe('750 ден.');
-    expect(denars(1_234_567.5)).toBe('1.234.567,50 ден.');
+    expect(denars(t, 2_000)).toBe('2.000 ден.');
+    expect(denars(t, 750)).toBe('750 ден.');
+    expect(denars(t, 1_234_567.5)).toBe('1.234.567,50 ден.');
   });
 
   it('keeps only checked fees and their order pages', () => {

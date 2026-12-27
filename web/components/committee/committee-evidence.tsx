@@ -2,9 +2,11 @@ import { BookOpen } from 'lucide-react';
 
 import type { SimilarDiploma } from '@/lib/committee-types';
 
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 export const EvidenceBlock = ({ diplomas }: { diplomas: SimilarDiploma[] }) => {
+  const t = useT();
+
   if (diplomas.length === 0) {
     return (
       <div className="rounded-xl border border-border bg-muted/30 p-4">

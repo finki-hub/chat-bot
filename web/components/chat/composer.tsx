@@ -18,7 +18,7 @@ import {
 import { LengthNotice } from '@/components/chat/length-notice';
 import { QueuedNotice } from '@/components/chat/queued-notice';
 import { useDraft } from '@/lib/composer-drafts';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 import {
   groupModelsByProvider,
   isModelAvailable,
@@ -26,6 +26,7 @@ import {
 } from '@/lib/model-catalog';
 import { questionTooLong } from '@/lib/question-length';
 import { useHeldQuestion } from '@/lib/use-held-question';
+import { useT } from '@/lib/use-language';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
@@ -63,24 +64,31 @@ export type ComposerProps = {
 };
 
 // Phones show the notice only on a new chat, where it costs no reading room.
-const Disclaimer = ({ shown }: { shown: boolean }) => (
-  // The wrapper hides it, since short screens give the text its own display.
-  <div className={shown ? undefined : 'compact:hidden'}>
-    <p className="mt-2 text-balance text-center text-xs text-muted-foreground [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:line-clamp-1">
-      {t('composer.disclaimer')}
-    </p>
-  </div>
-);
+const Disclaimer = ({ shown }: { shown: boolean }) => {
+  const t = useT();
 
-const modelPlaceholderText = ({
-  credentialsError,
-  modelsError,
-  modelsLoading,
-}: {
-  credentialsError: boolean;
-  modelsError: boolean;
-  modelsLoading: boolean;
-}): string => {
+  return (
+    // The wrapper hides it, since short screens give the text its own display.
+    <div className={shown ? undefined : 'compact:hidden'}>
+      <p className="mt-2 text-balance text-center text-xs text-muted-foreground [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:line-clamp-1">
+        {t('composer.disclaimer')}
+      </p>
+    </div>
+  );
+};
+
+const modelPlaceholderText = (
+  t: Translate,
+  {
+    credentialsError,
+    modelsError,
+    modelsLoading,
+  }: {
+    credentialsError: boolean;
+    modelsError: boolean;
+    modelsLoading: boolean;
+  },
+): string => {
   if (modelsLoading) {
     return t('composer.modelsLoading');
   }
@@ -232,6 +240,8 @@ export const Composer = ({
   showDisclaimer = true,
   status,
 }: ComposerProps) => {
+  const t = useT();
+
   const [value, setValue] = useDraft(conversationId);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isBusy = status === 'streaming' || status === 'submitted';
@@ -249,7 +259,7 @@ export const Composer = ({
     credentialsLoading && !hasSponsoredAccess,
     noModels,
   ].some(Boolean);
-  const modelPlaceholder = modelPlaceholderText({
+  const modelPlaceholder = modelPlaceholderText(t, {
     credentialsError: credentialsError === true && !hasSponsoredAccess,
     modelsError: modelsError === true,
     modelsLoading: modelsLoading === true,

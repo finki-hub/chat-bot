@@ -12,15 +12,15 @@ import {
   type SharedChatConversation,
 } from '@/lib/chat-sharing-client';
 import { ChatStateRequestError } from '@/lib/chat-state-client';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/server-language';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   referrer: 'no-referrer',
   robots: { follow: false, index: false },
-  title: { absolute: t('shared.pageTitle') },
-};
+  title: { absolute: (await getT())('shared.pageTitle') },
+});
 
 type SharedChatPageProps = {
   readonly params: Promise<{ readonly token: string }>;
@@ -45,6 +45,8 @@ const loadSharedChat = async (
 };
 
 const SharedChatPage = async ({ params }: SharedChatPageProps) => {
+  const t = await getT();
+
   const { token } = await params;
   const shared = await loadSharedChat(token);
   const messages = sanitizeSharedMessages(

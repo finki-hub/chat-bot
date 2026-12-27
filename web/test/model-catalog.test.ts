@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-/* eslint-disable camelcase -- fixtures mirror the Python catalog wire contract. */
 import type { ModelDescriptor } from '@/lib/api-types';
 
+/* eslint-disable camelcase -- fixtures mirror the Python catalog wire contract. */
+import { translators } from '@/lib/i18n';
 import {
   CURATED_MODEL_DESCRIPTORS,
   groupModelsByProvider,
@@ -12,6 +13,8 @@ import {
   providerLabel,
   recoverSelectedModel,
 } from '@/lib/model-catalog';
+
+const t = translators.mk;
 
 const OPENAI = 'openai';
 const GOOGLE = 'google';
@@ -258,7 +261,7 @@ describe('parseModelCatalog', () => {
         provider: 'opencode-go',
       },
     ]);
-    expect(providerLabel('opencode-go')).toBe('OpenCode Go');
+    expect(providerLabel(t, 'opencode-go')).toBe('OpenCode Go');
   });
 
   it('preserves all backend-provided ids from mixed legacy catalogs', () => {
@@ -538,13 +541,13 @@ describe('recoverSelectedModel', () => {
 
 describe('providerLabel', () => {
   it('maps known providers to their display label', () => {
-    expect(providerLabel(OPENAI)).toBe('OpenAI');
-    expect(providerLabel(ANTHROPIC)).toBe('Anthropic');
-    expect(providerLabel(OPENROUTER)).toBe('OpenRouter');
+    expect(providerLabel(t, OPENAI)).toBe('OpenAI');
+    expect(providerLabel(t, ANTHROPIC)).toBe('Anthropic');
+    expect(providerLabel(t, OPENROUTER)).toBe('OpenRouter');
   });
 
   it('returns the raw provider for unknown buckets', () => {
-    expect(providerLabel('BAAI')).toBe('BAAI');
+    expect(providerLabel(t, 'BAAI')).toBe('BAAI');
   });
 });
 

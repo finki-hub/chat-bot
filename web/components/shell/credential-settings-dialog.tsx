@@ -46,8 +46,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 import { useCredentials } from '@/lib/use-credentials';
+import { useT } from '@/lib/use-language';
 import { useModels } from '@/lib/use-models';
 import { useRenderChange } from '@/lib/use-render-change';
 
@@ -82,7 +83,10 @@ type SavedCredentials = Partial<
   Record<ChatCredentialProvider, ChatCredentialPublic>
 >;
 
-const saveFailureMessage = (kind: CredentialSaveFailure['kind']): string => {
+const saveFailureMessage = (
+  t: Translate,
+  kind: CredentialSaveFailure['kind'],
+): string => {
   switch (kind) {
     case 'base-url':
       return t('settings.credentialBaseUrlError');
@@ -98,6 +102,7 @@ const failureKinds = ['base-url', 'save'] as const satisfies ReadonlyArray<
 >;
 
 const saveFailureSummary = (
+  t: Translate,
   failures: readonly CredentialSaveFailure[],
 ): string => {
   const providersByKind: Record<CredentialSaveFailure['kind'], string[]> = {
@@ -117,7 +122,7 @@ const saveFailureSummary = (
       const providers = providersByKind[kind];
       return providers.length === 0
         ? null
-        : `${providers.join(', ')}: ${saveFailureMessage(kind)}`;
+        : `${providers.join(', ')}: ${saveFailureMessage(t, kind)}`;
     })
     .filter((summary) => summary !== null)
     .join(' ');
@@ -180,33 +185,39 @@ const CredentialProviderList = ({
   onFieldChange,
   saved,
   saving,
-}: CredentialProviderListProps) => (
-  <div className="flex flex-col gap-3">
-    {providerList.map(({ keyUrl, labelKey, provider }) => (
-      <CredentialProviderForm
-        busy={saving || busyProvider === provider}
-        credential={saved[provider]}
-        failure={failures.find((failure) => failure.provider === provider)}
-        form={forms[provider]}
-        key={provider}
-        keyUrl={keyUrl}
-        label={t(labelKey)}
-        onDelete={() => {
-          onDelete(provider);
-        }}
-        onFieldChange={(field, value) => {
-          onFieldChange(provider, field, value);
-        }}
-      />
-    ))}
-  </div>
-);
+}: CredentialProviderListProps) => {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col gap-3">
+      {providerList.map(({ keyUrl, labelKey, provider }) => (
+        <CredentialProviderForm
+          busy={saving || busyProvider === provider}
+          credential={saved[provider]}
+          failure={failures.find((failure) => failure.provider === provider)}
+          form={forms[provider]}
+          key={provider}
+          keyUrl={keyUrl}
+          label={t(labelKey)}
+          onDelete={() => {
+            onDelete(provider);
+          }}
+          onFieldChange={(field, value) => {
+            onFieldChange(provider, field, value);
+          }}
+        />
+      ))}
+    </div>
+  );
+};
 
 export const CredentialSettingsDialog = ({
   onOpenChangeAction,
   onRestoreFocusAction,
   open,
 }: CredentialSettingsDialogProps) => {
+  const t = useT();
+
   type DialogOperation = {
     readonly dialogCycle: number;
     readonly sessionKey: string;
@@ -472,7 +483,7 @@ export const CredentialSettingsDialog = ({
   );
   const saveError =
     error ??
-    (saveFailures.length === 0 ? null : saveFailureSummary(saveFailures));
+    (saveFailures.length === 0 ? null : saveFailureSummary(t, saveFailures));
   useIsomorphicLayoutEffect(() => {
     if (saveError === null) {
       revealSaveErrorRef.current = false;

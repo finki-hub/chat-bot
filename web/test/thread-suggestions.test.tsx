@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Thread } from '@/components/chat/thread';
 import { localToday } from '@/lib/calendar';
+import { translators } from '@/lib/i18n';
 import { starterQuestions } from '@/lib/starter-questions';
 
-const FIRST_SUGGESTION = (starterQuestions(localToday())[0] ?? '').replaceAll(
-  '\u{A0}',
-  ' ',
-);
+const FIRST_SUGGESTION = translators
+  .mk(starterQuestions(localToday())[0] ?? 'starter.credits')
+  .replaceAll('\u{A0}', ' ');
 
 const INTERNSHIPS = 'Пракса: Кои компании нудат пракса?';
 

@@ -24,14 +24,15 @@ import {
 } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-controls';
 import { Input } from '@/components/ui/input';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 // Phones and tablets only: on computers copying the link is quicker.
 const hasShareMenu = (): boolean =>
   typeof navigator.share === 'function' &&
   matchMedia('(pointer: coarse)').matches;
 
-const stopLabelFor = (state: ActiveShareState): string => {
+const stopLabelFor = (t: Translate, state: ActiveShareState): string => {
   if (state.status === 'revoking') return t('header.shareRevoking');
   return state.revokeFailed
     ? t('header.shareRevokeFailed')
@@ -47,6 +48,8 @@ const ActiveShare = ({
   readonly revoke: () => Promise<void>;
   readonly state: ActiveShareState;
 }) => {
+  const t = useT();
+
   const copied = state.status === 'shared' && state.copied;
   const copyLabel = copied ? t('header.shareCopied') : t('header.shareCopy');
   const menuUrl = hasShareMenu() ? state.shareUrl : null;
@@ -91,7 +94,7 @@ const ActiveShare = ({
           }}
           variant="outline"
         >
-          {stopLabelFor(state)}
+          {stopLabelFor(t, state)}
         </Button>
         {state.shareUrl === null ? null : (
           <Button
@@ -141,6 +144,8 @@ export const ShareDialog = ({
   readonly open: boolean;
   readonly sharing: ConversationSharing;
 }) => {
+  const t = useT();
+
   const { copyShareUrl, revoke, share, state } = sharing;
   const active = isActiveShare(state);
   const pending = state.status === 'pending';
@@ -226,13 +231,15 @@ export const ShareConversationButton = ({
   // Passed when several controls (phone menu, desktop bar) share one state.
   readonly sharing?: ConversationSharing;
 }) => {
+  const t = useT();
+
   const own = useConversationSharing(
     sharing === undefined ? conversationId : null,
   );
   const shown = sharing ?? own;
   const [open, setOpen] = useState(false);
   const checking = shown.state.status === 'checking';
-  const label = shareLabel(shown.state);
+  const label = shareLabel(t, shown.state);
 
   return (
     <ShareDialog

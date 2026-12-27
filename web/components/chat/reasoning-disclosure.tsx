@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { MessageResponse } from '@/components/ai-elements/message';
 import { Reveal } from '@/components/ui/reveal';
 import { formatDuration } from '@/lib/duration';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 export const ReasoningDisclosure = ({
   durationMs,
@@ -15,6 +15,8 @@ export const ReasoningDisclosure = ({
   streaming?: boolean;
   text: string;
 }) => {
+  const t = useT();
+
   // Closed by default, also while thinking: the shimmering label shows progress
   // and the reasoning is one click away.
   const [open, setOpen] = useState(false);
@@ -48,7 +50,7 @@ export const ReasoningDisclosure = ({
           <span>
             {t('thread.reasoning')}
             {typeof durationMs === 'number' && durationMs > 0
-              ? ` · ${formatDuration(durationMs)}`
+              ? ` · ${formatDuration(t, durationMs)}`
               : null}
           </span>
         )}

@@ -1,6 +1,6 @@
 import type { ConversationRow } from '@/lib/conversation-types';
 
-import { t, type TKey } from '@/lib/i18n';
+import { type TKey, type Translate } from '@/lib/i18n';
 import { serverTime } from '@/lib/server-time';
 
 const PERIODS = [
@@ -67,6 +67,7 @@ const periodOf = (updatedAt: string | undefined, now: Date): Period => {
 // Pinned chats, then date sections, newest first, keeping the server's order
 // inside each. Without any timestamps (an older API) the list stays flat.
 export const groupConversationsByDate = (
+  t: Translate,
   conversations: readonly ConversationRow[],
   // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
   now: Date = new Date(),

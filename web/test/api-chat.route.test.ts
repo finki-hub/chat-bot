@@ -15,6 +15,12 @@ import {
   USER_ID,
 } from './api-chat-route-support';
 
+const { cookiesMock } = vi.hoisted(() => ({
+  cookiesMock: vi.fn<() => Promise<Map<string, { value: string }>>>(),
+}));
+
+vi.mock('next/headers', () => ({ cookies: cookiesMock }));
+
 const SSE_CONTENT_TYPE = 'text/event-stream';
 const UUID_RE = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 const ANY_UUID: unknown = expect.stringMatching(UUID_RE);
@@ -69,6 +75,7 @@ const regenerationRequest = (): Request =>
 
 describe('POST /api/chat', () => {
   beforeEach(async () => {
+    cookiesMock.mockResolvedValue(new Map());
     vi.resetModules();
     resetRouteMocks();
     installRouteMocks();
@@ -155,6 +162,31 @@ describe('POST /api/chat', () => {
     expect(out).toContain('Статут');
     expect(out).toContain('sources');
     expect(out).toContain('text-delta');
+  });
+
+  it('sends a language only when one was chosen on the site', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(okStreamResponse(DONE_FRAME));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { POST } = await import('@/app/api/chat/route');
+
+    const unchosen = await POST(chatRequest());
+    await unchosen.text();
+    cookiesMock.mockResolvedValue(
+      new Map([['finki-hub-lang', { value: 'tr' }]]),
+    );
+    const chosen = await POST(chatRequest());
+    await chosen.text();
+
+    const [first, second] = fetchMock.mock.calls.map(
+      ([, init]) => JSON.parse(init?.body as string) as unknown,
+    );
+
+    expect(first).not.toHaveProperty('language');
+    expect(second).toHaveProperty('language', 'tr');
   });
 
   it('does not forward browser-supplied assistant history to Python chat', async () => {

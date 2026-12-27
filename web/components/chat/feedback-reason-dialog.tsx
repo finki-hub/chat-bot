@@ -14,7 +14,7 @@ import {
   FEEDBACK_REASONS,
   type FeedbackReason,
 } from '@/lib/api-types';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 export type FeedbackDetails = {
@@ -33,6 +33,8 @@ export const FeedbackReasonDialog = ({
   onSubmit: (details: FeedbackDetails) => Promise<boolean>;
   open: boolean;
 }) => {
+  const t = useT();
+
   const [reason, setReason] = useState<FeedbackReason | null>(null);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);

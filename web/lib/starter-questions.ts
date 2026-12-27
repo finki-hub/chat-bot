@@ -1,25 +1,27 @@
+import type { TKey } from '@/lib/i18n';
+
 // The questions on the start screen, following what students are doing that
 // time of the year.
 
 const USUAL = [
-  'Колку кредити ми требаат за\u{A0}да\u{A0}се\u{A0}запишам во наредна година?',
-  'Колку изнесува школарината за\u{A0}една\u{A0}учебна\u{A0}година?',
-  'Колку пати можам да полагам еден испит?',
-  'Кои се условите за дипломирање?',
+  'starter.credits',
+  'starter.tuition',
+  'starter.attempts',
+  'starter.graduation',
 ] as const;
 
 const EXAMS = [
-  'Кога е следната испитна сесија?',
-  'Како се пријавува испит?',
-  'Каде е просторијата 315?',
-  'Колку пати можам да полагам еден испит?',
+  'starter.nextSession',
+  'starter.examApplication',
+  'starter.room',
+  'starter.attempts',
 ] as const;
 
 const ENROLLMENT = [
-  'Како се запишува семестар?',
-  'Колку кредити ми требаат за\u{A0}да\u{A0}се\u{A0}запишам во наредна година?',
-  'Колку изнесува школарината за\u{A0}една\u{A0}учебна\u{A0}година?',
-  'Како да сменам предмет што веќе\u{A0}го\u{A0}запишав?',
+  'starter.enroll',
+  'starter.credits',
+  'starter.tuition',
+  'starter.changeCourse',
 ] as const;
 
 // What else the chat can look up, whatever the time of the year. A weekday
@@ -28,39 +30,39 @@ const ENROLLMENT = [
 export const STARTER_TOPICS = [
   {
     key: 'consultations',
-    label: 'Консултации',
-    question: 'Кои професори имаат консултации во понеделник?',
+    label: 'topic.consultations',
+    question: 'topic.consultationsQuestion',
   },
   {
     key: 'payments',
-    label: 'Плаќање',
-    question: 'Како да платам семестар?',
+    label: 'topic.payments',
+    question: 'topic.paymentsQuestion',
   },
   {
     key: 'rooms',
-    label: 'Слободни лаборатории',
-    question: 'Кои лаборатории се слободни во понеделник?',
+    label: 'topic.rooms',
+    question: 'topic.roomsQuestion',
   },
   {
     key: 'recordings',
-    label: 'Снимени предавања',
-    question: 'За кои предмети има снимени предавања?',
+    label: 'topic.recordings',
+    question: 'topic.recordingsQuestion',
   },
   {
     key: 'internships',
-    label: 'Пракса',
-    question: 'Кои компании нудат пракса?',
+    label: 'topic.internships',
+    question: 'topic.internshipsQuestion',
   },
   {
     key: 'theses',
-    label: 'Ментори за дипломска',
-    question: 'Кои професори најчесто се ментори за дипломска?',
+    label: 'topic.theses',
+    question: 'topic.thesesQuestion',
   },
 ] as const;
 
 type Period = {
   from: string;
-  questions: readonly string[];
+  questions: readonly TKey[];
   to: string;
 };
 
@@ -76,7 +78,7 @@ const PERIODS: readonly Period[] = [
 ];
 
 // `today` is YYYY-MM-DD.
-export const starterQuestions = (today: string): readonly string[] => {
+export const starterQuestions = (today: string): readonly TKey[] => {
   const day = today.slice(5);
 
   return (

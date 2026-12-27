@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { clearDrafts } from '@/lib/composer-drafts';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type SidebarUserIdentityProps = {
   readonly hasConversations: boolean;
@@ -37,6 +37,8 @@ export const SidebarUserIdentity = ({
   onClearAll,
   onOpenCredentialsAction,
 }: SidebarUserIdentityProps) => {
+  const t = useT();
+
   const { data: session, status } = useSession();
   const [confirmingClearAll, setConfirmingClearAll] = useState(false);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);

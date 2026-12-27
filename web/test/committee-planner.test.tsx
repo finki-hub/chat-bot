@@ -22,8 +22,10 @@ import {
 import type { CommitteeResponse, Professor } from '@/lib/committee-types';
 
 import { CommitteePlanner } from '@/components/committee/committee-planner';
-import { t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
 import { ResizeObserverStub } from '@/test/helpers/dom-stubs';
+
+const t = translators.mk;
 
 const TITLE_LABEL = t('committee.titleField');
 const ABSTRACT_LABEL = t('committee.abstract');

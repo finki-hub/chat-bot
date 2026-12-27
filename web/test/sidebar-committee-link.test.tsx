@@ -4,8 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Sidebar } from '@/components/shell/sidebar';
-import { t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
 import { createMediaQueryList } from '@/test/helpers/dom-stubs';
+
+const t = translators.mk;
 
 const closeSidebarOnMobileMock = vi.fn<(onClose: () => void) => void>();
 

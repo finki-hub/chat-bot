@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
-import { t } from '@/lib/i18n';
-import { SITE_TITLE } from '@/lib/site-metadata';
+import { useT } from '@/lib/use-language';
 
 type UseDocumentTitleOptions = {
   readonly failed: boolean;
@@ -15,6 +14,8 @@ export const useDocumentTitle = ({
   status,
   title,
 }: UseDocumentTitleOptions): void => {
+  const t = useT();
+
   const busy = status === 'streaming' || status === 'submitted';
   // The connection dropped; the finished answer may still be loaded.
   const pending = status === 'error' && !failed;
@@ -33,7 +34,7 @@ export const useDocumentTitle = ({
     titleRef.current = title;
     shownRef.current = answeredRef.current ? t('app.answerReady') : title;
     document.title = shownRef.current;
-  }, [busy, failed, pending, title]);
+  }, [busy, failed, pending, t, title]);
 
   // On a slow load the page's own title arrives after ours and replaces it.
   // Stopped before the next page's title is written, hence the layout effect.
@@ -45,7 +46,7 @@ export const useDocumentTitle = ({
       if (
         shown !== null &&
         shown !== document.title &&
-        document.title === SITE_TITLE
+        document.title === t('app.pageTitle')
       ) {
         document.title = shown;
       }
@@ -58,7 +59,7 @@ export const useDocumentTitle = ({
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const onVisibilityChange = () => {

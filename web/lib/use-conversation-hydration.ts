@@ -15,11 +15,11 @@ import type { ErrorNotice, MyUIMessage } from '@/lib/api-types';
 import { fireAndForget } from '@/lib/async';
 import { writeConversationAddress } from '@/lib/conversation-address';
 import { reconcileHydratedMessages } from '@/lib/conversation-message-state';
-import { t } from '@/lib/i18n';
 import {
   ChatConversationRequestError,
   loadChatConversationHistory,
 } from '@/lib/transport';
+import { useT } from '@/lib/use-language';
 
 type ConversationHydration = {
   readonly hydratingConversation: boolean;
@@ -49,6 +49,8 @@ export const useConversationHydration = ({
   setActiveStatus,
   setMessages,
 }: UseConversationHydrationOptions): ConversationHydration => {
+  const t = useT();
+
   const [hydratingId, setHydratingId] = useState<null | string>(null);
   const [hydrationAttempt, setHydrationAttempt] = useState(0);
 

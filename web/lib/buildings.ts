@@ -1,3 +1,4 @@
+import type { TKey } from '@/lib/i18n';
 import type { Room } from '@/lib/widgets';
 
 import { wordIndex } from '@/lib/word-match';
@@ -9,7 +10,7 @@ export type Building = {
   googleCid: string;
   lat: number;
   lon: number;
-  name: string;
+  nameKey: TKey;
 };
 
 type BuildingEntry = Building & {
@@ -32,7 +33,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '7779452258757833087',
     lat: 42.0043468,
     lon: 21.4082809,
-    name: 'Анекс на ФЕИТ (INNOFEIT)',
+    nameKey: 'building.annexFeit',
   },
   {
     aliases: ['Анекс на МФ', 'Анексот на МФ', 'aneks na mf', 'aneksot na mf'],
@@ -40,7 +41,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '14238564012626842377',
     lat: 42.0041537,
     lon: 21.4088802,
-    name: 'Анекс на МФ (ФИНКИ канцеларии)',
+    nameKey: 'building.annexMf',
   },
   {
     aliases: ['Бараки', 'Барака', 'Бараките', 'baraki', 'baraka'],
@@ -48,7 +49,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '15245054302554872475',
     lat: 42.004775,
     lon: 21.4065968,
-    name: 'Бараки на ФИНКИ',
+    nameKey: 'building.barracks',
   },
   {
     aliases: [
@@ -65,7 +66,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '1169850249242927949',
     lat: 42.0048243,
     lon: 21.4082916,
-    name: 'Машински факултет (МФ)',
+    nameKey: 'building.mf',
   },
   {
     aliases: [
@@ -82,7 +83,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '17916382581966404991',
     lat: 42.0001412,
     lon: 21.4054175,
-    name: 'Педагошки факултет (ПФ)',
+    nameKey: 'building.pf',
   },
   {
     aliases: ['ТМФ', 'Технолошко-металуршки', 'Технолошко-металуршкиот', 'tmf'],
@@ -90,7 +91,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '11203061637219731591',
     lat: 42.0048366,
     lon: 21.4097959,
-    name: 'Технолошко-металуршки факултет (ТМФ)',
+    nameKey: 'building.tmf',
   },
   {
     aliases: ['ФЕИТ', 'Факултет за електротехника', 'feit'],
@@ -98,7 +99,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '9328861669193526998',
     lat: 42.0049819,
     lon: 21.4083132,
-    name: 'Факултет за електротехника и информациски технологии (ФЕИТ)',
+    nameKey: 'building.feit',
   },
   {
     aliases: ['ФИНКИ', 'finki'],
@@ -107,7 +108,7 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     googleCid: '3735003924956476004',
     lat: 42.0041182,
     lon: 21.4095479,
-    name: 'ФИНКИ (главна зграда)',
+    nameKey: 'building.finki',
   },
 ];
 
@@ -175,12 +176,12 @@ const mentionOrder = (
   return inAnswer === -1 ? -1 : question.length + inAnswer;
 };
 
-const toBuilding = ({ code, googleCid, lat, lon, name }: BuildingEntry) => ({
+const toBuilding = ({ code, googleCid, lat, lon, nameKey }: BuildingEntry) => ({
   code,
   googleCid,
   lat,
   lon,
-  name,
+  nameKey,
 });
 
 // The buildings to show a map for: those of the room cards, and those a location

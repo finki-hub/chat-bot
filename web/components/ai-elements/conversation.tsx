@@ -1,7 +1,8 @@
 "use client";
 
+
+import { useT } from '@/lib/use-language';
 import { Button } from "@/components/ui/button";
-import { t } from "@/lib/i18n";
 import { usePresence } from "@/lib/use-presence";
 import { cn } from "@/lib/utils";
 import { ArrowDownIcon } from "lucide-react";
@@ -198,6 +199,8 @@ export const ConversationScrollButton = ({
   className,
   ...props
 }: ConversationScrollButtonProps) => {
+  const t = useT();
+
   const conversation = useStickToBottomContext();
   const atEnd = useAtEnd();
   const reducedMotion = usePrefersReducedMotion();

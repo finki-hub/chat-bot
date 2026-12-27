@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/ui/reveal';
 import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 const COPIED_MS = 1_500;
@@ -27,6 +28,8 @@ const copyValue = (value: string): string | undefined =>
   CODE.test(value) ? value : ACCOUNT.exec(value)?.[0];
 
 const CopyFact = ({ label, value }: { label: string; value: string }) => {
+  const t = useT();
+
   const [state, setState] = useState<'copied' | 'failed' | 'idle'>('idle');
 
   useEffect(() => {
@@ -113,6 +116,8 @@ const samePrice = ({ amount, variants = [] }: ShownPayment): boolean =>
 // The variants the answer talks about come first; two or more others wait
 // behind a button.
 const Variants = ({ payment }: { payment: ShownPayment }) => {
+  const t = useT();
+
   const [showAll, setShowAll] = useState(false);
   const listId = useId();
   const all = payment.variants ?? [];
@@ -149,7 +154,7 @@ const Variants = ({ payment }: { payment: ShownPayment }) => {
             <span>{variant.label}</span>
             {variant.amount === undefined || samePrice(payment) ? null : (
               <span className="shrink-0 font-medium tabular-nums">
-                {denars(variant.amount)}
+                {denars(t, variant.amount)}
               </span>
             )}
           </li>
@@ -181,15 +186,17 @@ const extraPrice = (payment: ShownPayment): string | undefined =>
   payment.variants === undefined ? undefined : payment.perItem;
 
 // The one price of the fee, if it has one.
-const price = (payment: ShownPayment): string | undefined =>
+const price = (t: Translate, payment: ShownPayment): string | undefined =>
   (payment.variants === undefined ? payment.perItem : undefined) ??
   (payment.amount === undefined || !samePrice(payment)
     ? undefined
-    : denars(payment.amount));
+    : denars(t, payment.amount));
 
 const Amount = ({ payment }: { payment: ShownPayment }) => {
+  const t = useT();
+
   const extra = extraPrice(payment);
-  const amount = price(payment);
+  const amount = price(t, payment);
 
   return (
     <>
@@ -207,7 +214,7 @@ const Amount = ({ payment }: { payment: ShownPayment }) => {
 
 type OrderFact = { label: string; value: string };
 
-const orderFacts = (payment: ShownPayment): OrderFact[] =>
+const orderFacts = (t: Translate, payment: ShownPayment): OrderFact[] =>
   [
     { label: t('widgets.payment.payee'), value: payment.payee },
     { label: t('widgets.payment.account'), value: payment.account },
@@ -234,9 +241,11 @@ const Facts = ({ facts, id }: { facts: readonly OrderFact[]; id?: string }) => (
 // On a phone the accounts and codes wait behind a button: the order page already
 // fills them in, and two fees would take more than a screen.
 const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const factsId = useId();
-  const facts = orderFacts(payment);
+  const facts = orderFacts(t, payment);
 
   return (
     <li
@@ -297,10 +306,12 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
 
 // One of several fees: its name and price, and the rest on a tap.
 const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const pricedVariants = !samePrice(payment);
-  const amount = price(payment);
+  const amount = price(t, payment);
   const extra = extraPrice(payment);
   // The variant the order opens on, when the variants are not listed.
   const chosen =
@@ -390,7 +401,7 @@ const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
             {pricedVariants || payment.variants === undefined ? null : (
               <Variants payment={payment} />
             )}
-            <Facts facts={orderFacts(payment)} />
+            <Facts facts={orderFacts(t, payment)} />
           </div>
         ) : null}
       </div>
@@ -405,30 +416,34 @@ export const PaymentCards = ({
   payments,
 }: {
   payments: readonly ShownPayment[];
-}) => (
-  <TitledCard
-    icon={Wallet}
-    label={t('widgets.payments')}
-    testId="widget-payments"
-  >
-    {payments.length > MAX_CARDS ? (
-      <ul className="divide-y divide-border">
-        {payments.map((payment) => (
-          <PaymentRow
-            key={payment.url}
-            payment={payment}
-          />
-        ))}
-      </ul>
-    ) : (
-      <ul className={cardGrid(payments.length)}>
-        {payments.map((payment) => (
-          <PaymentCard
-            key={payment.url}
-            payment={payment}
-          />
-        ))}
-      </ul>
-    )}
-  </TitledCard>
-);
+}) => {
+  const t = useT();
+
+  return (
+    <TitledCard
+      icon={Wallet}
+      label={t('widgets.payments')}
+      testId="widget-payments"
+    >
+      {payments.length > MAX_CARDS ? (
+        <ul className="divide-y divide-border">
+          {payments.map((payment) => (
+            <PaymentRow
+              key={payment.url}
+              payment={payment}
+            />
+          ))}
+        </ul>
+      ) : (
+        <ul className={cardGrid(payments.length)}>
+          {payments.map((payment) => (
+            <PaymentCard
+              key={payment.url}
+              payment={payment}
+            />
+          ))}
+        </ul>
+      )}
+    </TitledCard>
+  );
+};

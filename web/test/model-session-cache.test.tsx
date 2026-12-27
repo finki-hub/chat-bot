@@ -135,7 +135,7 @@ describe('session-scoped model cache', () => {
       update: updateSession,
     });
     const view = render(
-      <Providers>
+      <Providers language="mk">
         <CacheProbe />
       </Providers>,
     );
@@ -156,7 +156,7 @@ describe('session-scoped model cache', () => {
       update: updateSession,
     });
     view.rerender(
-      <Providers>
+      <Providers language="mk">
         <CacheProbe />
       </Providers>,
     );
@@ -172,7 +172,7 @@ describe('session-scoped model cache', () => {
       update: updateSession,
     });
     view.rerender(
-      <Providers>
+      <Providers language="mk">
         <CacheProbe />
       </Providers>,
     );
@@ -194,14 +194,14 @@ describe('session-scoped model cache', () => {
         await Promise.resolve();
       });
     vi.spyOn(useUiStore.persist, 'hasHydrated').mockReturnValue(false);
-    const view = render(<Providers>page</Providers>);
+    const view = render(<Providers language="mk">page</Providers>);
 
     useSessionMock.mockReturnValue({
       data: SESSION_B,
       status: 'authenticated',
       update: updateSession,
     });
-    view.rerender(<Providers>page</Providers>);
+    view.rerender(<Providers language="mk">page</Providers>);
 
     await waitFor(() => {
       expect(rehydrate).toHaveBeenCalledOnce();
@@ -209,6 +209,7 @@ describe('session-scoped model cache', () => {
 
     expect(useUiStore.getState().activeConversationId).toBe('saved');
     expect(useUiStore.getState().model).toBe(DEFAULT_MODEL);
+
     vi.restoreAllMocks();
   });
 });

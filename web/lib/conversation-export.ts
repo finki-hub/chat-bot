@@ -7,12 +7,12 @@ import {
   renumberSources,
   renumberText,
 } from '@/lib/citations';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 import { answerText, joinText } from '@/lib/message-parts';
 import { withSourceList } from '@/lib/source-groups';
 
 // The answer as the reader saw it: citations in reading order, then its sources.
-const exportedAnswer = (message: MyUIMessage): null | string => {
+const exportedAnswer = (t: Translate, message: MyUIMessage): null | string => {
   const text = answerText(message)?.trim();
 
   if (!text || message.metadata?.error !== undefined) {
@@ -29,7 +29,7 @@ const exportedAnswer = (message: MyUIMessage): null | string => {
   );
 };
 
-const exportedMessage = (message: MyUIMessage): null | string => {
+const exportedMessage = (t: Translate, message: MyUIMessage): null | string => {
   if (message.role === 'user') {
     const text = joinText(message).trim();
 
@@ -40,18 +40,19 @@ const exportedMessage = (message: MyUIMessage): null | string => {
     return null;
   }
 
-  const answer = exportedAnswer(message);
+  const answer = exportedAnswer(t, message);
 
   return answer === null ? null : `**${t('export.answer')}**\n\n${answer}`;
 };
 
 // Questions and answers only: reasoning, tool calls and failed answers stay out.
 export const conversationMarkdown = (
+  t: Translate,
   title: string,
   messages: readonly MyUIMessage[],
 ): string => {
   const body = messages
-    .map(exportedMessage)
+    .map((message) => exportedMessage(t, message))
     .filter((part) => part !== null)
     .join('\n\n---\n\n');
 
@@ -86,7 +87,7 @@ const safeFileNameChar = (char: string): string => {
 const MAX_FILE_NAME_LENGTH = 80;
 const REVOKE_DELAY_MS = 1_000;
 
-export const exportFileName = (title: string): string => {
+export const exportFileName = (t: Translate, title: string): string => {
   const cleaned = Array.from(title, safeFileNameChar)
     .join('')
     .replaceAll(/\s+/gu, ' ')
@@ -101,17 +102,18 @@ export const exportFileName = (title: string): string => {
 };
 
 export const downloadConversation = (
+  t: Translate,
   title: string,
   messages: readonly MyUIMessage[],
 ): void => {
   const url = URL.createObjectURL(
-    new Blob([conversationMarkdown(title, messages)], {
+    new Blob([conversationMarkdown(t, title, messages)], {
       type: 'text/markdown;charset=utf-8',
     }),
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = exportFileName(title);
+  link.download = exportFileName(t, title);
   // Safari and older Firefox only download from an attached link, and read the
   // file after the click returns, so the URL is released a moment later.
   document.body.append(link);
@@ -123,10 +125,11 @@ export const downloadConversation = (
 };
 
 export const exportConversation = (
+  t: Translate,
   title: string,
   messages: readonly MyUIMessage[],
 ): void => {
-  downloadConversation(title, messages);
+  downloadConversation(t, title, messages);
   /* eslint-disable camelcase -- PostHog event properties are snake_case. */
   posthog.capture('conversation_exported', {
     message_count: messages.length,

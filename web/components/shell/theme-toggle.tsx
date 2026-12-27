@@ -2,7 +2,7 @@ import { MoonIcon, SunIcon } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { IconButton } from '@/components/ui/icon-controls';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type Theme = 'dark' | 'light';
 
@@ -105,6 +105,8 @@ const subscribeToStoredTheme = (onChange: () => void) => {
 const serverTheme = (): null => null;
 
 export const ThemeToggle = () => {
+  const t = useT();
+
   const storedTheme = useSyncExternalStore(
     subscribeToStoredTheme,
     readStoredTheme,

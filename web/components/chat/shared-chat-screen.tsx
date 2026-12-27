@@ -5,9 +5,10 @@ import { ArrowRight } from 'lucide-react';
 import type { MyUIMessage } from '@/lib/api-types';
 
 import { Thread } from '@/components/chat/thread';
+import { LanguageMenu } from '@/components/shell/language-menu';
 import { Button } from '@/components/ui/button';
-import { t } from '@/lib/i18n';
 import { serverTime } from '@/lib/server-time';
+import { useT } from '@/lib/use-language';
 import { MONTHS } from '@/lib/widgets';
 
 // Chrome has no Macedonian dates and would write them in English.
@@ -49,6 +50,8 @@ export const SharedChatScreen = ({
   readonly title: string;
   readonly updatedAt?: string;
 }) => {
+  const t = useT();
+
   const updated = formatUpdated(updatedAt);
 
   return (
@@ -81,6 +84,7 @@ export const SharedChatScreen = ({
               </p>
             )}
           </div>
+          <LanguageMenu />
         </div>
       </header>
       <main

@@ -23,8 +23,8 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { t } from '@/lib/i18n';
 import { SEARCH_PAGE_SIZE, searchChatConversations } from '@/lib/transport';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 export type SidebarProps = {
@@ -97,6 +97,8 @@ export const Sidebar = ({
   open,
   synced = true,
 }: SidebarProps) => {
+  const t = useT();
+
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);

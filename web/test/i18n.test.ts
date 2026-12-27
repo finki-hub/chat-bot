@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatSpanLabel, messages, t } from '@/lib/i18n';
+import { formatSpanLabel, translators } from '@/lib/i18n';
+import { mk as messages } from '@/lib/locales/mk';
+
+const t = translators.mk;
 
 describe('i18n', () => {
   it('returns the Macedonian string for a known key', () => {
@@ -63,12 +66,12 @@ describe('i18n', () => {
     } as const;
 
     for (const [key, label] of Object.entries(labels)) {
-      expect(formatSpanLabel(key)).toBe(label);
+      expect(formatSpanLabel(t, key)).toBe(label);
     }
   });
 
   it('falls back to the raw key for an unknown diagnostics span', () => {
-    expect(formatSpanLabel('retrieval.future_stage')).toBe(
+    expect(formatSpanLabel(t, 'retrieval.future_stage')).toBe(
       'retrieval.future_stage',
     );
   });

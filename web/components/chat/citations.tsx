@@ -22,7 +22,7 @@ import {
   renumberSources,
   sourceForRef,
 } from '@/lib/citations';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 // One per answer: its `[N]` chips and its footer share the sources panel.
 export const CitationProvider = ({
@@ -77,6 +77,8 @@ export const CitationRef = ({
   // Cited again right after; `spaced` when the space before it was taken out.
   'data-repeated'?: string;
 }) => {
+  const t = useT();
+
   const citations = useCitations();
   const [previewOpen, setPreviewOpen] = useState(false);
   const chipRef = useRef<HTMLButtonElement>(null);

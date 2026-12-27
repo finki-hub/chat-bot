@@ -1,3 +1,4 @@
+import { useT } from '@/lib/use-language';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,6 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import type { MaybeAsyncAction } from '@/lib/action-result';
 import { fireAndForget } from '@/lib/async';
-import { t } from '@/lib/i18n';
 
 export type ConfirmDialogProps = {
   cancelLabel?: string;
@@ -37,6 +37,8 @@ export const ConfirmDialog = ({
   open,
   title,
 }: ConfirmDialogProps) => {
+  const t = useT();
+
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const closeCycleRef = useRef(0);

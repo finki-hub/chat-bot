@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { metadata as committeeMetadata } from '@/app/committee/page';
-import { SITE_DESCRIPTION } from '@/lib/site-metadata';
+import { generateMetadata } from '@/app/committee/page';
+import { mk } from '@/lib/locales/mk';
+
+const committeeMetadata = await generateMetadata();
 
 describe('page social metadata', () => {
   it('gives the committee planner its own link preview', () => {
@@ -15,7 +17,9 @@ describe('page social metadata', () => {
     expect(committeeMetadata.openGraph?.description).toBe(
       committeeMetadata.description,
     );
-    expect(committeeMetadata.openGraph?.description).not.toBe(SITE_DESCRIPTION);
+    expect(committeeMetadata.openGraph?.description).not.toBe(
+      mk['app.description'],
+    );
   });
 
   it('uses the planner preview image on the committee page', () => {

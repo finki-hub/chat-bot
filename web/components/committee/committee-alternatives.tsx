@@ -7,7 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { formatDefenseCount } from '@/lib/committee-format';
 import { findProfessor } from '@/lib/committee-professors';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 const sameMembers = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.every((name) => b.includes(name));
@@ -27,6 +27,8 @@ const AlternativeRow = ({
   selectedMentor: string;
   showMembers: boolean;
 }) => {
+  const t = useT();
+
   const showMentor =
     alternative.mentor !== null && alternative.mentor !== selectedMentor;
   const mentorProfessor = alternative.mentor
@@ -73,7 +75,7 @@ const AlternativeRow = ({
       ) : null}
       {!isPaperBased && defenses > 0 ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          {formatDefenseCount(defenses)}
+          {formatDefenseCount(t, defenses)}
         </p>
       ) : null}
       <Button
@@ -109,6 +111,8 @@ export const AlternativesSection = ({
   professors: Professor[];
   selectedMentor: string;
 }) => {
+  const t = useT();
+
   if (alternatives.length === 0) return null;
 
   // With no mentor given, members follow the topic, so every mentor usually

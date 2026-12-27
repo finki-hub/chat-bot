@@ -6,7 +6,7 @@ import type { CommitteePerson, Professor } from '@/lib/committee-types';
 
 import { formatDefenseCount, formatPaperCount } from '@/lib/committee-format';
 import { findProfessor } from '@/lib/committee-professors';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 import { photoUrl } from '@/lib/widgets';
 
@@ -57,6 +57,8 @@ export const ProfessorLinks = ({
 }: {
   professor: Professor | undefined;
 }) => {
+  const t = useT();
+
   if (!professor) return null;
 
   return (
@@ -91,6 +93,8 @@ export const ProfessorLinks = ({
 };
 
 const PersonSignals = ({ person }: { person: CommitteePerson }) => {
+  const t = useT();
+
   const defenses = person.supporting_diploma_ids.length;
   const papers = person.supporting_paper_titles;
 
@@ -110,7 +114,7 @@ const PersonSignals = ({ person }: { person: CommitteePerson }) => {
             aria-hidden="true"
             className="size-4 shrink-0 text-primary"
           />
-          {formatDefenseCount(defenses)}
+          {formatDefenseCount(t, defenses)}
         </p>
       ) : null}
       {papers.length > 0 ? (
@@ -120,7 +124,7 @@ const PersonSignals = ({ person }: { person: CommitteePerson }) => {
               aria-hidden="true"
               className="size-4 shrink-0 text-primary"
             />
-            {formatPaperCount(papers.length)}
+            {formatPaperCount(t, papers.length)}
             <ChevronDown
               aria-hidden="true"
               className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"

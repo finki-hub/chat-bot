@@ -4,16 +4,13 @@ import type { ReactNode } from 'react';
 import { Inter, JetBrains_Mono as JetBrainsMono } from 'next/font/google';
 import Script from 'next/script';
 
+import { Providers } from '@/app/providers';
+
 import './globals.css';
 
-import { Providers } from '@/app/providers';
-import { t } from '@/lib/i18n';
-import {
-  SITE_DESCRIPTION,
-  SITE_TITLE,
-  SITE_URL,
-  socialMetadata,
-} from '@/lib/site-metadata';
+import { translators } from '@/lib/i18n';
+import { getLanguage, getT } from '@/lib/server-language';
+import { SITE_URL, socialMetadata } from '@/lib/site-metadata';
 
 // Self-hosted at build time, so visitors never contact Google Fonts.
 const inter = Inter({
@@ -30,21 +27,27 @@ const DARK_THEME_COLOR = '#0a0a0a';
 
 // Each public page sets its own canonical URL; a shared one would point the
 // sign-in and committee pages at the home page, which only redirects.
-export const metadata: Metadata = {
-  authors: [{ name: 'ФИНКИ Хаб' }],
-  description: SITE_DESCRIPTION,
-  icons: {
-    apple: { sizes: '180x180', url: '/apple-touch-icon.png' },
-    icon: [
-      { sizes: '96x96', type: 'image/png', url: '/favicon-96x96.png' },
-      { type: 'image/svg+xml', url: '/favicon.svg' },
-    ],
-    shortcut: '/favicon.ico',
-  },
-  manifest: '/site.webmanifest',
-  metadataBase: new URL(SITE_URL),
-  ...socialMetadata({ description: SITE_DESCRIPTION, title: SITE_TITLE }),
-  title: { default: SITE_TITLE, template: `%s · ${SITE_TITLE}` },
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getT();
+  const title = t('app.pageTitle');
+  const description = t('app.description');
+
+  return {
+    authors: [{ name: t('app.title') }],
+    description,
+    icons: {
+      apple: { sizes: '180x180', url: '/apple-touch-icon.png' },
+      icon: [
+        { sizes: '96x96', type: 'image/png', url: '/favicon-96x96.png' },
+        { type: 'image/svg+xml', url: '/favicon.svg' },
+      ],
+      shortcut: '/favicon.ico',
+    },
+    manifest: '/site.webmanifest',
+    metadataBase: new URL(SITE_URL),
+    ...socialMetadata({ description, t, title }),
+    title: { default: title, template: `%s · ${title}` },
+  };
 };
 
 export const viewport: Viewport = {
@@ -82,30 +85,35 @@ const noFlashTheme = `(() => {
   } catch {}
 })();`;
 
-const RootLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <html
-    className={`${inter.variable} ${jetBrainsMono.variable}`}
-    lang="mk"
-    suppressHydrationWarning
-  >
-    <head>
-      <Script
-        id="no-flash-theme"
-        strategy="beforeInteractive"
-      >
-        {noFlashTheme}
-      </Script>
-    </head>
-    <body className="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-      <a
-        className="pointer-events-none fixed left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] z-50 -translate-y-24 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground opacity-0 shadow-none transition-[transform,opacity,box-shadow] focus:pointer-events-auto focus:translate-y-0 focus:opacity-100 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
-        href="#main-content"
-      >
-        {t('navigation.skipToContent')}
-      </a>
-      <Providers>{children}</Providers>
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: Readonly<{ children: ReactNode }>) => {
+  const language = await getLanguage();
+  const t = translators[language];
+
+  return (
+    <html
+      className={`${inter.variable} ${jetBrainsMono.variable}`}
+      lang={language}
+      suppressHydrationWarning
+    >
+      <head>
+        <Script
+          id="no-flash-theme"
+          strategy="beforeInteractive"
+        >
+          {noFlashTheme}
+        </Script>
+      </head>
+      <body className="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        <a
+          className="pointer-events-none fixed left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] z-50 -translate-y-24 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground opacity-0 shadow-none transition-[transform,opacity,box-shadow] focus:pointer-events-auto focus:translate-y-0 focus:opacity-100 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+          href="#main-content"
+        >
+          {t('navigation.skipToContent')}
+        </a>
+        <Providers language={language}>{children}</Providers>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

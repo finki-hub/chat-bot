@@ -1,7 +1,8 @@
 "use client";
 
+
+import { useT } from '@/lib/use-language';
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { t } from "@/lib/i18n";
 import { isTrustedLinkUrl } from "@/lib/trusted-links";
 import { useMarkdownPlugins } from "@/lib/use-markdown-plugins";
 import { cn } from "@/lib/utils";
@@ -115,6 +116,8 @@ const AnswerLink = ({
   children?: ReactNode;
   href?: string | undefined;
 }) => {
+  const t = useT();
+
   const [confirming, setConfirming] = useState(false);
   const className = "wrap-anywhere font-medium text-primary underline";
 

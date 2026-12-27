@@ -10,6 +10,7 @@ import {
   getAuthenticatedChatUserId,
 } from '@/lib/authenticated-chat-user';
 import { API_BASE_URL, CHAT_API_KEY } from '@/lib/env';
+import { getChosenLanguage } from '@/lib/server-language';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -183,8 +184,12 @@ export const POST = async (req: Request): Promise<Response> => {
     let upstream: Response;
 
     try {
+      const language = await getChosenLanguage();
       upstream = await fetch(`${API_BASE_URL}/chat/title`, {
-        body: JSON.stringify(toSchema(payload, userId)),
+        body: JSON.stringify({
+          ...toSchema(payload, userId),
+          ...(language !== undefined && { language }),
+        }),
         headers: {
           'content-type': 'application/json',
           'x-api-key': CHAT_API_KEY,

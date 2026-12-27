@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
 
 import { CommitteePlanner } from '@/components/committee/committee-planner';
-import { t } from '@/lib/i18n';
-import { SITE_TITLE, socialMetadata } from '@/lib/site-metadata';
+import { getT } from '@/lib/server-language';
+import { socialMetadata } from '@/lib/site-metadata';
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/committee' },
-  description: t('committee.pageDescription'),
-  ...socialMetadata({
+export const generateMetadata = async (): Promise<Metadata> => {
+  const t = await getT();
+
+  return {
+    alternates: { canonical: '/committee' },
     description: t('committee.pageDescription'),
-    image: '/og-committee.png',
-    path: '/committee',
-    title: `${t('committee.pageTitle')} · ${SITE_TITLE}`,
-  }),
-  title: t('committee.pageTitle'),
+    ...socialMetadata({
+      description: t('committee.pageDescription'),
+      image: '/og-committee.png',
+      path: '/committee',
+      t,
+      title: `${t('committee.pageTitle')} · ${t('app.pageTitle')}`,
+    }),
+    title: t('committee.pageTitle'),
+  };
 };
 
 export default function CommitteePage() {

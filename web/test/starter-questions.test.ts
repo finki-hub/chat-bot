@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { translators } from '@/lib/i18n';
 import { starterQuestions } from '@/lib/starter-questions';
 
 describe('starter questions', () => {
@@ -15,7 +16,7 @@ describe('starter questions', () => {
     ['2027-08-25', 'Како се пријавува испит?'],
     ['2027-10-05', 'Како се запишува семестар?'],
   ])('follows the time of the year on %s', (today, question) => {
-    const questions = starterQuestions(today);
+    const questions = starterQuestions(today).map((key) => translators.mk(key));
 
     expect(questions).toHaveLength(4);
     expect(questions).toContain(question);

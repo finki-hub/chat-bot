@@ -38,9 +38,10 @@ import {
 } from '@/lib/calendar';
 import { cardGrid } from '@/lib/card-grid';
 import { readAt } from '@/lib/consultation-fields';
-import { relativeDay } from '@/lib/day-text';
-import { t } from '@/lib/i18n';
+import { daysText, relativeDay } from '@/lib/day-text';
+import { fill, type Translate } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 const WHITESPACE = /\s+/u;
@@ -144,19 +145,23 @@ export const CalendarButton = ({
 }: {
   onClick: () => void;
   title: string;
-}) => (
-  <Button
-    className="min-h-11 sm:pointer-fine:min-h-8"
-    onClick={onClick}
-    size="sm"
-    title={title}
-    type="button"
-    variant="outline"
-  >
-    <CalendarPlus aria-hidden="true" />
-    {t('widgets.addToCalendar')}
-  </Button>
-);
+}) => {
+  const t = useT();
+
+  return (
+    <Button
+      className="min-h-11 sm:pointer-fine:min-h-8"
+      onClick={onClick}
+      size="sm"
+      title={title}
+      type="button"
+      variant="outline"
+    >
+      <CalendarPlus aria-hidden="true" />
+      {t('widgets.addToCalendar')}
+    </Button>
+  );
+};
 
 const initials = (name: string): string =>
   name
@@ -176,7 +181,9 @@ const SlotRow = ({
   slot: ConsultationSlot;
   today: string;
 }) => {
-  const relative = relativeDay(dayNumber(slot.date) - dayNumber(today));
+  const t = useT();
+
+  const relative = relativeDay(t, dayNumber(slot.date) - dayNumber(today));
 
   return (
     <li
@@ -187,7 +194,7 @@ const SlotRow = ({
       )}
     >
       <span className="w-36 shrink-0 whitespace-nowrap text-sm font-medium">
-        <time dateTime={slot.date}>{shortDate(slot.date)}</time>
+        <time dateTime={slot.date}>{shortDate(t, slot.date)}</time>
         {relative === undefined ? null : (
           <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
             {relative}
@@ -226,6 +233,8 @@ const Consultations = ({
   person: Person;
   today: string;
 }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const upcoming = person.consultations?.slots ?? [];
   const inAnswer = useInAnswer();
@@ -256,7 +265,7 @@ const Consultations = ({
             onClick={() => {
               if (person.consultations !== undefined) {
                 downloadCalendar(
-                  consultationsCalendar(person.consultations),
+                  consultationsCalendar(t, person.consultations),
                   'konsultacii-finki.ics',
                 );
               }
@@ -343,6 +352,8 @@ export const PersonCard = ({
   person: Person;
   today: string;
 }) => {
+  const t = useT();
+
   const { staff } = person;
   const role = [staff?.title, staff?.position].filter(Boolean).join(', ');
 
@@ -415,61 +426,65 @@ const RoomFact = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const RoomCard = ({ room }: { room: Room }) => (
-  <li className="flex min-w-0 flex-col p-3">
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-base font-semibold">{room.name}</span>
-      {room.kind === undefined ? null : (
-        <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
-          {room.kind}
-        </span>
+const RoomCard = ({ room }: { room: Room }) => {
+  const t = useT();
+
+  return (
+    <li className="flex min-w-0 flex-col p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-base font-semibold">{room.name}</span>
+        {room.kind === undefined ? null : (
+          <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
+            {room.kind}
+          </span>
+        )}
+      </div>
+      {room.building === undefined &&
+      room.floor === undefined &&
+      room.capacity === undefined ? null : (
+        <dl className="mt-2 grid max-w-sm grid-cols-3 gap-2">
+          {room.building === undefined ? null : (
+            <RoomFact
+              label={t('widgets.building')}
+              value={room.building}
+            />
+          )}
+          {room.floor === undefined ? null : (
+            <RoomFact
+              label={t('widgets.floor')}
+              value={room.floor === '0' ? t('widgets.groundFloor') : room.floor}
+            />
+          )}
+          {room.capacity === undefined ? null : (
+            <RoomFact
+              label={t('widgets.capacity')}
+              value={String(room.capacity)}
+            />
+          )}
+        </dl>
       )}
-    </div>
-    {room.building === undefined &&
-    room.floor === undefined &&
-    room.capacity === undefined ? null : (
-      <dl className="mt-2 grid max-w-sm grid-cols-3 gap-2">
-        {room.building === undefined ? null : (
-          <RoomFact
-            label={t('widgets.building')}
-            value={room.building}
+      {room.directions === undefined ? null : (
+        <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-muted-foreground">
+          <Navigation
+            aria-hidden="true"
+            className="mt-0.5 size-3 shrink-0"
           />
-        )}
-        {room.floor === undefined ? null : (
-          <RoomFact
-            label={t('widgets.floor')}
-            value={room.floor === '0' ? t('widgets.groundFloor') : room.floor}
-          />
-        )}
-        {room.capacity === undefined ? null : (
-          <RoomFact
-            label={t('widgets.capacity')}
-            value={String(room.capacity)}
-          />
-        )}
-      </dl>
-    )}
-    {room.directions === undefined ? null : (
-      <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-muted-foreground">
-        <Navigation
-          aria-hidden="true"
-          className="mt-0.5 size-3 shrink-0"
-        />
-        <span>
-          <span className="sr-only">{t('widgets.directions')}: </span>
-          {room.directions}
-        </span>
-      </p>
-    )}
-    <CardLinks
-      className="mt-auto pt-2"
-      links={[
-        { href: room.timetable, label: t('widgets.roomTimetable') },
-        { href: room.booking, label: t('widgets.roomBookings') },
-      ]}
-    />
-  </li>
-);
+          <span>
+            <span className="sr-only">{t('widgets.directions')}: </span>
+            {room.directions}
+          </span>
+        </p>
+      )}
+      <CardLinks
+        className="mt-auto pt-2"
+        links={[
+          { href: room.timetable, label: t('widgets.roomTimetable') },
+          { href: room.booking, label: t('widgets.roomBookings') },
+        ]}
+      />
+    </li>
+  );
+};
 
 // OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
 const DARK_MAP =
@@ -505,39 +520,43 @@ const BuildingCard = ({
 }: {
   building: Building;
   compact?: boolean;
-}) => (
-  <li className="flex min-w-0 flex-col gap-2 p-3">
-    <span className="text-sm font-semibold">{building.name}</span>
-    <MapPicture building={building} />
-    <iframe
-      className={cn(
-        compact ? 'h-36' : 'h-56',
-        'w-full rounded-md max-sm:hidden',
-        DARK_MAP,
-      )}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
-      sandbox="allow-scripts allow-same-origin allow-popups"
-      src={embedMapUrl(building, compact)}
-      title={`${t('widgets.mapOf')} ${building.name}`}
-    />
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <ExternalLinkText
-        href={googleMapsUrl(building)}
-        label={t('widgets.openInGoogleMaps')}
+}) => {
+  const t = useT();
+
+  return (
+    <li className="flex min-w-0 flex-col gap-2 p-3">
+      <span className="text-sm font-semibold">{t(building.nameKey)}</span>
+      <MapPicture building={building} />
+      <iframe
+        className={cn(
+          compact ? 'h-36' : 'h-56',
+          'w-full rounded-md max-sm:hidden',
+          DARK_MAP,
+        )}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
+        sandbox="allow-scripts allow-same-origin allow-popups"
+        src={embedMapUrl(building, compact)}
+        title={`${t('widgets.mapOf')} ${t(building.nameKey)}`}
       />
-      <a
-        className="inline-flex items-center text-xs text-muted-foreground hover:underline pointer-coarse:min-h-7 sm:hidden"
-        href="https://www.openstreetmap.org/copyright"
-        rel="noreferrer"
-        target="_blank"
-      >
-        © OpenStreetMap
-      </a>
-    </div>
-  </li>
-);
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <ExternalLinkText
+          href={googleMapsUrl(building)}
+          label={t('widgets.openInGoogleMaps')}
+        />
+        <a
+          className="inline-flex items-center text-xs text-muted-foreground hover:underline pointer-coarse:min-h-7 sm:hidden"
+          href="https://www.openstreetmap.org/copyright"
+          rel="noreferrer"
+          target="_blank"
+        >
+          © OpenStreetMap
+        </a>
+      </div>
+    </li>
+  );
+};
 
 // The rooms and, under them, a map of each building they are in.
 export const RoomCards = ({
@@ -546,67 +565,84 @@ export const RoomCards = ({
 }: {
   buildings: readonly Building[];
   rooms: readonly Room[];
-}) => (
-  <TitledCard
-    icon={MapPin}
-    label={t('widgets.rooms')}
-    testId="widget-rooms"
-  >
-    <ul className={cardGrid(rooms.length)}>
-      {rooms.map((room) => (
-        <RoomCard
-          key={room.name}
-          room={room}
-        />
-      ))}
-    </ul>
-    {buildings.length === 0 ? null : (
-      <ul
-        className={cn('border-t border-border/60', cardGrid(buildings.length))}
-      >
-        {buildings.map((building) => (
-          <BuildingCard
-            building={building}
-            compact
-            key={building.code}
+}) => {
+  const t = useT();
+
+  return (
+    <TitledCard
+      icon={MapPin}
+      label={t('widgets.rooms')}
+      testId="widget-rooms"
+    >
+      <ul className={cardGrid(rooms.length)}>
+        {rooms.map((room) => (
+          <RoomCard
+            key={room.name}
+            room={room}
           />
         ))}
       </ul>
-    )}
-  </TitledCard>
-);
+      {buildings.length === 0 ? null : (
+        <ul
+          className={cn(
+            'border-t border-border/60',
+            cardGrid(buildings.length),
+          )}
+        >
+          {buildings.map((building) => (
+            <BuildingCard
+              building={building}
+              compact
+              key={building.code}
+            />
+          ))}
+        </ul>
+      )}
+    </TitledCard>
+  );
+};
 
 export const BuildingCards = ({
   buildings,
 }: {
   buildings: readonly Building[];
-}) => (
-  <TitledCard
-    icon={MapIcon}
-    label={t('widgets.buildings')}
-    testId="widget-buildings"
-  >
-    <ul className={cardGrid(buildings.length)}>
-      {buildings.map((building) => (
-        <BuildingCard
-          building={building}
-          key={building.code}
-        />
-      ))}
-    </ul>
-  </TitledCard>
-);
+}) => {
+  const t = useT();
 
-const progressText = (progress: SemesterProgress): string => {
+  return (
+    <TitledCard
+      icon={MapIcon}
+      label={t('widgets.buildings')}
+      testId="widget-buildings"
+    >
+      <ul className={cardGrid(buildings.length)}>
+        {buildings.map((building) => (
+          <BuildingCard
+            building={building}
+            key={building.code}
+          />
+        ))}
+      </ul>
+    </TitledCard>
+  );
+};
+
+const progressText = (t: Translate, progress: SemesterProgress): string => {
   if (progress.kind === 'finished') {
     return t('widgets.semester.finished');
   }
 
   if (progress.kind === 'upcoming') {
-    return `${t('widgets.semester.startsIn')} ${String(progress.days)} ${t('widgets.semester.days')}`;
+    return fill(t('widgets.semester.startsIn'), {
+      days: daysText(t, progress.days),
+    });
   }
 
-  return `${t('widgets.semester.week')} ${String(progress.week)} ${t('widgets.semester.of')} ${String(progress.weeks)} · ${t('widgets.semester.left')} ${String(progress.daysLeft)} ${t('widgets.semester.days')}`;
+  return fill(t('widgets.semester.progress'), {
+    days: daysText(t, progress.daysLeft),
+    week: String(progress.week),
+    weeks: String(progress.weeks),
+  });
 };
 
 export const SemesterCard = ({
@@ -616,8 +652,10 @@ export const SemesterCard = ({
   semester: Semester;
   today: string;
 }) => {
+  const t = useT();
+
   const progress = semesterProgress(semester, today);
-  const label = semesterLabel(semester);
+  const label = semesterLabel(t, semester);
   const percent = progress.kind === 'upcoming' ? 0 : progress.percent;
   const enrollmentStart = formatDocumentDate(semester.enrollmentStart);
   const enrollmentEnd = formatDocumentDate(semester.enrollmentEnd);
@@ -644,20 +682,23 @@ export const SemesterCard = ({
         </span>
         <CalendarButton
           onClick={() => {
-            downloadCalendar(semesterCalendar(semester), 'semestar-finki.ics');
+            downloadCalendar(
+              semesterCalendar(t, semester),
+              'semestar-finki.ics',
+            );
           }}
           title={t('widgets.semesterCalendarHint')}
         />
       </header>
       <div className="px-3 pb-3 pt-2.5">
         <progress
-          aria-label={progressText(progress)}
+          aria-label={progressText(t, progress)}
           className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
           max={100}
           value={percent}
         />
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {progressText(progress)}
+          {progressText(t, progress)}
         </p>
         {enrollmentStart === null || enrollmentEnd === null ? null : (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">

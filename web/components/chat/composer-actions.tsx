@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { formatClockTime } from '@/lib/clock-time';
 import { composerToggleClass } from '@/lib/composer-toggle';
-import { formatQuotaLeft, t } from '@/lib/i18n';
+import { fill, formatQuotaLeft, type Translate } from '@/lib/i18n';
 import {
   isModelAvailable,
   isSponsoredModel,
@@ -33,6 +33,7 @@ import {
   isReasoningEnabledForModel,
   isReasoningMandatoryModel,
 } from '@/lib/reasoning';
+import { useT } from '@/lib/use-language';
 
 export type ComposerActionsProps = {
   availableProviders: ReadonlySet<string>;
@@ -57,6 +58,7 @@ export type ComposerActionsProps = {
 export type ComposerStatus = 'error' | 'ready' | 'streaming' | 'submitted';
 
 const getOptionAccess = (
+  t: Translate,
   entry: ModelGroup['models'][number],
   availableProviders: ReadonlySet<string>,
 ) => {
@@ -78,19 +80,18 @@ type SponsoredQuota = NonNullable<
 >;
 
 // "Уште 28 од 30 бесплатни прашања. Се обновуваат во 01:00."
-const quotaSentence = ({
-  limit,
-  remaining,
-  resets_at: resetsAt,
-}: SponsoredQuota): string => {
+const quotaSentence = (
+  t: Translate,
+  { limit, remaining, resets_at: resetsAt }: SponsoredQuota,
+): string => {
   const left =
     remaining === 0
       ? t('composer.quotaNone')
-      : formatQuotaLeft(remaining, limit);
+      : formatQuotaLeft(t, remaining, limit);
   const renewal = formatClockTime(resetsAt);
   return renewal === null
     ? left
-    : `${left} ${t('composer.quotaRenewal')} ${renewal}.`;
+    : `${left} ${fill(t('composer.quotaRenewal'), { time: renewal })}`;
 };
 
 // Once the user's or everyone's questions run out, the free model is no longer
@@ -122,23 +123,27 @@ const SelectedQuota = ({
 }: {
   descriptionId: string;
   quota: SponsoredQuota;
-}) => (
-  <>
-    <span
-      aria-hidden="true"
-      className="shrink-0 tabular-nums text-muted-foreground/80"
-      data-testid="composer-model-quota"
-    >
-      {`${t('composer.quotaLeft')} ${quota.remaining}`}
-    </span>
-    <span
-      hidden
-      id={descriptionId}
-    >
-      {quotaSentence(quota)}
-    </span>
-  </>
-);
+}) => {
+  const t = useT();
+
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="shrink-0 tabular-nums text-muted-foreground/80"
+        data-testid="composer-model-quota"
+      >
+        {fill(t('composer.quotaLeft'), { count: String(quota.remaining) })}
+      </span>
+      <span
+        hidden
+        id={descriptionId}
+      >
+        {quotaSentence(t, quota)}
+      </span>
+    </>
+  );
+};
 
 const QuotaNote = ({
   id,
@@ -146,16 +151,19 @@ const QuotaNote = ({
 }: {
   id: string;
   quota: SponsoredQuota | undefined;
-}) =>
-  quota === undefined ? null : (
+}) => {
+  const t = useT();
+
+  return quota === undefined ? null : (
     <p
       className="sticky top-0 z-10 max-w-72 bg-popover px-2 py-1.5 text-xs text-pretty text-muted-foreground"
       data-testid="model-quota-note"
       id={id}
     >
-      {quotaSentence(quota)}
+      {quotaSentence(t, quota)}
     </p>
   );
+};
 
 const SubmitIcon = ({
   isBusy,
@@ -206,6 +214,8 @@ export const ComposerActions = ({
   status,
   submitDisabled,
 }: ComposerActionsProps) => {
+  const t = useT();
+
   const selectedModel = groups
     .flatMap((group) => group.models)
     .find((entry) => entry.id === model);
@@ -233,7 +243,7 @@ export const ComposerActions = ({
           data-composer-note
           data-testid="quota-used-up"
         >
-          {quotaSentence(quota)}
+          {quotaSentence(t, quota)}
         </p>
       ) : null}
       <div className="flex items-center gap-1.5 px-2 pb-2 sideways:ml-auto sideways:py-1">
@@ -310,11 +320,11 @@ export const ComposerActions = ({
               {groups.map((group) => (
                 <SelectGroup key={group.provider}>
                   <SelectLabel data-testid="model-provider-label">
-                    {providerLabel(group.provider)}
+                    {providerLabel(t, group.provider)}
                   </SelectLabel>
                   {group.models.map((entry) => {
                     const { accessLabel, available, sponsored } =
-                      getOptionAccess(entry, availableProviders);
+                      getOptionAccess(t, entry, availableProviders);
                     const optionLabel =
                       available && !sponsored
                         ? entry.name

@@ -10,6 +10,8 @@ import {
   useState,
 } from 'react';
 
+import type { Translate } from '@/lib/i18n';
+
 import { Composer } from '@/components/chat/composer';
 import { ConversationContextBar } from '@/components/chat/conversation-context-bar';
 import { ServiceBanner } from '@/components/chat/service-banner';
@@ -20,10 +22,8 @@ import { Header } from '@/components/shell/header';
 import { Sidebar } from '@/components/shell/sidebar';
 import { DESKTOP_SIDEBAR_QUERY } from '@/components/shell/sidebar-helpers';
 import { SidebarUserIdentity } from '@/components/shell/sidebar-user-identity';
-import { t } from '@/lib/i18n';
 import { isModelAvailable, recoverSelectedModel } from '@/lib/model-catalog';
 import { isReasoningEnabledForModel } from '@/lib/reasoning';
-import { SITE_TITLE } from '@/lib/site-metadata';
 import { DEFAULT_MODEL, useUiStore } from '@/lib/ui-store';
 import { useConversationVisits } from '@/lib/use-conversation-visits';
 import { useConversations } from '@/lib/use-conversations';
@@ -31,6 +31,7 @@ import { useCredentials } from '@/lib/use-credentials';
 import { useDocumentTitle } from '@/lib/use-document-title';
 import { useFollowUpSuggestions } from '@/lib/use-follow-up-suggestions';
 import { useHealth } from '@/lib/use-health';
+import { useT } from '@/lib/use-language';
 import { useModels } from '@/lib/use-models';
 import { useStartingConversation } from '@/lib/use-starting-conversation';
 import { useStoredSettings } from '@/lib/use-stored-settings';
@@ -56,11 +57,16 @@ const valueForConversation = <T extends { conversationId: string }>(
   value: null | T,
   activeId: null | string,
 ): T | undefined =>
-  // eslint-disable-next-line @typescript-eslint/prefer-optional-chain -- sonarjs/different-types-comparison wrongly rejects the optional chain.
   value !== null && value.conversationId === activeId ? value : undefined;
 
-const pageTitle = (activeId: null | string, conversationTitle: string) =>
-  activeId === null ? SITE_TITLE : `${conversationTitle} · ${SITE_TITLE}`;
+const pageTitle = (
+  t: Translate,
+  activeId: null | string,
+  conversationTitle: string,
+) =>
+  activeId === null
+    ? t('app.pageTitle')
+    : `${conversationTitle} · ${t('app.pageTitle')}`;
 
 const useResumable = (
   conversations: ReadonlyArray<{ id: string; title: string }>,
@@ -83,6 +89,8 @@ const useResumable = (
 };
 
 const ChatWorkspace = () => {
+  const t = useT();
+
   const model = useUiStore((s) => s.model);
   const setModel = useUiStore((s) => s.setModel);
   const reasoning = useUiStore((s) => s.reasoning);
@@ -253,7 +261,7 @@ const ChatWorkspace = () => {
   useDocumentTitle({
     failed: answerFailed,
     status,
-    title: pageTitle(activeId, activeConversationTitle),
+    title: pageTitle(t, activeId, activeConversationTitle),
   });
   const handleSelectConversation = useCallback(
     (id: string) => {
@@ -449,7 +457,7 @@ const ChatPlaceholder = () => (
     data-testid="chat-placeholder"
     inert
   >
-    <Header onToggleSidebar={() => undefined} />
+    <Header onToggleSidebar={() => {}} />
   </div>
 );
 

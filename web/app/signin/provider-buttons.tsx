@@ -10,6 +10,8 @@ import { BsGoogle, BsMicrosoft } from 'react-icons/bs';
 import type { AuthProviderId } from '@/auth';
 
 import { fireAndForget } from '@/lib/async';
+import { fill } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type AuthProvider = {
   readonly id: AuthProviderId;
@@ -30,6 +32,7 @@ export const ProviderButtons = ({
   callbackUrl,
   providers,
 }: ProviderButtonsProps) => {
+  const t = useT();
   const signInPendingRef = useRef(false);
   const [isPending, setIsPending] = useState(false);
 
@@ -73,7 +76,9 @@ export const ProviderButtons = ({
             aria-hidden="true"
             className="h-4 w-4 shrink-0"
           />
-          <span>Продолжи со {provider.name}</span>
+          <span>
+            {fill(t('signIn.continueWith'), { provider: provider.name })}
+          </span>
         </span>
         <ArrowRight
           aria-hidden="true"

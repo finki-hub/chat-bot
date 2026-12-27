@@ -34,10 +34,12 @@ import {
   downloadCalendar,
   kindLabel,
   timetableCalendar,
+  weekdayName,
 } from '@/lib/calendar';
 import { selectCourses } from '@/lib/course-widget';
-import { t } from '@/lib/i18n';
+import { type TKey } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 import { useNow } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 import {
@@ -67,10 +69,10 @@ const BOARD_ICONS: Record<AnnouncementBoard, LucideIcon> = {
   'работа и пракса': BriefcaseBusiness,
 };
 
-const BOARD_LABELS: Record<AnnouncementBoard, string> = {
-  настани: t('widgets.board.events'),
-  огласи: t('widgets.board.notices'),
-  'работа и пракса': t('widgets.board.jobs'),
+const BOARD_LABELS: Record<AnnouncementBoard, TKey> = {
+  настани: 'widgets.board.events',
+  огласи: 'widgets.board.notices',
+  'работа и пракса': 'widgets.board.jobs',
 };
 
 const isNew = (
@@ -116,6 +118,8 @@ const AnnouncementCard = ({
   item: BoardAnnouncement;
   today: null | string;
 }) => {
+  const t = useT();
+
   const date = formatDocumentDate(item.published);
   const excerpt = excerptAfterTitle(item);
 
@@ -166,6 +170,8 @@ const AnnouncementCards = ({
   items: readonly BoardAnnouncement[];
   today: null | string;
 }) => {
+  const t = useT();
+
   // One board's icon and name when they all agree, the general one otherwise.
   const boards = new Set(items.map((item) => item.board));
   const board: AnnouncementBoard =
@@ -174,7 +180,7 @@ const AnnouncementCards = ({
   return (
     <TitledCard
       icon={BOARD_ICONS[board]}
-      label={BOARD_LABELS[board]}
+      label={t(BOARD_LABELS[board])}
       testId="widget-announcements"
     >
       <ul
@@ -246,7 +252,9 @@ const TimetableRow = ({
   entry: TimetableEntry;
   shared: readonly string[];
 }) => {
-  const kind = kindLabel(entry.kind);
+  const t = useT();
+
+  const kind = kindLabel(t, entry.kind);
 
   return (
     <li className={cn('flex gap-3 py-2 first:pt-0 last:pb-0', added && ADDED)}>
@@ -298,6 +306,8 @@ const TimetableRow = ({
 };
 
 const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   const entries = widget.entries.toSorted(byDayAndTime);
@@ -310,7 +320,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
   );
   const start = formatDocumentDate(widget.start);
   const end = formatDocumentDate(widget.end);
-  const calendar = timetableCalendar(widget);
+  const calendar = timetableCalendar(t, widget);
   const staff = sharedStaff(entries);
 
   return (
@@ -355,7 +365,7 @@ const TimetableCard = ({ widget }: { widget: TimetableWidget }) => {
             key={day}
           >
             <h4 className="mb-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
-              {day}
+              {weekdayName(t, day)}
             </h4>
             <ul className="divide-y divide-border/50">
               {shown
