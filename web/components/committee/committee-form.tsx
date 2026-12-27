@@ -221,7 +221,7 @@ export const CommitteeForm = ({
           <input
             aria-describedby={`${keywordInputId}-help`}
             aria-label={t('committee.keywords')}
-            className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-muted-foreground md:text-sm"
+            className="min-w-[8rem] flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-muted-foreground md:pointer-fine:text-sm"
             data-testid="committee-keywords-input"
             id={keywordInputId}
             onBlur={() => {
@@ -271,7 +271,7 @@ export const CommitteeForm = ({
           </OptionalLabel>
           <select
             className={cn(
-              'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-sm dark:bg-input/30',
+              'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:pointer-fine:text-sm dark:bg-input/30',
               form.studyProgram === '' && 'text-muted-foreground',
             )}
             id={studyProgramId}

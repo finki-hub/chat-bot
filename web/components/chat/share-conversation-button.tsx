@@ -72,7 +72,7 @@ const ActiveShare = ({
       {state.shareUrl === null ? null : (
         <Input
           aria-label={t('share.linkLabel')}
-          className="font-mono text-xs"
+          className="font-mono"
           data-testid="share-url"
           name="share-url"
           onFocus={(event) => {

@@ -24,6 +24,7 @@ const ENROLLMENT = [
 
 // What else the chat can look up, whatever the time of the year. A weekday
 // keeps the answer useful on weekends too.
+// The third one is cut off at the edge of a phone, which shows the row slides.
 export const STARTER_TOPICS = [
   {
     key: 'consultations',
@@ -31,14 +32,14 @@ export const STARTER_TOPICS = [
     question: 'Кои професори имаат консултации во понеделник?',
   },
   {
-    key: 'rooms',
-    label: 'Слободни лаборатории',
-    question: 'Кои лаборатории се слободни во понеделник?',
-  },
-  {
     key: 'payments',
     label: 'Плаќање',
     question: 'Како да платам семестар?',
+  },
+  {
+    key: 'rooms',
+    label: 'Слободни лаборатории',
+    question: 'Кои лаборатории се слободни во понеделник?',
   },
   {
     key: 'recordings',
