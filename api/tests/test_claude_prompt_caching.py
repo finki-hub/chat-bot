@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import AIMessageChunk
+from langchain_core.messages import AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGenerationChunk
 from langchain_core.tools import BaseTool, tool
 
@@ -29,9 +29,9 @@ async def _request_kwargs(
     seen: list[dict[str, Any]] = []
 
     async def stream(
-        _self: ChatAnthropic, *_args: object, **kwargs: Any
+        _self: ChatAnthropic, messages: list[BaseMessage], *_args: object, **kwargs: Any
     ) -> AsyncIterator[ChatGenerationChunk]:
-        seen.append(kwargs)
+        seen.append({**kwargs, "system": messages[0].content})
         yield ChatGenerationChunk(
             message=AIMessageChunk(content="ok", chunk_position="last")
         )
@@ -76,6 +76,13 @@ def test_claude_agent_caches_the_prompt_and_the_tools(
 
     assert kwargs["cache_control"] == {"type": "ephemeral", "ttl": "5m"}
     assert kwargs["tools"][-1]["cache_control"] == {"type": "ephemeral", "ttl": "5m"}
+    assert kwargs["system"] == [
+        {
+            "type": "text",
+            "text": "system",
+            "cache_control": {"type": "ephemeral", "ttl": "5m"},
+        }
+    ]
 
 
 def test_other_go_models_get_no_claude_cache_option(
@@ -84,3 +91,4 @@ def test_other_go_models_get_no_claude_cache_option(
     kwargs = asyncio.run(_request_kwargs(monkeypatch, Model.OPENCODE_GO_QWEN4_MAX))
 
     assert "cache_control" not in kwargs
+    assert kwargs["system"] == "system"

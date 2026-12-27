@@ -46,6 +46,7 @@ from app.llms.tools import (
     claude_agent_middleware,
     fallback_prompts,
     get_agent_tools,
+    with_cached_instructions,
 )
 from app.schemas.chat_credentials import (
     OPENCODE_GO_DEFAULT_BASE_URL,
@@ -280,15 +281,15 @@ async def stream_opencode_go_agent_response(
         conversation_id=conversation_id,
     )
     messages = build_agent_messages(system_prompt, history or [], user_prompt)
+    middleware = agent_middleware()
+    if model == Model.OPENCODE_GO_CLAUDE_HAIKU_5_5:
+        middleware = claude_agent_middleware()
+        messages = with_cached_instructions(messages)
     try:
         agent = create_agent(
             llm,
             await get_agent_tools(),
-            middleware=(
-                claude_agent_middleware()
-                if model == Model.OPENCODE_GO_CLAUDE_HAIKU_5_5
-                else agent_middleware()
-            ),
+            middleware=middleware,
         )
         return StreamingResponse(
             create_agent_token_generator(agent, messages, observation),

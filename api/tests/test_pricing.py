@@ -52,3 +52,15 @@ def test_every_priced_model_has_a_cheaper_cache_price() -> None:
         CACHED_INPUT_PRICING[model] < price[0]
         for model, price in HOSTED_PRICING.items()
     )
+
+
+def test_claude_cache_writes_cost_more_than_plain_input() -> None:
+    costs = cost_usd(Model.CLAUDE_SONNET_5_6, 1_000_000, 0, 500_000, 400_000)
+
+    # 100k plain, 400k written at 1.25x and 500k read from the cache.
+    assert costs is not None
+    assert costs[0] == pytest.approx(0.2 + 1.0 + 0.05)
+
+
+def test_other_providers_have_no_cache_write_surcharge() -> None:
+    assert cost_usd(Model.GPT_6_LUNA, 1_000_000, 0, 0, 1_000_000) == (0.1, 0.0, 0.1)
