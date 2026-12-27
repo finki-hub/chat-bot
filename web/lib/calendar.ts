@@ -1,13 +1,3 @@
-import type {
-  ConsultationsWidget,
-  Exam,
-  ExamSession,
-  Semester,
-  TimetableEntry,
-  TimetableWidget,
-  Weekday,
-} from '@/lib/widgets';
-
 import {
   fill,
   listItem,
@@ -15,6 +5,17 @@ import {
   type Translate,
   translators,
 } from '@/lib/i18n';
+import {
+  type ConsultationsWidget,
+  courseTitle,
+  type Exam,
+  type ExamSession,
+  examTitle,
+  type Semester,
+  type TimetableEntry,
+  type TimetableWidget,
+  type Weekday,
+} from '@/lib/widgets';
 
 // JavaScript's getUTCDay numbering: Sunday is 0.
 const DAY_NUMBERS: Record<Weekday, number> = {
@@ -154,8 +155,8 @@ const eventLines = ({
 }: EventInput): string[] => {
   const day = compactDate(firstDate(period.start, entry.day));
   const kind = kindLabel(t, entry.kind);
-  const summary =
-    kind === undefined ? entry.course : `${entry.course} (${kind})`;
+  const course = courseTitle(t, entry);
+  const summary = kind === undefined ? course : `${course} (${kind})`;
   const description = [
     entry.staff.length > 0 ? entry.staff.join(', ') : undefined,
     entry.groups === undefined
@@ -289,7 +290,7 @@ export const examsCalendar = (
       const kind = MIDTERM_RE.test(exam.session)
         ? 'calendar.midterm'
         : 'calendar.exam';
-      const summary = fill(t(kind), { name: exam.title });
+      const summary = fill(t(kind), { name: examTitle(t, exam) });
       const place = [exam.rooms, exam.buildings?.join(', ')]
         .filter((part) => part !== undefined)
         .join(' · ');

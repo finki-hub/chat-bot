@@ -1,7 +1,5 @@
 import { CalendarCheck, MapPin } from 'lucide-react';
 
-import type { Exam } from '@/lib/widgets';
-
 import { useAnswer } from '@/components/chat/answer-context';
 import {
   CalendarButton,
@@ -18,6 +16,7 @@ import {
 import { daysText, relativeDay } from '@/lib/day-text';
 import { fill, type Translate } from '@/lib/i18n';
 import { useT } from '@/lib/use-language';
+import { type Exam, examTitle } from '@/lib/widgets';
 import { wordIndex } from '@/lib/word-match';
 
 const LAB_PREFIX = /^лаб\.\s*/u;
@@ -76,11 +75,22 @@ const ExamPlace = ({ exam }: { exam: Exam }) => {
 
 const ExamRow = ({ exam, today }: { exam: Exam; today: string }) => {
   const t = useT();
+  const title = examTitle(t, exam);
 
   return (
     <li className="px-3 py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-sm font-medium">{exam.title}</span>
+        <span className="text-sm font-medium">
+          {title}
+          {title === exam.title ? null : (
+            <span
+              className="block text-xs font-normal text-muted-foreground"
+              lang="mk"
+            >
+              {exam.title}
+            </span>
+          )}
+        </span>
         <span className="rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
           {countdown(t, exam.date, today)}
         </span>

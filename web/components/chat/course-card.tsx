@@ -200,9 +200,14 @@ const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
   );
 };
 
-const CREDITS_RE = /(?<![\d,.])(?<count>\d+)\s*(?:ЕКТС|кредит)/giu;
-const SEMESTER_RE =
-  /(?<![\d,.])(?<before>\d+)\.?\s*семестар|семестар\s*(?<after>\d+)(?!\d|[,.]\d)/giu;
+const CREDITS_RE =
+  /(?<![\d,.])(?<count>\d+)[\s-]*(?:ЕКТС|ects|akts|кредит|credit|kredi)/giu;
+const SEMESTER_RES = [
+  // Not "2 semesters", which is how long something lasts.
+  /(?<![\d,.])(?<number>\d+)(?:\.|nd|rd|st|th)?\s*(?:семестар|semest(?!ers|r[ae]))/giu,
+  /(?<![\d,.])(?<number>\d+)\.\s*yarıyıl/giu,
+  /(?:семестар|semest(?:[eë]r|rin?)|yarıyıl)\s*(?<number>\d+)(?!\d|[,.]\d)/giu,
+];
 
 // The answer already gives the credits ("6 кредити", "6 ЕКТС") or the
 // semester ("4. семестар", "семестар 4"), so the card leaves them out.
@@ -212,13 +217,11 @@ const statesCredits = (answer: string, credits: number) =>
     .some((match) => match.groups?.['count'] === String(credits));
 
 const statesSemester = (answer: string, semester: number) =>
-  answer
-    .matchAll(SEMESTER_RE)
-    .some(
-      (match) =>
-        (match.groups?.['before'] ?? match.groups?.['after']) ===
-        String(semester),
-    );
+  SEMESTER_RES.some((pattern) =>
+    answer
+      .matchAll(pattern)
+      .some((match) => match.groups?.['number'] === String(semester)),
+  );
 
 // With several courses the answer's numbers may be about another one, so only
 // a lone card leaves out what the answer states.

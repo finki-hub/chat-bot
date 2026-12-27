@@ -1,7 +1,7 @@
 import type { TKey } from '@/lib/i18n';
 import type { Room } from '@/lib/widgets';
 
-import { wordIndex } from '@/lib/word-match';
+import { wordIndex, wordPattern } from '@/lib/word-match';
 
 export type Building = {
   // The location code the room data uses.
@@ -28,6 +28,10 @@ export const BUILDINGS: readonly BuildingEntry[] = [
       'INNOFEIT',
       'aneks na feit',
       'aneksot na feit',
+      'FEIT annex',
+      'FEEIT annex',
+      'aneksi i FEIT',
+      'FEIT ek binası',
     ],
     code: 'Анекс на ФЕИТ',
     googleCid: '7779452258757833087',
@@ -36,7 +40,17 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     nameKey: 'building.annexFeit',
   },
   {
-    aliases: ['Анекс на МФ', 'Анексот на МФ', 'aneks na mf', 'aneksot na mf'],
+    aliases: [
+      'Анекс на МФ',
+      'Анексот на МФ',
+      'aneks na mf',
+      'aneksot na mf',
+      'Mechanical Engineering annex',
+      'MF annex',
+      'aneksi i MF',
+      'MF ek binası',
+      'Makine Fakültesi ek binası',
+    ],
     code: 'Анекс на МФ',
     googleCid: '14238564012626842377',
     lat: 42.0041537,
@@ -44,7 +58,16 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     nameKey: 'building.annexMf',
   },
   {
-    aliases: ['Бараки', 'Барака', 'Бараките', 'baraki', 'baraka'],
+    aliases: [
+      'Бараки',
+      'Барака',
+      'Бараките',
+      'baraki',
+      'baraka',
+      'barracks',
+      'barakat',
+      'barakalar',
+    ],
     code: 'Бараки',
     googleCid: '15245054302554872475',
     lat: 42.004775,
@@ -61,6 +84,10 @@ export const BUILDINGS: readonly BuildingEntry[] = [
       'masinski',
       'masinskiot',
       'mashinski',
+      'Mechanical Engineering',
+      'Makinerisë',
+      'Makineri',
+      'Makine Fakültesi',
     ],
     code: 'МФ',
     googleCid: '1169850249242927949',
@@ -78,6 +105,9 @@ export const BUILDINGS: readonly BuildingEntry[] = [
       'pedagoski',
       'pedagoskiot',
       'pedagoshki',
+      'Faculty of Pedagogy',
+      'Pedagogjik',
+      'Pedagoji Fakültesi',
     ],
     code: 'ПФ',
     googleCid: '17916382581966404991',
@@ -86,7 +116,15 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     nameKey: 'building.pf',
   },
   {
-    aliases: ['ТМФ', 'Технолошко-металуршки', 'Технолошко-металуршкиот', 'tmf'],
+    aliases: [
+      'ТМФ',
+      'Технолошко-металуршки',
+      'Технолошко-металуршкиот',
+      'tmf',
+      'Technology and Metallurgy',
+      'Teknologjik-Metalurgjik',
+      'Teknoloji ve Metalurji',
+    ],
     code: 'ТМФ',
     googleCid: '11203061637219731591',
     lat: 42.0048366,
@@ -94,7 +132,15 @@ export const BUILDINGS: readonly BuildingEntry[] = [
     nameKey: 'building.tmf',
   },
   {
-    aliases: ['ФЕИТ', 'Факултет за електротехника', 'feit'],
+    aliases: [
+      'ФЕИТ',
+      'Факултет за електротехника',
+      'feit',
+      'FEEIT',
+      'Faculty of Electrical Engineering',
+      'Fakulteti i Elektroteknikës',
+      'Elektroteknik Fakültesi',
+    ],
     code: 'ФЕИТ',
     googleCid: '9328861669193526998',
     lat: 42.0049819,
@@ -115,12 +161,65 @@ export const BUILDINGS: readonly BuildingEntry[] = [
 const MAX_BUILDINGS = 2;
 
 // Asking where something is, in Cyrillic or Latin; stems start a word, so "академска" is not "каде".
-const WHERE_QUESTION =
-  /(?<!\p{Letter})(?:каде|kade|локациј|lokacij|мапа|mapa|стигн|stign|наоѓа|naogja|адреса|adresa|зграда|zgrada)/iu;
+const WHERE_QUESTION = wordPattern([
+  'каде',
+  'kade',
+  'локациј',
+  'lokacij',
+  'мапа',
+  'mapa',
+  'стигн',
+  'stign',
+  'наоѓа',
+  'naogja',
+  'адреса',
+  'adresa',
+  'зграда',
+  'zgrada',
+  // English
+  '(?:the|what|whose) address',
+  'building',
+  'how (?:can|do) (?:i|we) get to',
+  'how to get to',
+  'locat',
+  String.raw`map(?!\p{Letter})`,
+  'where',
+  // Albanian
+  'gjend[ei]',
+  'hart[aë]',
+  String.raw`ku(?!\p{Letter})`,
+  'ndërtes',
+  'ndodhe[nt]',
+  'vendndodh',
+  // Turkish
+  'adres',
+  String.raw`bina(?:da|s[ıi])?(?!\p{Letter})`,
+  'harita',
+  'konum',
+  'nas[ıi]l gid',
+  'nered',
+]);
 
 // Asking what a name means, as in "Што е ПФ".
-const WHAT_IS_QUESTION =
-  /(?<!\p{Letter})(?:што е|shto e|sto e|što e)(?!\p{Letter})/iu;
+const WHAT_IS_QUESTION = wordPattern(
+  [
+    'што е',
+    'shto e',
+    'sto e',
+    'što e',
+    // English
+    'what is',
+    "what['’]s",
+    // Albanian
+    "ç['’]është",
+    'cfare eshte',
+    'çfarë është',
+    // Turkish
+    'ne demek',
+    'nedir',
+  ],
+  true,
+);
 
 const isAnnex = (building: BuildingEntry): boolean =>
   building.code.startsWith('Анекс');

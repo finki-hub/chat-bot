@@ -8,15 +8,16 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 
-import type { ShownPayment } from '@/lib/widgets';
+import type { PaymentVariant, ShownPayment } from '@/lib/widgets';
 
 import { TitledCard } from '@/components/chat/info-cards';
 import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/ui/reveal';
 import { cardGrid } from '@/lib/card-grid';
 import { denars } from '@/lib/denars';
-import { type Translate } from '@/lib/i18n';
-import { useT } from '@/lib/use-language';
+import { isSingular, type Language, type Translate } from '@/lib/i18n';
+import { feeName, feeText } from '@/lib/locales/fee-names';
+import { useLanguage, useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 const COPIED_MS = 1_500;
@@ -184,6 +185,46 @@ const Variants = ({ payment }: { payment: ShownPayment }) => {
 // With variants, the price per item comes on top of theirs.
 const extraPrice = (payment: ShownPayment): string | undefined =>
   payment.variants === undefined ? undefined : payment.perItem;
+
+// Its names and notes in the reader's language. The data has them in Macedonian,
+// which the choice of cards needs.
+const translated = (
+  t: Translate,
+  language: Language,
+  payment: ShownPayment,
+): ShownPayment => {
+  const label = ({ credits, label: name }: PaymentVariant): string => {
+    if (credits === undefined) {
+      return feeName(language, name);
+    }
+
+    const word = isSingular(t, credits)
+      ? 'widgets.payment.credit'
+      : 'widgets.payment.credits';
+
+    return `${feeName(language, name)}, ${String(credits)} ${t(word)}`;
+  };
+  const { amountNote, named, perItem, title, variants, when } = payment;
+
+  return {
+    ...payment,
+    ...(amountNote !== undefined && {
+      amountNote: feeText(language, amountNote),
+    }),
+    named: (variants ?? [])
+      .filter((variant) => named.includes(variant.label))
+      .map((variant) => label(variant)),
+    ...(perItem !== undefined && { perItem: feeText(language, perItem) }),
+    title: feeName(language, title),
+    ...(variants !== undefined && {
+      variants: variants.map((variant) => ({
+        ...variant,
+        label: label(variant),
+      })),
+    }),
+    ...(when !== undefined && { when: feeText(language, when) }),
+  };
+};
 
 // The one price of the fee, if it has one.
 const price = (t: Translate, payment: ShownPayment): string | undefined =>
@@ -419,6 +460,8 @@ export const PaymentCards = ({
   payments: readonly ShownPayment[];
 }) => {
   const t = useT();
+  const language = useLanguage();
+  const shown = payments.map((payment) => translated(t, language, payment));
 
   return (
     <TitledCard
@@ -428,7 +471,7 @@ export const PaymentCards = ({
     >
       {payments.length > MAX_CARDS ? (
         <ul className="divide-y divide-border">
-          {payments.map((payment) => (
+          {shown.map((payment) => (
             <PaymentRow
               key={payment.url}
               payment={payment}
@@ -437,7 +480,7 @@ export const PaymentCards = ({
         </ul>
       ) : (
         <ul className={cardGrid(payments.length)}>
-          {payments.map((payment) => (
+          {shown.map((payment) => (
             <PaymentCard
               key={payment.url}
               payment={payment}
