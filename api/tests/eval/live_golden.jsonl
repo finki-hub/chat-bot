@@ -156,5 +156,10 @@
 {"id": "recordings-tool", "category": "tools", "query": "Има ли снимени предавања за Оперативни системи?", "must": [["2020"]], "tools": ["list_recordings", "get_course"]}
 {"id": "service-status-tool", "category": "tools", "query": "Дали моментално работи Courses?", "must": [["Courses"]], "tools": ["list_service_status"]}
 {"id": "similar-theses-tool", "category": "tools", "query": "Најди дипломски работи за чет-ботови.", "must": [["чет", "chat"]], "tools": ["find_theses", "get_diploma", "query_data"]}
+{"id": "electives-topic", "category": "courses", "query": "Сум трета година СИИС, кои изборни предмети со бази на податоци ги има во летен семестар?", "must": [["Складови на податоци"], ["Географски информациски"]], "must_not": ["Напредни бази"], "tools": ["query_data"]}
+{"id": "electives-three-year", "category": "courses", "query": "На тригодишни студии СИИС сум, кои изборни од бази на податоци ги има во 6. семестар?", "must": [["Напредни бази"], ["Складови на податоци"]], "tools": ["query_data"]}
+{"id": "electives-easy", "category": "courses", "query": "Лесни изборни предмети во 6. семестар на КН?", "must": [["Дигитални библиотеки"], ["Учење на далечина"]], "tools": ["query_data"]}
+{"id": "electives-broad", "category": "courses", "query": "Кои изборни предмети ги има во летен семестар?", "must": [["Криптографија"], ["Компјутерска графика"], ["Електронска и мобилна трговија"]], "tools": ["query_data"]}
+{"id": "elective-not-held", "category": "courses", "query": "Дали може да се запише Споделување и пресметување во толпа?", "must": [["не се држел", "не бил држен", "не е држен", "немал часови", "немало часови", "нема часови"]], "tools": ["get_course", "query_data"]}
 {"id": "doctoral-price", "category": "fees", "query": "Која е цената на докторски студии на ФИНКИ?", "must": [["4.750"]]}
 {"id": "doctoral-price-english", "category": "fees", "query": "How much do doctoral studies at FINKI cost?", "must": [["4,750", "4.750", "4750"]], "language": "en"}
