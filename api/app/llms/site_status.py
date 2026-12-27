@@ -7,6 +7,7 @@ from typing import Final
 from urllib.parse import urlsplit
 
 from app.llms import mcp
+from app.utils.language import albanian_or_turkish
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,8 @@ _DISTINCT_NAMES: Final = ("iKnow", "BigBlueButton", "EduVPN", "MRBS")
 _URL_RE: Final = re.compile(r"https?://\S+")
 # The note at the end of an answer, as `_note` writes it.
 _NOTE_RE: Final = re.compile(
-    r"\n\n⚠️ \*\*[^\n]+(?:моментално не работ|down right now)[^\n]*\Z",
+    r"\n\n⚠️ \*\*[^\n]+(?:моментално не работ|down right now"
+    r"|nuk pun(?:on|ojnë) për momentin|şu anda çalışmıyor)[^\n]*\Z",
 )
 _CYRILLIC_RE: Final = re.compile(r"[\u0400-\u04ff]")
 _LATIN_RE: Final = re.compile(r"[a-z]", re.IGNORECASE)
@@ -80,6 +82,15 @@ def _note(answer: str, names: list[str], status: Mapping[str, object]) -> str:
         details = [f"проверено на {checked}"] if checked else []
         details += [f"[статус]({url})"] if url else []
         text = f"⚠️ {_joined(names, 'и')} моментално {verb}"
+    elif (language := albanian_or_turkish(_URL_RE.sub("", answer))) == "sq":
+        verb = "punon" if len(names) == 1 else "punojnë"
+        details = [f"kontrolluar më {checked}"] if checked else []
+        details += [f"[statusi]({url})"] if url else []
+        text = f"⚠️ {_joined(names, 'dhe')} nuk {verb} për momentin"
+    elif language == "tr":
+        details = [f"kontrol: {checked}"] if checked else []
+        details += [f"[durum]({url})"] if url else []
+        text = f"⚠️ {_joined(names, 've')} şu anda çalışmıyor"
     else:
         verb = "is" if len(names) == 1 else "are"
         details = [f"checked {checked}"] if checked else []

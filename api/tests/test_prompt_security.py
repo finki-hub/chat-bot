@@ -114,3 +114,22 @@ def test_questions_that_may_be_english_get_the_answer_language_note(
     prompt = build_user_agent_prompt("Извор: Правилник", question)
 
     assert ("answer in English" in prompt) is noted
+
+
+@pytest.mark.parametrize(
+    ("question", "language"),
+    [
+        ("Sa kushton shkollimi për një vit?", "Albanian"),
+        ("Kur eshte provimi per Структурно програмирање?", "Albanian"),
+        ("Sınava nasıl kayıt olurum?", "Turkish"),
+        ("Sinava nasil kayit olurum?", "Turkish"),
+    ],
+)
+def test_albanian_and_turkish_questions_get_a_note_for_their_language(
+    question: str,
+    language: str,
+) -> None:
+    prompt = build_user_agent_prompt("Извор: Правилник", question)
+
+    assert f"Write the whole answer in {language}" in prompt
+    assert "answer in English" not in prompt

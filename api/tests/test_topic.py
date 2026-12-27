@@ -46,6 +46,15 @@ def test_follow_up_takes_the_topic_of_the_latest_question_that_has_one():
         ("How do I enroll in a course?", "en"),
         ("What about e-commerce?", "en"),
         ("2024?", "other"),
+        ("Kur është afati i ardhshëm i provimeve?", "sq"),
+        ("Kur eshte provimi i radhes?", "sq"),
+        ("A ka praktikë për studentët?", "sq"),
+        ("Bir yıllık öğrenim ücreti ne kadar?", "tr"),
+        ("Sinava kac kez girebilirim?", "tr"),
+        ("Öğrenciler için staj var mı?", "tr"),
+        # A name does not decide the language.
+        ("Koga ima konsultacii kaj Gëzim?", "mk"),
+        ("Who is professor Yıldız?", "en"),
     ],
 )
 def test_language_of_a_question(query, language):

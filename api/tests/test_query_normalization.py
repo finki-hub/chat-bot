@@ -114,9 +114,12 @@ def test_romanized_macedonian_variant_transliterates_macedonian(
         "Каде е службата?",
         "Kade e службата?",
         "sluzba",
+        "Kush e jep lëndën Calculus?",
+        "Bir sonraki sınav dönemi ne zaman?",
+        "Bir yillik ogrenim ucreti ne kadar?",
     ],
 )
-def test_romanized_macedonian_variant_skips_english_cyrillic_and_unmarked(
+def test_romanized_macedonian_variant_skips_other_languages_and_unmarked(
     query: str,
 ) -> None:
     assert romanized_macedonian_variant(query) is None

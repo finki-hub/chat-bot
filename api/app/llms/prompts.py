@@ -1,6 +1,6 @@
 from html import escape
 from pathlib import Path
-from typing import assert_never
+from typing import Final, assert_never
 
 from langchain_core.messages import (
     AIMessage,
@@ -11,6 +11,7 @@ from langchain_core.messages import (
 
 from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
+from app.utils.language import LatinLanguage, albanian_or_turkish
 from app.utils.topic import may_be_english
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
@@ -31,14 +32,37 @@ AGENT_WEB_SEARCH_PROMPT = _load_prompt("agent_tools_web_search.txt")
 _DISCORD_MARKDOWN_INSTRUCTIONS = _load_prompt("discord_format.txt")
 _WEB_MARKDOWN_INSTRUCTIONS = _load_prompt("web_format.txt")
 
+
 # The Macedonian context outweighs the system prompt's language rule, mostly at low
 # effort. Conditional, because short questions can be in either language.
-_ENGLISH_ANSWER_NOTE = (
-    "If the question above is in English, even when it contains Macedonian names, "
-    "answer in English, unless the user asked for another language in it or earlier in "
-    "the conversation. Keep official Macedonian names of requests, forms and "
-    "documents, with a short translation in brackets."
-)
+def _answer_language_note(language: str) -> str:
+    return (
+        f"If the question above is in {language}, even when it contains Macedonian "
+        f"names, answer in {language}, unless the user asked for another language in "
+        "it or earlier in the conversation. Keep official Macedonian names of "
+        "requests, forms and documents, with a short translation in brackets."
+    )
+
+
+_LATIN_LANGUAGES: Final[dict[LatinLanguage, str]] = {"sq": "Albanian", "tr": "Turkish"}
+
+
+def _language_note(question: str) -> str | None:
+    if language := albanian_or_turkish(question):
+        name = _LATIN_LANGUAGES[language]
+        # Without these, the answer stays Macedonian or mixes in its words.
+        return (
+            f"{_answer_language_note(name)} Write the whole answer in {name}, "
+            "translating the rest of what the sources say; only tool searches stay in "
+            "Macedonian."
+        )
+    if may_be_english(question):
+        # A greeting or a few words can be in any of them.
+        return (
+            f"{_answer_language_note('English')} The same goes for Albanian and "
+            "Turkish."
+        )
+    return None
 
 
 def markdown_instructions(interface: ChatInterface) -> str:
@@ -66,9 +90,8 @@ def build_user_agent_prompt(context: str, prompt: str) -> str:
 <user_question>
 {escaped_prompt}
 </user_question>"""
-    if may_be_english(prompt):
-        return f"{user_prompt}\n\n{_ENGLISH_ANSWER_NOTE}"
-    return user_prompt
+    note = _language_note(prompt)
+    return f"{user_prompt}\n\n{note}" if note else user_prompt
 
 
 def _escape_prompt_data(value: str) -> str:

@@ -21,6 +21,8 @@ from typing import Any, Final
 
 import httpx
 
+from app.utils.language import albanian_or_turkish
+
 _GOLDEN: Final = Path(__file__).with_name("live_golden.jsonl")
 _DEFAULT_URL: Final = "http://127.0.0.1:8880/chat/"
 # "1.500", "1 500" and "1500" are the same amount.
@@ -88,8 +90,8 @@ def _case(row: Any, path: str) -> LiveCase:
     if not must and not must_not:
         raise ValueError(f"{path}: a case needs must or must_not")
     language = row.get("language", "mk")
-    if language not in {"mk", "en", "any"}:
-        raise ValueError(f"{path}.language: expected mk, en or any")
+    if language not in {"mk", "en", "sq", "tr", "any"}:
+        raise ValueError(f"{path}.language: expected mk, en, sq, tr or any")
     history = tuple(row.get("history", []))
     if not all(
         isinstance(turn, dict)
@@ -149,6 +151,10 @@ def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
     ratio = _cyrillic_ratio(result.answer)
     if case.language == "mk" and ratio < _MK_MIN_CYRILLIC:
         failures.append(f"not Macedonian (cyrillic {ratio:.2f})")
+    if case.language in {"sq", "tr"} and (
+        ratio > _EN_MAX_CYRILLIC or albanian_or_turkish(result.answer) != case.language
+    ):
+        failures.append(f"not {case.language} (cyrillic {ratio:.2f})")
     if case.language == "en" and ratio > _EN_MAX_CYRILLIC:
         failures.append(f"not English (cyrillic {ratio:.2f})")
     if case.tools and not set(case.tools) & set(result.tools):
