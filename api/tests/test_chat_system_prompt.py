@@ -13,6 +13,7 @@ from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_CALENDAR_PROMPT,
     AGENT_COURSES_PROMPT,
+    AGENT_ELECTIVES_PROMPT,
     AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_STAFF_PROMPT,
@@ -278,6 +279,12 @@ def academic_calendar(query: str) -> str:
     return query
 
 
+@tool
+def query_data(query: str) -> str:
+    """Run a query."""
+    return query
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("loaded_tools", "rules"),
@@ -286,6 +293,7 @@ def academic_calendar(query: str) -> str:
         ([get_staff], {AGENT_STAFF_PROMPT}),
         ([list_payments], {AGENT_PAYMENTS_PROMPT}),
         ([academic_calendar], {AGENT_CALENDAR_PROMPT}),
+        ([query_data], {AGENT_ELECTIVES_PROMPT}),
         (
             [search_announcements, get_staff],
             {AGENT_ANNOUNCEMENTS_PROMPT, AGENT_STAFF_PROMPT},
@@ -324,6 +332,7 @@ async def test_tool_rules_follow_tool_availability(
     tool_rules = {
         AGENT_ANNOUNCEMENTS_PROMPT,
         AGENT_CALENDAR_PROMPT,
+        AGENT_ELECTIVES_PROMPT,
         AGENT_PAYMENTS_PROMPT,
         AGENT_STAFF_PROMPT,
     }
