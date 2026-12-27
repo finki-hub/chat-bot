@@ -27,8 +27,10 @@ from app.llms.provider_credentials import (
 from app.llms.query_transform import QUERY_TRANSFORM_MAX_TOKENS, transform_query
 from app.schemas.chat_title import ChatTitleResponse, ChatTitleSchema
 from app.utils.auth import verify_api_key
+from app.utils.language import LANGUAGE_NAMES
 from app.utils.posthog_client import capture
 from app.utils.settings import Settings
+from app.utils.topic import language_is_unclear
 
 logger = logging.getLogger(__name__)
 
@@ -235,10 +237,18 @@ async def generate_chat_title(
         return _fallback_title(payload, "no_model", None)
     selected_model, credentials = selection
     prompt = _build_title_prompt(payload.transcript)
+    system_prompt = _TITLE_SYSTEM_PROMPT
+    if payload.language not in {None, "mk"} and language_is_unclear(
+        payload.first_user_text
+    ):
+        system_prompt += (
+            "\n\nIf the language of the user's first message is unclear, write the "
+            f"title in {LANGUAGE_NAMES[payload.language]}."
+        )
     raw_title = await transform_query(
         prompt,
         selected_model,
-        system_prompt=_TITLE_SYSTEM_PROMPT,
+        system_prompt=system_prompt,
         temperature=0.2,
         top_p=1.0,
         max_tokens=QUERY_TRANSFORM_MAX_TOKENS,

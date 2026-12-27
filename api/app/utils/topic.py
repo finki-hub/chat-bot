@@ -6,7 +6,7 @@ from typing import Literal
 from unicodedata import combining, name, normalize
 
 from app.llms.query_normalization import romanized_macedonian_variant
-from app.utils.language import ENGLISH_WORDS, albanian_or_turkish
+from app.utils.language import ENGLISH_WORDS, MACEDONIAN_WORDS, albanian_or_turkish
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
@@ -363,6 +363,25 @@ def may_be_english(query: str) -> bool:
         return False
     words = _LATIN_WORD_RE.findall(query.casefold())
     return not ENGLISH_WORDS.isdisjoint(words) or classify_language(query) == "en"
+
+
+def language_is_unclear(query: str) -> bool:
+    """Whether ``query`` has no words that tell its language, as in "315?" or "MIS".
+
+    A single word can be shared: "po" is also Albanian for "yes"."""
+    lowered = query.casefold()
+    language = classify_language(lowered)
+    if language == "other":
+        return True
+    plain = "".join(ch for ch in normalize("NFKD", lowered) if not combining(ch))
+    words = _LATIN_WORD_RE.findall(plain)
+    if language == "mk":
+        return (
+            len(words) == 1
+            and classify_script(query) == "latin"
+            and MACEDONIAN_WORDS.isdisjoint(words)
+        )
+    return language == "en" and ENGLISH_WORDS.isdisjoint(words)
 
 
 def classify_script(query: str) -> QueryScript:

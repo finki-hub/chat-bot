@@ -18,6 +18,7 @@ from app.llms.models import (
     parse_chat_model,
 )
 from app.llms.query_modes import QueryTransformMode
+from app.utils.language import SiteLanguage
 
 ChatInterface = Literal["discord", "web"]
 
@@ -76,6 +77,14 @@ class ChatSchema(BaseModel):
         description=(
             "The client interface that will render the answer. Discord supports "
             "limited Markdown; web supports full Markdown, including tables."
+        ),
+    )
+    language: SiteLanguage | None = Field(
+        None,
+        examples=["mk", "en", "sq", "tr"],
+        description=(
+            "The language selected in the client. The answer follows the language of "
+            "the question, and this one only when that is unclear."
         ),
     )
     discord_context: DiscordContext | None = Field(

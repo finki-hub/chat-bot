@@ -2,6 +2,7 @@ import logging
 from uuid import UUID
 
 import anyio
+import pytest
 from anyio import lowlevel
 
 from app.api import chat_title
@@ -267,3 +268,38 @@ def test_query_transform_logs_metadata_without_raw_query(monkeypatch, caplog):
 
     assert "private student question" not in caplog.text
     assert "query_length" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("question", "language", "noted"),
+    [
+        ("315?", "tr", True),
+        ("315?", "mk", False),
+        ("315?", None, False),
+        ("Каде е 315?", "tr", False),
+    ],
+)
+def test_chat_title_uses_the_selected_language_when_the_question_is_unclear(
+    monkeypatch,
+    question,
+    language,
+    noted,
+):
+    prompts: list[str] = []
+
+    async def fake_transform_query(query: str, model: Model, **options: object) -> str:
+        prompts.append(str(options["system_prompt"]))
+        return "315"
+
+    monkeypatch.setattr(chat_title, "transform_query", fake_transform_query)
+    monkeypatch.setattr(chat_title, "has_provider_credential", lambda *args: True)
+    payload = ChatTitleSchema(
+        user_id=None,
+        messages=[ConversationTurn(role="user", content=question)],
+        language=language,
+        query_transform_model="qwen3:14b-q4_K_M",
+    )
+
+    anyio.run(chat_title.generate_chat_title, payload)
+
+    assert ("title in Turkish" in prompts[0]) is noted
