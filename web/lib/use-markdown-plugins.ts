@@ -23,7 +23,11 @@ const LAZY_PLUGINS: ReadonlyArray<{
   },
   {
     load: async () => {
-      const { math } = await import('@streamdown/math');
+      // Without its styles a formula shows twice.
+      const [{ math }] = await Promise.all([
+        import('@streamdown/math'),
+        import('katex/dist/katex.min.css'),
+      ]);
       return { math };
     },
     name: 'math',
