@@ -62,6 +62,7 @@ const EVENT_PROPERTIES = new Map(
     chat_stopped: ['inference_model', 'response_id', 'trigger'],
     citation_clicked: ['citation_ref', 'source_count'],
     conversation_exported: ['message_count'],
+    conversation_resumed: [],
     follow_up_clicked: ['position', 'response_id', 'suggestion_count'],
     question_edited: ['message_count', 'message_index'],
     question_queued: [],
