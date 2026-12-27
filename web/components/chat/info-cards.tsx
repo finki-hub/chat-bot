@@ -473,7 +473,7 @@ const DARK_MAP =
 // cover a good part of it.
 const MapPicture = ({ building }: { building: Building }) => (
   <a
-    // The link under the map has the same address and a name.
+    // The same address is under the map or in the answer, as a named link.
     aria-hidden="true"
     className="relative block sm:hidden"
     href={googleMapsUrl(building)}

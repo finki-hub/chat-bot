@@ -233,7 +233,7 @@ export const googleMapsUrl = (building: Building): string =>
   `https://maps.google.com/?cid=${building.googleCid}`;
 
 // A saved OpenStreetMap picture with the building in the middle: 960x240 pixels
-// of its zoom 18 tiles. A new building needs its own.
+// of its zoom 18 tiles. A new or moved building needs a new one.
 export const mapPictureUrl = (building: Building): string =>
   `/maps/${building.googleCid}.webp`;
 
