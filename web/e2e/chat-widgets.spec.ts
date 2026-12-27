@@ -568,6 +568,16 @@ test.describe('chat widgets', () => {
       expect(overflow).toBeLessThanOrEqual(0);
       // All of them within one screen.
       expect(height).toBeLessThan(740);
+
+      // With larger text the link goes below the title instead of over it.
+      await page.addStyleTag({ content: 'html { font-size: 20px }' });
+      const longTitle = await card
+        .getByText('Специфики на студиска програма')
+        .boundingBox();
+      const link = await card.getByRole('link').first().boundingBox();
+      expect(link?.y).toBeGreaterThanOrEqual(
+        (longTitle?.y ?? 0) + (longTitle?.height ?? Infinity),
+      );
     } finally {
       await server.close();
     }

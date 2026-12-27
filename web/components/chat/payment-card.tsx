@@ -327,11 +327,12 @@ const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
       aria-label={payment.title}
       className="min-w-0 px-3 py-2"
     >
-      <div className="flex items-center gap-3">
+      {/* With larger text the link goes below the title instead of over it. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button
           aria-controls={detailsId}
           aria-expanded={expanded}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex min-h-11 min-w-0 flex-[1_1_7.5rem] items-center gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={() => {
             setExpanded(!expanded);
           }}
@@ -363,7 +364,7 @@ const PaymentRow = ({ payment }: { payment: ShownPayment }) => {
         </button>
         <Button
           asChild
-          className="shrink-0 pointer-coarse:min-h-11"
+          className="ml-auto shrink-0 pointer-coarse:min-h-11"
           size="sm"
           variant="outline"
         >
