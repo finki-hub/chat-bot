@@ -90,7 +90,7 @@ const Fact = ({ label, value }: { label: string; value: string }) => {
 
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dt className="text-[0.6875rem] text-muted-foreground">{label}</dt>
       <dd className="text-sm font-medium break-words tabular-nums">
         {value}
         {copyable === undefined ? null : (
@@ -246,7 +246,7 @@ const PaymentCard = ({ payment }: { payment: ShownPayment }) => {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-semibold">{payment.title}</span>
         {payment.when === undefined ? null : (
-          <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-foreground/80">
+          <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
             {payment.when}
           </span>
         )}

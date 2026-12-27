@@ -121,7 +121,7 @@ export const CitationRef = ({
       <PopoverTrigger asChild>
         <button
           aria-label={`${t('sources.cite')} ${ref}: ${source.title}`}
-          className="relative ml-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 before:content-[attr(data-number)] after:absolute after:-inset-2 after:content-[''] items-center justify-center rounded-full bg-muted px-1 align-middle text-[10px] font-medium leading-none tabular-nums text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative ml-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 before:content-[attr(data-number)] after:absolute after:-inset-2 after:content-[''] items-center justify-center rounded-full bg-muted px-1 align-middle text-[0.625rem] font-medium leading-none tabular-nums text-muted-foreground transition-colors hover:bg-primary/15 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           // Drawn by the stylesheet, so an exported table's cells leave it out.
           data-number={ref}
           data-testid="citation"

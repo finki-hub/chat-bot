@@ -213,7 +213,7 @@ const DiagnosticsCard = ({
             <DiagnosticsRow
               label={t('diagnostics.traceId')}
               value={traceId}
-              valueClassName="max-w-44 break-all text-right font-mono text-[11px] leading-snug"
+              valueClassName="max-w-44 break-all text-right font-mono text-[0.6875rem] leading-snug"
             />
           ) : null}
         </DiagnosticsGroup>

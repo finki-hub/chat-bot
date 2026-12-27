@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 
 const Fact = ({ label, value }: { label: string; value: string }) => (
   <div className="min-w-0">
-    <dt className="text-[11px] text-muted-foreground">{label}</dt>
+    <dt className="text-[0.6875rem] text-muted-foreground">{label}</dt>
     <dd className="break-words text-sm font-medium tabular-nums">{value}</dd>
   </div>
 );
@@ -42,7 +42,7 @@ const Programs = ({
       {programs.map((program) => (
         <span
           className={cn(
-            'rounded px-1.5 py-px text-[11px] font-medium',
+            'rounded px-1.5 py-px text-[0.6875rem] font-medium',
             mandatory
               ? 'bg-primary/10 text-primary'
               : 'bg-muted text-foreground/80',
@@ -359,7 +359,7 @@ export const CourseCard = ({
               {course.name}
             </span>
             {course.abbreviation === undefined ? null : (
-              <span className="rounded bg-muted px-1.5 py-px text-[11px] font-medium text-foreground/80">
+              <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
                 {course.abbreviation}
               </span>
             )}
