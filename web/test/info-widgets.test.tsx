@@ -8,6 +8,7 @@ import {
   semesterCalendar,
   semesterProgress,
 } from '@/lib/calendar';
+import { translators } from '@/lib/i18n';
 import {
   type ChatWidget,
   type ConsultationsWidget,
@@ -362,7 +363,7 @@ describe('calendar files', () => {
   const NOW = new Date('2026-12-01T10:00:00Z');
 
   it('adds each consultation as a one-off event in Skopje time', () => {
-    const calendar = consultationsCalendar(consultations, NOW);
+    const calendar = consultationsCalendar(translators.mk, consultations, NOW);
 
     expect(calendar).toContain('DTSTART;TZID=Europe/Skopje:20261201T140000');
     expect(calendar).toContain('SUMMARY:Консултации: Бобан Јоксимоски');
@@ -371,7 +372,7 @@ describe('calendar files', () => {
   });
 
   it('adds the semester dates as all-day events', () => {
-    const calendar = semesterCalendar(winter, NOW);
+    const calendar = semesterCalendar(translators.mk, winter, NOW);
 
     expect(calendar).toContain('DTSTART;VALUE=DATE:20260915');
     expect(calendar).toContain('DTEND;VALUE=DATE:20260924');

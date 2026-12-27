@@ -1,17 +1,19 @@
 import type { MessageDiagnostics } from '@/lib/api-types';
+import type { Translate } from '@/lib/i18n';
 
 import { toolCallLabel, toolCallShortLabel } from '@/lib/search-status';
 
 type ToolTime = { count: number; label: string; ms: number };
 
 // One row per label in first-use order; several tools can share a label.
-export const toolTimes = ({
-  tools = [],
-}: MessageDiagnostics): readonly ToolTime[] => {
+export const toolTimes = (
+  t: Translate,
+  { tools = [] }: MessageDiagnostics,
+): readonly ToolTime[] => {
   const rows: ToolTime[] = [];
 
   for (const { ms, name } of tools) {
-    const label = toolCallShortLabel(name) ?? toolCallLabel(name);
+    const label = toolCallShortLabel(t, name) ?? toolCallLabel(t, name);
     const seen = rows.find((row) => row.label === label);
 
     if (seen === undefined) {

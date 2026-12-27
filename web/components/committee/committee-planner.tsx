@@ -9,6 +9,7 @@ import type {
   CommitteeResponse,
   Professor,
 } from '@/lib/committee-types';
+import type { TKey, Translate } from '@/lib/i18n';
 
 import { AlternativesSection } from '@/components/committee/committee-alternatives';
 import { CopyButton } from '@/components/committee/committee-copy-button';
@@ -22,6 +23,7 @@ import {
   PersonActions,
   RefinementBar,
 } from '@/components/committee/committee-refinements';
+import { LanguageMenu } from '@/components/shell/language-menu';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -30,7 +32,7 @@ import {
   readCommitteeDraft,
   writeCommitteeDraft,
 } from '@/lib/committee-draft';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 const MEMBER_OPTIONS = 3;
@@ -64,12 +66,14 @@ const confidenceLevel = (reasons: string[]): 'high' | 'low' | 'medium' => {
 };
 
 const CONFIDENCE_MESSAGES = {
-  high: t('committee.confidence.high'),
-  low: t('committee.confidence.low'),
-  medium: t('committee.confidence.medium'),
-};
+  high: 'committee.confidence.high',
+  low: 'committee.confidence.low',
+  medium: 'committee.confidence.medium',
+} as const;
 
 const ConfidenceNote = ({ reasons }: { reasons: string[] }) => {
+  const t = useT();
+
   const level = confidenceLevel(reasons);
 
   return (
@@ -82,12 +86,16 @@ const ConfidenceNote = ({ reasons }: { reasons: string[] }) => {
       )}
       data-testid="committee-confidence"
     >
-      {CONFIDENCE_MESSAGES[level]}
+      {t(CONFIDENCE_MESSAGES[level])}
     </p>
   );
 };
 
-const buildMentorMessage = (form: FormState, mentor: string): string => {
+const buildMentorMessage = (
+  t: Translate,
+  form: FormState,
+  mentor: string,
+): string => {
   const abstract = form.abstract.trim();
 
   return [
@@ -99,7 +107,11 @@ const buildMentorMessage = (form: FormState, mentor: string): string => {
   ].join('\n\n');
 };
 
-const buildSummary = (form: FormState, response: CommitteeResponse): string => {
+const buildSummary = (
+  t: Translate,
+  form: FormState,
+  response: CommitteeResponse,
+): string => {
   const mentorLabel = response.mentor_is_given
     ? t('committee.result.yourMentor')
     : t('committee.result.mentorLabel');
@@ -172,11 +184,15 @@ const isMentorError = (detail: string): boolean =>
 
 type SubmissionState =
   | { form: FormState; kind: 'success'; response: CommitteeResponse }
-  | { kind: 'error'; message: string; status?: number }
+  // The API's own explanation, or the key of one of our texts.
+  | { kind: 'error'; message: string | { key: TKey }; status?: number }
   | { kind: 'idle' }
   | { kind: 'loading' };
 
-const errorState = (message: string, status?: number): SubmissionState => ({
+const errorState = (
+  message: string | { key: TKey },
+  status?: number,
+): SubmissionState => ({
   kind: 'error',
   message,
   status,
@@ -184,17 +200,20 @@ const errorState = (message: string, status?: number): SubmissionState => ({
 
 const parseValidationError = async (
   response: Response,
-): Promise<{ mentorError: boolean; message: string }> => {
+): Promise<{ mentorError: boolean; message: string | { key: TKey } }> => {
   const data = (await response.json()) as { detail?: unknown };
   const detail = typeof data.detail === 'string' ? data.detail : '';
 
   if (detail !== '' && isMentorError(detail)) {
-    return { mentorError: true, message: t('committee.error.unknownMentor') };
+    return {
+      mentorError: true,
+      message: { key: 'committee.error.unknownMentor' },
+    };
   }
 
   return {
     mentorError: false,
-    message: detail || t('committee.error.invalidRequest'),
+    message: detail || { key: 'committee.error.invalidRequest' },
   };
 };
 
@@ -203,6 +222,8 @@ const isDegenerateResponse = (response: CommitteeResponse): boolean =>
   (!response.mentor_is_given && response.mentor.name === '');
 
 export const CommitteePlanner = () => {
+  const t = useT();
+
   const resultRef = useRef<HTMLDivElement>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
 
@@ -314,17 +335,21 @@ export const CommitteePlanner = () => {
       if (isStale()) return;
 
       if (response.status === 400) {
-        setSubmission(errorState(t('committee.error.invalidRequest'), 400));
+        setSubmission(
+          errorState({ key: 'committee.error.invalidRequest' }, 400),
+        );
         return;
       }
 
       if (response.status === 404) {
-        setSubmission(errorState(t('committee.error.notFound'), 404));
+        setSubmission(errorState({ key: 'committee.error.notFound' }, 404));
         return;
       }
 
       if (response.status === 429) {
-        setSubmission(errorState(t('committee.error.tooManyRequests'), 429));
+        setSubmission(
+          errorState({ key: 'committee.error.tooManyRequests' }, 429),
+        );
         return;
       }
 
@@ -337,7 +362,7 @@ export const CommitteePlanner = () => {
       }
 
       if (!response.ok) {
-        setSubmission(errorState(t('committee.error.networkError')));
+        setSubmission(errorState({ key: 'committee.error.networkError' }));
         return;
       }
 
@@ -345,7 +370,7 @@ export const CommitteePlanner = () => {
       if (isStale()) return;
 
       if (isDegenerateResponse(responseData)) {
-        setSubmission(errorState(t('committee.error.emptyCommittee')));
+        setSubmission(errorState({ key: 'committee.error.emptyCommittee' }));
         return;
       }
 
@@ -356,7 +381,7 @@ export const CommitteePlanner = () => {
       });
     } catch {
       if (isStale()) return;
-      setSubmission(errorState(t('committee.error.networkError')));
+      setSubmission(errorState({ key: 'committee.error.networkError' }));
     }
   };
 
@@ -475,15 +500,18 @@ export const CommitteePlanner = () => {
           <ArrowLeft className="size-4" />
           {t('committee.backToChat')}
         </Link>
-        <a
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          href="https://diplomski.finki.ukim.mk/"
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <GraduationCap className="size-4" />
-          {t('committee.diplomasLink')}
-        </a>
+        <div className="flex items-center gap-2">
+          <a
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            href="https://diplomski.finki.ukim.mk/"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <GraduationCap className="size-4" />
+            {t('committee.diplomasLink')}
+          </a>
+          <LanguageMenu />
+        </div>
       </div>
 
       <header className="mb-6 flex items-start gap-3 sm:mb-8 sm:gap-4">
@@ -551,7 +579,9 @@ export const CommitteePlanner = () => {
             data-testid="committee-error"
             role="alert"
           >
-            {submission.message}
+            {typeof submission.message === 'string'
+              ? submission.message
+              : t(submission.message.key)}
           </div>
         ) : null}
 
@@ -625,6 +655,7 @@ export const CommitteePlanner = () => {
                 <CopyButton
                   getText={() =>
                     buildMentorMessage(
+                      t,
                       submission.form,
                       submission.response.mentor.name,
                     )
@@ -633,7 +664,7 @@ export const CommitteePlanner = () => {
                 />
                 <CopyButton
                   getText={() =>
-                    buildSummary(submission.form, submission.response)
+                    buildSummary(t, submission.form, submission.response)
                   }
                   label={t('committee.copySummary')}
                 />

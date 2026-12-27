@@ -2,11 +2,13 @@ import { Globe } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { composerToggleClass } from '@/lib/composer-toggle';
-import { t } from '@/lib/i18n';
 import { useUiStore } from '@/lib/ui-store';
+import { useT } from '@/lib/use-language';
 
 // Off by default; the choice is remembered like the model and reasoning.
 export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
+  const t = useT();
+
   const webSearch = useUiStore((s) => s.webSearch);
   const setWebSearch = useUiStore((s) => s.setWebSearch);
 

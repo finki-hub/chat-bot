@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TimetableWidget } from '@/lib/widgets';
 
 import { kindLabel, timetableCalendar } from '@/lib/calendar';
+import { translators } from '@/lib/i18n';
 
 // eslint-disable-next-line unicorn/prefer-temporal -- browser support is required here.
 const NOW = new Date('2026-12-01T10:00:00Z');
@@ -31,7 +32,9 @@ const unfold = (calendar: string): string => calendar.replaceAll('\r\n ', '');
 
 describe('timetableCalendar', () => {
   it('repeats each class weekly from its first day until the semester ends', () => {
-    const calendar = unfold(timetableCalendar(widget, NOW) ?? '');
+    const calendar = unfold(
+      timetableCalendar(translators.mk, widget, NOW) ?? '',
+    );
 
     expect(calendar).toContain('BEGIN:VTIMEZONE\r\nTZID:Europe/Skopje');
     expect(calendar).toContain('DTSTART;TZID=Europe/Skopje:20261014T100000');
@@ -49,8 +52,10 @@ describe('timetableCalendar', () => {
 
   it('leaves out the days without classes', () => {
     const calendar = unfold(
-      timetableCalendar({ ...widget, daysOff: ['2027-01-06', '2027-01-07'] }) ??
-        '',
+      timetableCalendar(translators.mk, {
+        ...widget,
+        daysOff: ['2027-01-06', '2027-01-07'],
+      }) ?? '',
     );
 
     expect(calendar).toContain('EXDATE;TZID=Europe/Skopje:20270106T100000');
@@ -58,7 +63,7 @@ describe('timetableCalendar', () => {
   });
 
   it('keeps every line within 75 octets and ends lines with CRLF', () => {
-    const calendar = timetableCalendar(widget, NOW) ?? '';
+    const calendar = timetableCalendar(translators.mk, widget, NOW) ?? '';
     const encoder = new TextEncoder();
 
     expect(calendar.endsWith('END:VCALENDAR\r\n')).toBe(true);
@@ -73,22 +78,30 @@ describe('timetableCalendar', () => {
       ...entry,
       day: 'Сабота' as const,
     }));
-    const calendar = timetableCalendar({ ...widget, entries: saturday }, NOW);
+    const calendar = timetableCalendar(
+      translators.mk,
+      { ...widget, entries: saturday },
+      NOW,
+    );
 
     expect(calendar).toContain('DTSTART;TZID=Europe/Skopje:20261010T100000');
   });
 
   it('has no file without semester dates', () => {
     expect(
-      timetableCalendar({ entries: widget.entries, type: 'timetable' }, NOW),
+      timetableCalendar(
+        translators.mk,
+        { entries: widget.entries, type: 'timetable' },
+        NOW,
+      ),
     ).toBeNull();
   });
 });
 
 describe('kindLabel', () => {
   it('spells out known class kinds and keeps unknown ones', () => {
-    expect(kindLabel('ав')).toBe('Аудиториски вежби');
-    expect(kindLabel('к')).toBe('к');
-    expect(kindLabel(undefined)).toBeUndefined();
+    expect(kindLabel(translators.mk, 'ав')).toBe('Аудиториски вежби');
+    expect(kindLabel(translators.mk, 'к')).toBe('к');
+    expect(kindLabel(translators.mk, undefined)).toBeUndefined();
   });
 });

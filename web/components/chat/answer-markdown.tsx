@@ -13,7 +13,8 @@ import {
   remarkRepeatedCitations,
 } from '@/lib/citations';
 import { FADE_WORD_TAG, remarkFadeWords } from '@/lib/fade-words';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { useStreamedHere } from '@/lib/use-streamed-here';
 import { remarkYearBars, YEAR_BAR_TAG } from '@/lib/year-bars';
 
@@ -55,20 +56,21 @@ const components = {
 const controls = {
   table: { csvSeparator: 'auto' },
 } satisfies NonNullable<MessageResponseProps['controls']>;
-const translations = {
-  close: t('table.close'),
-  copied: t('table.copied'),
-  copyTable: t('table.copy'),
-  copyTableAsCsv: t('table.copyCsv'),
-  copyTableAsMarkdown: t('table.copyMarkdown'),
-  copyTableAsTsv: t('table.copyTsv'),
-  downloadTable: t('table.download'),
-  downloadTableAsCsv: t('table.downloadCsv'),
-  downloadTableAsMarkdown: t('table.downloadMarkdown'),
-  exitFullscreen: t('table.exitFullscreen'),
-  tableFormatCsv: t('table.formatCsv'),
-  viewFullscreen: t('table.fullscreen'),
-} satisfies NonNullable<MessageResponseProps['translations']>;
+const tableTranslations = (t: Translate) =>
+  ({
+    close: t('table.close'),
+    copied: t('table.copied'),
+    copyTable: t('table.copy'),
+    copyTableAsCsv: t('table.copyCsv'),
+    copyTableAsMarkdown: t('table.copyMarkdown'),
+    copyTableAsTsv: t('table.copyTsv'),
+    downloadTable: t('table.download'),
+    downloadTableAsCsv: t('table.downloadCsv'),
+    downloadTableAsMarkdown: t('table.downloadMarkdown'),
+    exitFullscreen: t('table.exitFullscreen'),
+    tableFormatCsv: t('table.formatCsv'),
+    viewFullscreen: t('table.fullscreen'),
+  }) satisfies NonNullable<MessageResponseProps['translations']>;
 
 // An assistant answer: Markdown whose `[N]` markers become source chips.
 export const AnswerMarkdown = ({
@@ -78,6 +80,8 @@ export const AnswerMarkdown = ({
   MessageResponseProps,
   'allowedTags' | 'components' | 'controls' | 'remarkPlugins' | 'translations'
 >) => {
+  const t = useT();
+
   const animating = props.isAnimating === true;
   const written = useStreamedHere(animating);
   const finishedPlugins = written
@@ -95,7 +99,7 @@ export const AnswerMarkdown = ({
       components={components}
       controls={controls}
       remarkPlugins={animating ? fadingRemarkPlugins : finishedPlugins}
-      translations={translations}
+      translations={tableTranslations(t)}
     >
       {children}
     </MessageResponse>

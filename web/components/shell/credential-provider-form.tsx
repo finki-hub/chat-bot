@@ -14,7 +14,7 @@ import type { ChatCredentialPublic } from '@/lib/api-types';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type CredentialProviderFormProps = {
   readonly busy: boolean;
@@ -48,6 +48,8 @@ const BaseUrlField = ({
   readonly placeholder: string;
   readonly value: string;
 }) => {
+  const t = useT();
+
   const inputId = `${fieldId}-base-url`;
   const descriptionId = `${fieldId}-base-url-description`;
   const errorId = `${fieldId}-base-url-error`;
@@ -115,6 +117,8 @@ export const CredentialProviderForm = ({
   onDelete,
   onFieldChange,
 }: CredentialProviderFormProps) => {
+  const t = useT();
+
   const fieldId = useId();
   const apiKeyId = `${fieldId}-api-key`;
   const apiKeyDescriptionId = `${fieldId}-api-key-description`;

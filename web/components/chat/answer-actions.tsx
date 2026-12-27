@@ -15,9 +15,10 @@ import { ControlTooltip } from '@/components/ui/icon-controls';
 import { analytics } from '@/lib/analytics';
 import { useCitations } from '@/lib/citation-context';
 import { renumberText } from '@/lib/citations';
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 import { answerText } from '@/lib/message-parts';
 import { withSourceList } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 export type AnswerActionsProps = {
@@ -49,6 +50,7 @@ const sendDislikeDetails = async (
 };
 
 const copyableText = (
+  t: Translate,
   message: MyUIMessage,
   citations: ReturnType<typeof useCitations>,
 ): string => {
@@ -68,6 +70,8 @@ export const AnswerActions = ({
   pending = false,
   regenerateDisabled = false,
 }: AnswerActionsProps) => {
+  const t = useT();
+
   const responseId = message.metadata?.responseId;
   const [copied, setCopied] = useState(false);
   const [vote, setVote] = useState<FeedbackType | null>(
@@ -83,7 +87,7 @@ export const AnswerActions = ({
     return null;
   }
 
-  const text = copyableText(message, citations);
+  const text = copyableText(t, message, citations);
   const votingDisabled = pending || submittingFeedback;
 
   const copy = async (): Promise<void> => {

@@ -12,7 +12,6 @@ import type { StopOrder, StopTrigger } from '@/lib/use-stop-chat';
 import { fireAndForget } from '@/lib/async';
 import { markUsed } from '@/lib/conversation-activity';
 import { writeConversationAddress } from '@/lib/conversation-address';
-import { t } from '@/lib/i18n';
 import { deriveTitle } from '@/lib/messages';
 import {
   ChatConversationRequestError,
@@ -23,6 +22,7 @@ import {
   saveChatConversation,
   StopChatStreamError,
 } from '@/lib/transport';
+import { useT } from '@/lib/use-language';
 
 type UseConversationManagementOptions = {
   readonly convoIdRef: RefObject<null | string>;
@@ -58,6 +58,8 @@ export const useConversationManagement = ({
   status,
   titleNewChat,
 }: UseConversationManagementOptions) => {
+  const t = useT();
+
   const resetActiveConversation = useCallback(() => {
     preserveEmptyHydrationIdRef.current = null;
     setActiveId(null);
@@ -96,7 +98,7 @@ export const useConversationManagement = ({
       let cid = existing;
       let expectedTitle: null | string = null;
       if (!existing) {
-        expectedTitle = deriveTitle(text);
+        expectedTitle = deriveTitle(t, text);
         cid = crypto.randomUUID();
         try {
           await saveChatConversation({
@@ -142,6 +144,7 @@ export const useConversationManagement = ({
       return true;
     },
     [
+      t,
       titleNewChat,
       convoIdRef,
       model,

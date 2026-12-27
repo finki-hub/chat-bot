@@ -1,12 +1,12 @@
 "use client"
 
+import { useT } from '@/lib/use-language';
 import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { t } from "@/lib/i18n"
 
 function Dialog({
   ...props
@@ -56,6 +56,8 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const t = useT();
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -100,6 +102,8 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const t = useT();
+
   return (
     <div
       data-slot="dialog-footer"

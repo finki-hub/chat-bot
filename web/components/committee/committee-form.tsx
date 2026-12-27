@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { STUDY_PROGRAMS } from '@/lib/committee-programs';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 type CommitteeFormProps = {
@@ -42,19 +42,23 @@ const OptionalLabel = ({
 }: {
   children: string;
   htmlFor: string;
-}) => (
-  <div className="flex items-baseline justify-between gap-2">
-    <label
-      className="text-sm font-medium text-foreground"
-      htmlFor={htmlFor}
-    >
-      {children}
-    </label>
-    <span className="text-xs text-muted-foreground">
-      {t('committee.optional')}
-    </span>
-  </div>
-);
+}) => {
+  const t = useT();
+
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <label
+        className="text-sm font-medium text-foreground"
+        htmlFor={htmlFor}
+      >
+        {children}
+      </label>
+      <span className="text-xs text-muted-foreground">
+        {t('committee.optional')}
+      </span>
+    </div>
+  );
+};
 
 export const CommitteeForm = ({
   form,
@@ -73,6 +77,8 @@ export const CommitteeForm = ({
   submitting,
   titleError,
 }: CommitteeFormProps) => {
+  const t = useT();
+
   const titleId = 'committee-title';
   const abstractId = 'committee-abstract';
   const researchAreaId = 'committee-research-area';

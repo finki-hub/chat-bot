@@ -1,8 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { SITE_TITLE } from '@/lib/site-metadata';
+import { mk } from '@/lib/locales/mk';
 import { useDocumentTitle } from '@/lib/use-document-title';
+
+const SITE_TITLE = mk['app.pageTitle'];
 
 const TITLE = 'Школарина';
 const READY = '✓ Одговорот е готов';

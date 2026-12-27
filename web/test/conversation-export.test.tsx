@@ -8,6 +8,9 @@ import {
   conversationMarkdown,
   exportFileName,
 } from '@/lib/conversation-export';
+import { translators } from '@/lib/i18n';
+
+const t = translators.mk;
 
 vi.mock('@/lib/analytics', () => ({
   analytics: { capture: vi.fn<() => void>() },
@@ -54,7 +57,7 @@ const FAILED: MyUIMessage = {
 describe('conversationMarkdown', () => {
   it('keeps questions and answers, renumbers citations and lists sources', () => {
     expect(
-      conversationMarkdown('Упис', [QUESTION, ANSWER, QUESTION, FAILED]),
+      conversationMarkdown(t, 'Упис', [QUESTION, ANSWER, QUESTION, FAILED]),
     ).toBe(
       [
         '# Упис',
@@ -91,7 +94,7 @@ describe('exportFileName', () => {
     ['а'.repeat(120), `${'а'.repeat(80)}.md`],
     [`${'а'.repeat(79)}😀x`, `${'а'.repeat(79)}😀.md`],
   ])('%j becomes %j', (title, expected) => {
-    expect(exportFileName(title)).toBe(expected);
+    expect(exportFileName(t, title)).toBe(expected);
   });
 });
 

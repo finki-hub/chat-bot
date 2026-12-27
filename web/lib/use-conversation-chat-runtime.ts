@@ -12,7 +12,6 @@ import {
   replaceFinishedMessage,
   restoreRegeneratedOriginal,
 } from '@/lib/conversation-message-state';
-import { t } from '@/lib/i18n';
 import { hasText } from '@/lib/message-parts';
 import { isSponsoredModel } from '@/lib/model-catalog';
 import { AnswerNoLongerStreamingError } from '@/lib/resume-dropped-stream';
@@ -21,6 +20,7 @@ import {
   loadChatConversationHistory,
 } from '@/lib/transport';
 import { useConversationHydration } from '@/lib/use-conversation-hydration';
+import { useT } from '@/lib/use-language';
 import { useModels } from '@/lib/use-models';
 import { useStreamTiming } from '@/lib/use-stream-timing';
 
@@ -106,6 +106,8 @@ export const useConversationChatRuntime = ({
   refreshConversations,
   setActiveId,
 }: UseConversationChatRuntimeOptions) => {
+  const t = useT();
+
   const [activeStatus, setActiveStatus] = useState<StatusPart | undefined>();
   const [activeError, setActiveError] = useState<ErrorNotice | undefined>();
   const convoIdRef = useRef<null | string>(activeId);

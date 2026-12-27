@@ -24,7 +24,7 @@ import {
 } from '@/components/ai-elements/message';
 import { Reveal } from '@/components/ui/reveal';
 import { groupRef } from '@/lib/citations';
-import { t } from '@/lib/i18n';
+import { type TKey } from '@/lib/i18n';
 import {
   formatDocumentDate,
   groupLinks,
@@ -33,6 +33,7 @@ import {
   isOutdatedSource,
   sourceLinkText,
 } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 
 type MarkdownComponents = NonNullable<MessageResponseProps['components']>;
 
@@ -71,10 +72,10 @@ const SOURCE_KIND_ICONS: Record<RetrievedSourceKind, LucideIcon> = {
   web: Globe,
 };
 
-const SOURCE_KIND_LABELS: Record<RetrievedSourceKind, string> = {
-  chunk: t('sources.chunk'),
-  faq: t('sources.faq'),
-  web: t('sources.web'),
+const SOURCE_KIND_LABELS: Record<RetrievedSourceKind, TKey> = {
+  chunk: 'sources.chunk',
+  faq: 'sources.faq',
+  web: 'sources.web',
 };
 
 const SourceKindIcon = ({
@@ -102,6 +103,8 @@ const SourceMeta = ({
   citeRef: number | undefined;
   source: RetrievedSource;
 }) => {
+  const t = useT();
+
   const date = formatDocumentDate(source.documentDate);
 
   return (
@@ -116,7 +119,7 @@ const SourceMeta = ({
         className="size-3.5 shrink-0"
         source={source}
       />
-      <span>{SOURCE_KIND_LABELS[source.kind]}</span>
+      <span>{t(SOURCE_KIND_LABELS[source.kind])}</span>
       {date === null ? null : (
         <>
           <span aria-hidden="true">·</span>
@@ -150,8 +153,10 @@ const SourceMeta = ({
 };
 
 // The badge's tooltip is hover-only, so the reason is also spelled out.
-const OutdatedNote = ({ source }: { source: RetrievedSource }) =>
-  isOutdatedSource(source) ? (
+const OutdatedNote = ({ source }: { source: RetrievedSource }) => {
+  const t = useT();
+
+  return isOutdatedSource(source) ? (
     <p
       className="mt-1.5 text-xs leading-snug text-amber-700 dark:text-amber-400"
       data-testid="source-outdated-note"
@@ -159,6 +164,7 @@ const OutdatedNote = ({ source }: { source: RetrievedSource }) =>
       {t('sources.outdatedHint')}
     </p>
   ) : null;
+};
 
 const SourceTitle = ({
   expandable,
@@ -188,8 +194,10 @@ const SourceLinks = ({
 }: {
   links: readonly RetrievedSourceLink[];
   title: string;
-}) =>
-  links.length > 0 ? (
+}) => {
+  const t = useT();
+
+  return links.length > 0 ? (
     // Pinned to the card's bottom, so links line up across a row.
     <div className="mt-auto flex flex-wrap gap-x-3 pt-2">
       {links.map((link) => (
@@ -212,6 +220,7 @@ const SourceLinks = ({
       ))}
     </div>
   ) : null;
+};
 
 const CARD_CLASS =
   'flex min-w-0 flex-col rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:bg-muted/35';
@@ -364,6 +373,8 @@ const SourceDocumentCard = ({
 }: CardCitation & {
   sources: readonly [RetrievedSource, ...RetrievedSource[]];
 }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const snippetsId = useId();
   const [first] = sources;
@@ -502,28 +513,32 @@ export const SourcesToggle = ({
   onToggle: () => void;
   open: boolean;
   panelId: string;
-}) => (
-  <button
-    aria-controls={open ? panelId : undefined}
-    aria-expanded={open}
-    aria-label={open ? t('sources.hide') : t('sources.show')}
-    className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:min-h-8"
-    data-testid="message-sources"
-    onClick={onToggle}
-    type="button"
-  >
-    <BookOpenText
-      aria-hidden="true"
-      className="size-3.5 max-sm:hidden"
-    />
-    <span>{t('sources.title')}</span>
-    <span className="tabular-nums text-muted-foreground/70">{count}</span>
-    <ChevronRight
-      aria-hidden="true"
-      className={`size-3 transition-transform ${open ? 'rotate-90' : ''}`}
-    />
-  </button>
-);
+}) => {
+  const t = useT();
+
+  return (
+    <button
+      aria-controls={open ? panelId : undefined}
+      aria-expanded={open}
+      aria-label={open ? t('sources.hide') : t('sources.show')}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-fine:min-h-8"
+      data-testid="message-sources"
+      onClick={onToggle}
+      type="button"
+    >
+      <BookOpenText
+        aria-hidden="true"
+        className="size-3.5 max-sm:hidden"
+      />
+      <span>{t('sources.title')}</span>
+      <span className="tabular-nums text-muted-foreground/70">{count}</span>
+      <ChevronRight
+        aria-hidden="true"
+        className={`size-3 transition-transform ${open ? 'rotate-90' : ''}`}
+      />
+    </button>
+  );
+};
 
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' &&
@@ -538,6 +553,8 @@ export const SourcesPanel = ({
   id: string;
   sources: readonly RetrievedSource[];
 }) => {
+  const t = useT();
+
   const panelRef = useRef<HTMLElement>(null);
 
   // A citation chip opened the panel: bring its card into view.

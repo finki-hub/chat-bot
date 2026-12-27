@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 
 export type ConversationShareState =
   | {
@@ -38,7 +38,10 @@ export const isActiveShare = (
 ): state is ActiveShareState =>
   state.status === 'shared' || state.status === 'revoking';
 
-export const shareLabel = (state: ConversationShareState): string =>
+export const shareLabel = (
+  t: Translate,
+  state: ConversationShareState,
+): string =>
   isActiveShare(state) ? t('header.shareShared') : t('header.share');
 
 export const useConversationSharing = (conversationId: null | string) => {

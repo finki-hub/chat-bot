@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { messages, t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
+import { mk as messages } from '@/lib/locales/mk';
+
+const t = translators.mk;
 
 describe('provider-neutral credential copy', () => {
   it('keeps the credential button generic and removes the sponsored-only key', () => {

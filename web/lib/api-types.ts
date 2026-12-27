@@ -1,5 +1,6 @@
 import type { UIMessage } from 'ai';
 
+import type { Language } from '@/lib/i18n';
 import type { ChatWidget } from '@/lib/widgets';
 
 export type CatalogProvider =
@@ -31,6 +32,7 @@ export type ChatRequestBody = {
   embeddings_model?: ModelId;
   inference_model?: ModelId;
   interface: ChatInterface;
+  language?: Language;
   max_tokens?: number;
   messages: readonly ConversationTurn[];
   reasoning?: boolean;

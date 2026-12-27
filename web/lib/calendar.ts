@@ -8,6 +8,14 @@ import type {
   Weekday,
 } from '@/lib/widgets';
 
+import {
+  fill,
+  listItem,
+  type TKey,
+  type Translate,
+  translators,
+} from '@/lib/i18n';
+
 // JavaScript's getUTCDay numbering: Sunday is 0.
 const DAY_NUMBERS: Record<Weekday, number> = {
   Вторник: 2,
@@ -19,10 +27,10 @@ const DAY_NUMBERS: Record<Weekday, number> = {
   Четврток: 4,
 };
 
-const KIND_LABELS: Record<string, string> = {
-  ав: 'Аудиториски вежби',
-  лв: 'Лабораториски вежби',
-  п: 'Предавања',
+const KIND_LABELS: Record<string, TKey> = {
+  ав: 'widgets.kind.av',
+  лв: 'widgets.kind.lv',
+  п: 'widgets.kind.p',
 };
 
 // Times in the timetable are local Skopje time, so the file names the zone and
@@ -47,8 +55,14 @@ const SKOPJE_ZONE = [
   'END:VTIMEZONE',
 ];
 
-export const kindLabel = (kind: string | undefined): string | undefined =>
-  kind === undefined ? undefined : (KIND_LABELS[kind] ?? kind);
+export const kindLabel = (
+  t: Translate,
+  kind: string | undefined,
+): string | undefined => {
+  const key = kind === undefined ? undefined : KIND_LABELS[kind];
+
+  return key === undefined ? kind : t(key);
+};
 
 const escapeText = (value: string): string =>
   value
@@ -127,6 +141,7 @@ type EventInput = {
   index: number;
   now: Date;
   period: { end: string; start: string };
+  t: Translate;
 };
 
 const eventLines = ({
@@ -135,14 +150,17 @@ const eventLines = ({
   index,
   now,
   period,
+  t,
 }: EventInput): string[] => {
   const day = compactDate(firstDate(period.start, entry.day));
-  const kind = kindLabel(entry.kind);
+  const kind = kindLabel(t, entry.kind);
   const summary =
     kind === undefined ? entry.course : `${entry.course} (${kind})`;
   const description = [
     entry.staff.length > 0 ? entry.staff.join(', ') : undefined,
-    entry.groups === undefined ? undefined : `Групи: ${entry.groups}`,
+    entry.groups === undefined
+      ? undefined
+      : fill(t('calendar.groups'), { name: entry.groups }),
   ].filter((line) => line !== undefined);
 
   return [
@@ -186,6 +204,7 @@ const calendarFile = (events: readonly string[]): string => {
 // An iCalendar file with each class as a weekly event for the semester, or null
 // when the timetable has no semester dates to repeat within.
 export const timetableCalendar = (
+  t: Translate,
   widget: TimetableWidget,
   now: Date = new Date(),
 ): null | string => {
@@ -195,17 +214,20 @@ export const timetableCalendar = (
     ? null
     : calendarFile(
         widget.entries.flatMap((entry, index) =>
-          eventLines({ daysOff, entry, index, now, period: { end, start } }),
+          eventLines({ daysOff, entry, index, now, period: { end, start }, t }),
         ),
       );
 };
 
 // Each listed consultation as a one-off event; the list covers about two weeks.
 export const consultationsCalendar = (
+  t: Translate,
   widget: ConsultationsWidget,
   now: Date = new Date(),
 ): string => {
-  const summary = escapeText(`Консултации: ${widget.name}`);
+  const summary = escapeText(
+    fill(t('calendar.consultations'), { name: widget.name }),
+  );
 
   return calendarFile(
     widget.slots.flatMap((slot, index) => [
@@ -258,13 +280,16 @@ const examTimes = ({ date, ends, starts }: Exam): string[] =>
       ];
 
 export const examsCalendar = (
+  t: Translate,
   exams: readonly Exam[],
   now: Date = new Date(),
 ): string =>
   calendarFile(
     exams.flatMap((exam) => {
-      const kind = MIDTERM_RE.test(exam.session) ? 'Колоквиум' : 'Испит';
-      const summary = `${kind}: ${exam.title}`;
+      const kind = MIDTERM_RE.test(exam.session)
+        ? 'calendar.midterm'
+        : 'calendar.exam';
+      const summary = fill(t(kind), { name: exam.title });
       const place = [exam.rooms, exam.buildings?.join(', ')]
         .filter((part) => part !== undefined)
         .join(' · ');
@@ -285,6 +310,7 @@ export const examsCalendar = (
 
 // Each session as one all-day event from its first to its last day.
 export const examSessionsCalendar = (
+  t: Translate,
   sessions: readonly ExamSession[],
   now: Date = new Date(),
 ): string =>
@@ -295,26 +321,30 @@ export const examSessionsCalendar = (
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;VALUE=DATE:${compactDate(starts)}`,
       `DTEND;VALUE=DATE:${compactDate(nextDay(ends))}`,
-      `SUMMARY:${MIDTERM_RE.test(session) ? 'Колоквиуми' : 'Испити'}: ${escapeText(session)}`,
+      `SUMMARY:${escapeText(fill(t(MIDTERM_RE.test(session) ? 'calendar.midterms' : 'calendar.exams'), { name: session }))}`,
       EVENT_END,
     ]),
   );
 
-export const semesterLabel = (semester: Semester): string => {
-  const kind =
-    semester.kind === 'WINTER' ? 'Зимски семестар' : 'Летен семестар';
+export const semesterLabel = (t: Translate, semester: Semester): string => {
+  const kind = t(
+    semester.kind === 'WINTER' ? 'semester.winter' : 'semester.summer',
+  );
 
   return `${kind} ${semester.year.replace('-', '/')}`;
 };
 
 // All-day events for the semester's start, end and enrollment window.
 export const semesterCalendar = (
+  t: Translate,
   semester: Semester,
   now: Date = new Date(),
 ): string => {
-  type DayEvent = { first: string; last: string; summary: string };
+  type DayEvent = { first: string; key: TKey; last: string };
 
-  const label = semesterLabel(semester);
+  // Macedonian in every language, so the same event keeps its UID.
+  const summaryIn = (language: Translate, key: TKey): string =>
+    fill(language(key), { name: semesterLabel(language, semester) });
   const events: DayEvent[] = [
     ...(semester.enrollmentStart === undefined ||
     semester.enrollmentEnd === undefined
@@ -322,27 +352,27 @@ export const semesterCalendar = (
       : [
           {
             first: semester.enrollmentStart,
+            key: 'calendar.enrollment' as const,
             last: semester.enrollmentEnd,
-            summary: `Запишување: ${label}`,
           },
         ]),
     {
       first: semester.start,
+      key: 'calendar.start',
       last: semester.start,
-      summary: `Почеток: ${label}`,
     },
-    { first: semester.end, last: semester.end, summary: `Крај: ${label}` },
+    { first: semester.end, key: 'calendar.end', last: semester.end },
   ];
 
   return calendarFile(
     events.flatMap((event, index) => [
       EVENT_START,
-      `UID:${uid([event.summary, event.first].join('|'), index)}`,
+      `UID:${uid([summaryIn(translators.mk, event.key), event.first].join('|'), index)}`,
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;VALUE=DATE:${compactDate(event.first)}`,
       // An all-day event ends on the day after its last day.
       `DTEND;VALUE=DATE:${compactDate(nextDay(event.last))}`,
-      `SUMMARY:${escapeText(event.summary)}`,
+      `SUMMARY:${escapeText(summaryIn(t, event.key))}`,
       EVENT_END,
     ]),
   );
@@ -372,28 +402,12 @@ export const localToday = (now: Date = new Date()): string =>
 export const dayNumber = (isoDate: string): number =>
   Math.round(Date.parse(`${isoDate}T00:00:00Z`) / DAY_MS);
 
-// Spelled out here: browsers such as Chromium ship without Macedonian date names.
-const SHORT_DAYS = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'] as const;
-const SHORT_MONTHS = [
-  'јан',
-  'фев',
-  'мар',
-  'апр',
-  'мај',
-  'јун',
-  'јул',
-  'авг',
-  'сеп',
-  'окт',
-  'ное',
-  'дек',
-] as const;
-
-// "Вто, 1 дек" for 2026-12-01.
-export const shortDate = (isoDate: string): string => {
+// "Вто, 1 дек" for 2026-12-01. The names are in our texts: browsers such as
+// Chromium ship without Macedonian and Albanian ones.
+export const shortDate = (t: Translate, isoDate: string): string => {
   const date = new Date(`${isoDate}T00:00:00Z`);
 
-  return `${SHORT_DAYS[date.getUTCDay()] ?? ''}, ${String(date.getUTCDate())} ${SHORT_MONTHS[date.getUTCMonth()] ?? ''}`;
+  return `${listItem(t('dates.daysShort'), date.getUTCDay())}, ${String(date.getUTCDate())} ${listItem(t('dates.monthsShort'), date.getUTCMonth())}`;
 };
 
 export type SemesterProgress =
@@ -432,6 +446,10 @@ export const semesterProgress = (
   };
 };
 /* eslint-enable unicorn/prefer-temporal -- end of the date helpers. */
+
+// The day as the timetable data names it, in the language of the page.
+export const weekdayName = (t: Translate, day: Weekday): string =>
+  listItem(t('dates.days'), (DAY_NUMBERS[day] + 6) % 7);
 
 export const downloadCalendar = (contents: string, fileName: string): void => {
   const url = URL.createObjectURL(

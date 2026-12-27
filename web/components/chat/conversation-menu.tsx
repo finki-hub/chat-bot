@@ -14,15 +14,17 @@ import {
   isActiveShare,
   shareLabel,
 } from '@/components/chat/use-conversation-sharing';
+import { LanguageOptions } from '@/components/shell/language-menu';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-controls';
 import { exportConversation } from '@/lib/conversation-export';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type ConversationMenuProps = {
   readonly exportDisabled?: boolean;
@@ -38,6 +40,8 @@ export const ConversationMenu = ({
   sharing,
   title,
 }: ConversationMenuProps) => {
+  const t = useT();
+
   const [shareOpen, setShareOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -56,7 +60,7 @@ export const ConversationMenu = ({
           <IconButton
             aria-label={
               isActiveShare(sharing.state)
-                ? `${t('conversation.actions')}: ${shareLabel(sharing.state)}`
+                ? `${t('conversation.actions')}: ${shareLabel(t, sharing.state)}`
                 : t('conversation.actions')
             }
             className="relative"
@@ -82,18 +86,23 @@ export const ConversationMenu = ({
             }}
           >
             <Share2 aria-hidden="true" />
-            {shareLabel(sharing.state)}
+            {shareLabel(t, sharing.state)}
           </DropdownMenuItem>
           <DropdownMenuItem
             className="min-h-11"
             disabled={exportDisabled || messages.length === 0}
             onSelect={() => {
-              exportConversation(title, messages);
+              exportConversation(t, title, messages);
             }}
           >
             <Download aria-hidden="true" />
             {t('header.export')}
           </DropdownMenuItem>
+          {/* The header has no room for the language button on upright phones. */}
+          <div className="sm:hidden">
+            <DropdownMenuSeparator />
+            <LanguageOptions />
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </ShareDialog>

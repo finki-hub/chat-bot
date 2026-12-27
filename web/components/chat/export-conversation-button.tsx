@@ -6,7 +6,7 @@ import type { MyUIMessage } from '@/lib/api-types';
 
 import { IconButton } from '@/components/ui/icon-controls';
 import { exportConversation } from '@/lib/conversation-export';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type ExportConversationButtonProps = {
   readonly disabled?: boolean;
@@ -18,18 +18,22 @@ export const ExportConversationButton = ({
   disabled = false,
   messages,
   title,
-}: ExportConversationButtonProps) => (
-  <IconButton
-    aria-label={t('header.export')}
-    disabled={disabled || messages.length === 0}
-    onClick={() => {
-      exportConversation(title, messages);
-    }}
-    title={t('header.export')}
-  >
-    <Download
-      aria-hidden="true"
-      className="h-5 w-5"
-    />
-  </IconButton>
-);
+}: ExportConversationButtonProps) => {
+  const t = useT();
+
+  return (
+    <IconButton
+      aria-label={t('header.export')}
+      disabled={disabled || messages.length === 0}
+      onClick={() => {
+        exportConversation(t, title, messages);
+      }}
+      title={t('header.export')}
+    >
+      <Download
+        aria-hidden="true"
+        className="h-5 w-5"
+      />
+    </IconButton>
+  );
+};

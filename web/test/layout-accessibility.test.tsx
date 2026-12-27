@@ -33,11 +33,11 @@ vi.mock('@/app/providers', () => ({
 }));
 
 describe('root navigation', () => {
-  it('renders a localized skip link before page content', () => {
+  it('renders a localized skip link before page content', async () => {
     const markup = renderToStaticMarkup(
-      <RootLayout>
-        <main id="main-content">Содржина</main>
-      </RootLayout>,
+      await RootLayout({
+        children: <main id="main-content">Содржина</main>,
+      }),
     );
 
     expect(markup).toContain('href="#main-content"');
@@ -51,8 +51,8 @@ describe('root navigation', () => {
     expect(markup).toContain('focus:shadow-lg');
   });
 
-  it('provides a stable skip target on fallback pages', () => {
-    const notFoundMarkup = renderToStaticMarkup(<NotFound />);
+  it('provides a stable skip target on fallback pages', async () => {
+    const notFoundMarkup = renderToStaticMarkup(await NotFound());
     const errorMarkup = renderToStaticMarkup(
       <ErrorPage
         error={new Error('test')}

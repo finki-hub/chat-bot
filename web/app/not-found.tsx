@@ -1,8 +1,10 @@
 import Link from 'next/link';
 
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/server-language';
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getT();
+
   return (
     <main
       className="flex h-dvh w-full flex-col items-center justify-center gap-4 p-6 text-center"

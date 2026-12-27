@@ -6,8 +6,9 @@ import { redirect } from 'next/navigation';
 import { ProviderButtons } from '@/app/signin/provider-buttons';
 import { auth, isAuthConfigured, providerMap } from '@/auth';
 import { ChatShowcase } from '@/components/auth/chat-showcase';
+import { LanguageMenu } from '@/components/shell/language-menu';
 import { getSafeCallbackUrl } from '@/lib/callback-url';
-import { t } from '@/lib/i18n';
+import { getT } from '@/lib/server-language';
 
 // The public landing page: anyone signed out arrives here from the home page.
 export const metadata: Metadata = {
@@ -22,6 +23,8 @@ type SignInPageProps = {
 };
 
 const SignInPage = async ({ searchParams }: SignInPageProps) => {
+  const t = await getT();
+
   const [{ callbackUrl, error }, session] = await Promise.all([
     searchParams,
     isAuthConfigured() ? auth() : null,
@@ -41,29 +44,32 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
       <div className="mx-auto flex w-full max-w-6xl px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:min-h-dvh lg:items-center lg:px-8 sideways:pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="grid w-full gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16">
           <section className="space-y-8 sideways:space-y-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both">
-            <a
-              className="flex w-fit items-center gap-3"
-              href="https://finki-hub.com"
-            >
-              <img
-                alt=""
-                aria-hidden="true"
-                className="h-10 w-10 object-contain"
-                height={40}
-                src="/logo.png"
-                width={40}
-              />
-              <span className="text-lg font-bold tracking-tight">
-                ФИНКИ Хаб
-              </span>
-            </a>
+            <div className="flex items-center justify-between gap-3">
+              <a
+                className="flex w-fit items-center gap-3"
+                href="https://finki-hub.com"
+              >
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className="h-10 w-10 object-contain"
+                  height={40}
+                  src="/logo.png"
+                  width={40}
+                />
+                <span className="text-lg font-bold tracking-tight">
+                  {t('app.title')}
+                </span>
+              </a>
+              <LanguageMenu />
+            </div>
 
             <div className="max-w-xl space-y-4 sideways:space-y-1">
               <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl sideways:text-3xl">
-                Имаш прашање за ФИНКИ?
+                {t('signIn.title')}
               </h1>
               <p className="text-pretty text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-                Од запишување до дипломирање: прашај било што, било кога.
+                {t('signIn.description')}
               </p>
             </div>
 
@@ -73,14 +79,13 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
                   className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
                   role="alert"
                 >
-                  Не успеавме да те најавиме. Обиди се повторно.
+                  {t('signIn.failed')}
                 </p>
               )}
 
               {providerMap.length === 0 ? (
                 <p className="rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
-                  Најавувањето моментално не е достапно. Обиди се повторно
-                  подоцна.
+                  {t('signIn.unavailable')}
                 </p>
               ) : (
                 <ProviderButtons

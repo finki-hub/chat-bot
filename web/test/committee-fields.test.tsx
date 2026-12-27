@@ -8,7 +8,9 @@ import type { CommitteeAlternative, Professor } from '@/lib/committee-types';
 
 import { AlternativesSection } from '@/components/committee/committee-alternatives';
 import { CommitteeForm } from '@/components/committee/committee-form';
-import { t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
+
+const t = translators.mk;
 
 const MEMBERS = ['Ристе Стојанов', 'Игор Мишковски'];
 const MENTOR_SONJA = 'Соња Гиевска';

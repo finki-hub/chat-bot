@@ -23,3 +23,14 @@ Element.prototype.setPointerCapture = noop;
 Element.prototype.releasePointerCapture = noop;
 Element.prototype.hasPointerCapture = () => false;
 /* eslint-enable sonarjs/class-prototype -- restore the rule after the stubs above */
+
+// Pages read the language cookie; outside a request there is none.
+vi.mock('next/headers', () => ({
+  cookies: () => Promise.resolve(new Map()),
+}));
+
+// The language menu refreshes the page; there is no Next.js router here.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useRouter: () => ({ refresh: vi.fn<() => void>() }),
+}));

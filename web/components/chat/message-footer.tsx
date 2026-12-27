@@ -15,14 +15,15 @@ import { analytics } from '@/lib/analytics';
 import { useCitations } from '@/lib/citation-context';
 import { toolTimes } from '@/lib/diagnostics';
 import { formatDuration } from '@/lib/duration';
-import { formatSpanLabel, t } from '@/lib/i18n';
+import { formatSpanLabel, type Translate } from '@/lib/i18n';
 import { sourceGroupCount } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 
 type Diagnostics = NonNullable<MyUIMessage['metadata']>['diagnostics'];
 type Timing = NonNullable<MyUIMessage['metadata']>['timing'];
 
-const formatMs = (ms: null | number | undefined): string =>
-  typeof ms === 'number' ? formatDuration(ms) : '—';
+const formatMs = (t: Translate, ms: null | number | undefined): string =>
+  typeof ms === 'number' ? formatDuration(t, ms) : '—';
 
 const DiagnosticsRow = ({
   label,
@@ -49,45 +50,50 @@ const CostDiagnosticsRow = ({
   cost,
 }: {
   cost: NonNullable<Diagnostics>['cost'];
-}) =>
-  cost === undefined ? null : (
+}) => {
+  const t = useT();
+
+  return cost === undefined ? null : (
     <DiagnosticsRow
       label={t('diagnostics.cost')}
       value={`$${cost.totalUsd.toFixed(6)}`}
     />
   );
+};
 
 const ServerTiming = ({
   diagnostics,
 }: {
   diagnostics: NonNullable<Diagnostics>;
-}) =>
-  Object.keys(diagnostics).length === 0 ? null : (
+}) => {
+  const t = useT();
+
+  return Object.keys(diagnostics).length === 0 ? null : (
     <DiagnosticsGroup>
       {typeof diagnostics.thinkingMs === 'number' ? (
         <DiagnosticsRow
           label={t('diagnostics.thinking')}
-          value={formatMs(diagnostics.thinkingMs)}
+          value={formatMs(t, diagnostics.thinkingMs)}
         />
       ) : null}
       <DiagnosticsRow
         label={t('diagnostics.serverTotal')}
-        value={formatMs(diagnostics.serverTotalMs)}
+        value={formatMs(t, diagnostics.serverTotalMs)}
       />
       <DiagnosticsRow
         label={t('diagnostics.serverFirstByte')}
-        value={formatMs(diagnostics.serverTtftMs)}
+        value={formatMs(t, diagnostics.serverTtftMs)}
       />
       {typeof diagnostics.serverFirstTextMs === 'number' ? (
         <DiagnosticsRow
           label={t('diagnostics.serverFirstText')}
-          value={formatMs(diagnostics.serverFirstTextMs)}
+          value={formatMs(t, diagnostics.serverFirstTextMs)}
         />
       ) : null}
       {typeof diagnostics.modelMs === 'number' ? (
         <DiagnosticsRow
           label={t('diagnostics.modelTime')}
-          value={formatMs(diagnostics.modelMs)}
+          value={formatMs(t, diagnostics.modelMs)}
         />
       ) : null}
       {typeof diagnostics.modelTurns === 'number' &&
@@ -99,13 +105,16 @@ const ServerTiming = ({
       ) : null}
     </DiagnosticsGroup>
   );
+};
 
 const ToolTimes = ({
   diagnostics,
 }: {
   diagnostics: NonNullable<Diagnostics>;
 }) => {
-  const tools = toolTimes(diagnostics);
+  const t = useT();
+
+  const tools = toolTimes(t, diagnostics);
 
   return tools.length === 0 ? null : (
     <DiagnosticsGroup>
@@ -114,7 +123,7 @@ const ToolTimes = ({
         <DiagnosticsRow
           key={label}
           label={count > 1 ? `${label} ×${count}` : label}
-          value={formatMs(ms)}
+          value={formatMs(t, ms)}
         />
       ))}
     </DiagnosticsGroup>
@@ -129,6 +138,8 @@ const TokenUsage = ({
 }: {
   diagnostics: NonNullable<Diagnostics>;
 }) => {
+  const t = useT();
+
   const { tokens, tokensPerSecond } = diagnostics;
 
   return tokens === undefined ? null : (
@@ -181,6 +192,8 @@ const DiagnosticsCard = ({
   timing: NonNullable<Timing>;
   traceId?: string;
 }) => {
+  const t = useT();
+
   const spans = Object.entries(diagnostics.spans ?? {});
   const hasRetrievalShape =
     typeof diagnostics.candidateCount === 'number' ||
@@ -192,12 +205,12 @@ const DiagnosticsCard = ({
       <DiagnosticsGroup>
         <DiagnosticsRow
           label={t('diagnostics.total')}
-          value={formatMs(timing.totalMs)}
+          value={formatMs(t, timing.totalMs)}
         />
         {timing.ttftMs === null ? null : (
           <DiagnosticsRow
             label={t('diagnostics.firstToken')}
-            value={formatMs(timing.ttftMs)}
+            value={formatMs(t, timing.ttftMs)}
           />
         )}
       </DiagnosticsGroup>
@@ -226,8 +239,8 @@ const DiagnosticsCard = ({
           {spans.map(([name, ms]) => (
             <DiagnosticsRow
               key={name}
-              label={formatSpanLabel(name)}
-              value={formatMs(ms)}
+              label={formatSpanLabel(t, name)}
+              value={formatMs(t, ms)}
             />
           ))}
         </DiagnosticsGroup>
@@ -268,8 +281,10 @@ const AnswerDetails = ({
   inferenceModel?: string;
   responseId?: string;
   timing: Timing;
-}) =>
-  timing === undefined ? null : (
+}) => {
+  const t = useT();
+
+  return timing === undefined ? null : (
     <Popover>
       <PopoverTrigger asChild>
         <button
@@ -300,6 +315,7 @@ const AnswerDetails = ({
       </PopoverContent>
     </Popover>
   );
+};
 
 export const MessageFooter = ({
   actions,

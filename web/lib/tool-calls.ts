@@ -2,7 +2,7 @@ import type { DynamicToolUIPart } from 'ai';
 
 import type { MyUIMessage } from '@/lib/api-types';
 
-import { t } from '@/lib/i18n';
+import { fill, type Translate, translators } from '@/lib/i18n';
 import { isToolCallPart } from '@/lib/message-parts';
 import { isSearchTool } from '@/lib/search-status';
 
@@ -81,9 +81,39 @@ export const toolCallInputText = (input: unknown): null | string => {
 export const toolCallQuery = (input: unknown): null | string =>
   isRecord(input) ? firstText(input, ['query', 'name']) : null;
 
-export const toolCallResultText = (part: DynamicToolUIPart): null | string => {
+const COUNT_RE = /\d+/u;
+
+// The API's summaries are Macedonian ("Пронајдени извори: 6", "Нема пронајдени
+// извори", "...делумно поврзани извори"); one of another kind stays as it is.
+const translatedSummary = (t: Translate, summary: string): string => {
+  const count = summary.startsWith('Пронајден')
+    ? COUNT_RE.exec(summary)?.[0]
+    : undefined;
+
+  if (count !== undefined) {
+    return fill(t('toolCall.found'), { count });
+  }
+
+  if (summary.startsWith('Нема')) {
+    return t('toolCall.noSources');
+  }
+
+  if (summary.startsWith('Дневниот лимит')) {
+    return t('toolCall.dailyLimit');
+  }
+
+  return summary.includes('делумно') ? t('toolCall.partialSources') : summary;
+};
+
+export const toolCallResultText = (
+  t: Translate,
+  part: DynamicToolUIPart,
+): null | string => {
   if (part.state === 'output-error') {
-    return part.errorText.length > 0 ? part.errorText : t('toolCall.failed');
+    // The API's own text is Macedonian.
+    return t === translators.mk && part.errorText.length > 0
+      ? part.errorText
+      : t('toolCall.failed');
   }
 
   if (part.state !== 'output-available' || !isRecord(part.output)) {
@@ -92,28 +122,33 @@ export const toolCallResultText = (part: DynamicToolUIPart): null | string => {
 
   const { summary } = part.output;
 
-  return typeof summary === 'string' && summary.length > 0 ? summary : null;
+  if (typeof summary !== 'string' || summary.length === 0) {
+    return null;
+  }
+
+  return t === translators.mk ? summary : translatedSummary(t, summary);
 };
 
 export const countLabel = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
 
-const SOURCE_COUNT_RE = /\d+/u;
-
 // Compact result for a search row header, read from the API summaries
 // ("Пронајдени извори: 6", "Нема пронајдени извори", "...делумно поврзани извори").
-export const toolCallResultBadge = (part: DynamicToolUIPart): null | string => {
+export const toolCallResultBadge = (
+  t: Translate,
+  part: DynamicToolUIPart,
+): null | string => {
   if (part.state !== 'output-available' || !isSearchTool(part.toolName)) {
     return null;
   }
 
-  const summary = toolCallResultText(part);
+  const summary = toolCallResultText(translators.mk, part);
 
   if (summary === null) {
     return null;
   }
 
-  const count = SOURCE_COUNT_RE.exec(summary)?.[0];
+  const count = COUNT_RE.exec(summary)?.[0];
 
   if (count !== undefined) {
     return countLabel(

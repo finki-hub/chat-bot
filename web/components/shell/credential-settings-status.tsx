@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type CredentialSettingsStatusProps = {
   readonly loadError: boolean;
@@ -13,6 +13,8 @@ export const CredentialSettingsStatus = ({
   loading,
   onRetryAction,
 }: CredentialSettingsStatusProps) => {
+  const t = useT();
+
   if (loading) {
     return (
       <output className="flex items-center gap-2 rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">

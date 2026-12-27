@@ -40,6 +40,7 @@ import {
 import { requestUpstreamChatStream } from '@/lib/chat-upstream';
 import { joinText } from '@/lib/message-parts';
 import { activeChatProducers } from '@/lib/resumable-stream-context';
+import { chosenLanguageField } from '@/lib/server-language';
 import { parseProtocolV2 } from '@/lib/sse';
 
 export const runtime = 'nodejs';
@@ -372,6 +373,7 @@ export const POST = async (req: Request): Promise<Response> => {
 
     const upstreamPayload = {
       ...chatBody,
+      ...(await chosenLanguageField()),
       messages: upstreamMessages,
       [USER_ID_FIELD]: userId,
     } satisfies ChatRequestBody & { user_id: string };

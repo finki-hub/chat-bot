@@ -1,7 +1,7 @@
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 
-export const formatDefenseCount = (count: number): string =>
+export const formatDefenseCount = (t: Translate, count: number): string =>
   `${count} ${t(count === 1 ? 'committee.why.defenseOne' : 'committee.why.defenseMany')}`;
 
-export const formatPaperCount = (count: number): string =>
+export const formatPaperCount = (t: Translate, count: number): string =>
   `${count} ${t(count === 1 ? 'committee.why.paperOne' : 'committee.why.paperMany')}`;

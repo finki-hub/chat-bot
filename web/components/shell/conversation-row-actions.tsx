@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { fireAndForget } from '@/lib/async';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 type ConversationRowActionsProps = {
   readonly conversation: ConversationRow;
@@ -38,6 +38,8 @@ export const ConversationRowActions = ({
   onPin,
   onRenameAction,
 }: ConversationRowActionsProps) => {
+  const t = useT();
+
   const isGeneratingAnyTitle = generatingTitleId !== null;
   const isGeneratingTitle = generatingTitleId === conversation.id;
   const actionsLabel = `${t('conversation.actions')}: ${conversation.title}`;

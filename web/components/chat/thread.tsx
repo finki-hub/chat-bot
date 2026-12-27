@@ -23,7 +23,6 @@ import { ActivityLine } from '@/components/chat/activity-line';
 import { FollowUpSuggestions } from '@/components/chat/follow-up-suggestions';
 import { AssistantMessage, MessageError } from '@/components/chat/message';
 import { UserMessage } from '@/components/chat/user-message';
-import { t } from '@/lib/i18n';
 import {
   hasReasoning,
   hasText,
@@ -32,6 +31,7 @@ import {
 } from '@/lib/message-parts';
 import { coursesShownBefore } from '@/lib/shown-courses';
 import { STARTER_TOPICS, starterQuestions } from '@/lib/starter-questions';
+import { useT } from '@/lib/use-language';
 import { useNow } from '@/lib/use-today';
 
 // The question the assistant message at `index` answers.
@@ -93,44 +93,50 @@ const MESSAGE_ENTRANCE =
 
 // One tap asks a ready question about something the chat can look up. On phones
 // the topics slide in one row, so they fit above the composer.
-const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => (
-  <div className="flex w-full flex-col items-center gap-2.5">
-    <p
-      className="text-sm text-muted-foreground"
-      id="starter-topics"
-    >
-      {t('thread.topics')}
-    </p>
-    <ul
-      aria-labelledby="starter-topics"
-      className="flex max-w-full gap-2 flex-wrap justify-center max-sm:pointer-coarse:w-full max-sm:pointer-coarse:flex-nowrap max-sm:pointer-coarse:justify-start max-sm:pointer-coarse:overflow-x-auto max-sm:pointer-coarse:p-1 max-sm:pointer-coarse:[scrollbar-width:none]"
-    >
-      {STARTER_TOPICS.map(({ key, label, question }) => {
-        const Icon = TOPIC_ICONS[key];
+const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => {
+  const t = useT();
 
-        return (
-          <li key={key}>
-            <button
-              aria-label={`${label}: ${question}`}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-              onClick={() => {
-                onPick(question);
-              }}
-              title={question}
-              type="button"
-            >
-              <Icon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-              {label}
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  </div>
-);
+  return (
+    <div className="flex w-full flex-col items-center gap-2.5">
+      <p
+        className="text-sm text-muted-foreground"
+        id="starter-topics"
+      >
+        {t('thread.topics')}
+      </p>
+      <ul
+        aria-labelledby="starter-topics"
+        className="flex max-w-full gap-2 flex-wrap justify-center max-sm:pointer-coarse:w-full max-sm:pointer-coarse:flex-nowrap max-sm:pointer-coarse:justify-start max-sm:pointer-coarse:overflow-x-auto max-sm:pointer-coarse:p-1 max-sm:pointer-coarse:[scrollbar-width:none]"
+      >
+        {STARTER_TOPICS.map(({ key, ...topic }) => {
+          const label = t(topic.label);
+          const question = t(topic.question);
+          const Icon = TOPIC_ICONS[key];
+
+          return (
+            <li key={key}>
+              <button
+                aria-label={`${label}: ${question}`}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+                onClick={() => {
+                  onPick(question);
+                }}
+                title={question}
+                type="button"
+              >
+                <Icon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-muted-foreground"
+                />
+                {label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 // Appears as one short fade, suggestions included, so a fresh load is never
 // briefly blank or half-built.
@@ -141,13 +147,15 @@ const Welcome = ({
   onPick?: (text: string) => void;
   resumable?: ResumableConversation;
 }) => {
+  const t = useT();
+
   // Until the browser's date is known, hidden questions keep the place.
   const now = useNow();
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 py-12 text-center max-sm:gap-4 max-sm:py-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 [@media(max-height:500px)]:justify-start [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:py-3">
       <img
-        alt="ФИНКИ Хаб"
+        alt={t('app.title')}
         className="h-16 w-16 object-contain max-sm:h-12 max-sm:w-12 drop-shadow-sm [@media(max-height:500px)]:h-12 [@media(max-height:500px)]:w-12"
         height={64}
         src="/logo.png"
@@ -163,19 +171,21 @@ const Welcome = ({
         <div
           className={`grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 ${now === null ? 'invisible' : ''}`}
         >
-          {starterQuestions(now?.slice(0, 10) ?? '').map((s) => (
-            <button
-              aria-label={s.replaceAll(NON_BREAKING_SPACE, ' ')}
-              className={CHIP}
-              key={s}
-              onClick={() => {
-                onPick(s.replaceAll(NON_BREAKING_SPACE, ' '));
-              }}
-              type="button"
-            >
-              {s}
-            </button>
-          ))}
+          {starterQuestions(now?.slice(0, 10) ?? '')
+            .map(t)
+            .map((s) => (
+              <button
+                aria-label={s.replaceAll(NON_BREAKING_SPACE, ' ')}
+                className={CHIP}
+                key={s}
+                onClick={() => {
+                  onPick(s.replaceAll(NON_BREAKING_SPACE, ' '));
+                }}
+                type="button"
+              >
+                {s}
+              </button>
+            ))}
         </div>
       ) : null}
       {resumable ? (
@@ -211,20 +221,24 @@ type ThreadEmptyStateProps = Pick<
 
 // An opened conversation whose messages are on their way: the outline of a
 // question and its answer, held back so a quick load shows nothing in between.
-const LoadingConversation = () => (
-  <output
-    className="mx-auto flex w-full max-w-3xl flex-col gap-6 animate-in fade-in-0 fill-mode-backwards delay-200 duration-300 motion-reduce:duration-1"
-    data-testid="conversation-loading"
-  >
-    <span className="sr-only">{t('thread.loading')}</span>
-    <span className="h-10 w-3/5 self-end rounded-2xl bg-muted motion-safe:animate-pulse" />
-    <span className="flex flex-col gap-3 motion-safe:animate-pulse">
-      <span className="h-4 w-11/12 rounded bg-muted" />
-      <span className="h-4 w-full rounded bg-muted" />
-      <span className="h-4 w-2/3 rounded bg-muted" />
-    </span>
-  </output>
-);
+const LoadingConversation = () => {
+  const t = useT();
+
+  return (
+    <output
+      className="mx-auto flex w-full max-w-3xl flex-col gap-6 animate-in fade-in-0 fill-mode-backwards delay-200 duration-300 motion-reduce:duration-1"
+      data-testid="conversation-loading"
+    >
+      <span className="sr-only">{t('thread.loading')}</span>
+      <span className="h-10 w-3/5 self-end rounded-2xl bg-muted motion-safe:animate-pulse" />
+      <span className="flex flex-col gap-3 motion-safe:animate-pulse">
+        <span className="h-4 w-11/12 rounded bg-muted" />
+        <span className="h-4 w-full rounded bg-muted" />
+        <span className="h-4 w-2/3 rounded bg-muted" />
+      </span>
+    </output>
+  );
+};
 
 const ThreadEmptyState = ({
   activeError,
@@ -300,23 +314,27 @@ const lastAnswerState = ({
   };
 };
 
-const UnansweredNotice = ({ onRetry }: { onRetry?: () => void }) => (
-  <output
-    className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm"
-    data-testid="unanswered-notice"
-  >
-    <p className="text-muted-foreground">{t('thread.unanswered')}</p>
-    {onRetry ? (
-      <button
-        className="self-start rounded-md border border-border px-3 py-1 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        onClick={onRetry}
-        type="button"
-      >
-        {t('error.retry')}
-      </button>
-    ) : null}
-  </output>
-);
+const UnansweredNotice = ({ onRetry }: { onRetry?: () => void }) => {
+  const t = useT();
+
+  return (
+    <output
+      className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm"
+      data-testid="unanswered-notice"
+    >
+      <p className="text-muted-foreground">{t('thread.unanswered')}</p>
+      {onRetry ? (
+        <button
+          className="self-start rounded-md border border-border px-3 py-1 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onRetry}
+          type="button"
+        >
+          {t('error.retry')}
+        </button>
+      ) : null}
+    </output>
+  );
+};
 
 // Remount the scroll container when another conversation, or the welcome screen, shows.
 const conversationKey = (
@@ -357,6 +375,8 @@ export const Thread = ({
   retryPending,
   status,
 }: ThreadProps) => {
+  const t = useT();
+
   const [highlightedId, setHighlightedId] = useState<null | string>(null);
   const jumpStartRef = useRef<null | {
     messages: readonly MyUIMessage[];

@@ -36,6 +36,7 @@ const CREDENTIAL_DIALOG_LABEL = 'Лични API клучеви';
 const SAVE_CREDENTIALS_LABEL = 'Зачувај клучеви';
 const CREDENTIAL_FORM_REGION_SELECTOR = 'form > div';
 const EMPTY_JSON = '{}';
+const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 const STREAM_URL = 'http://127.0.0.1:9/stream';
 const SPONSORED_MODEL = 'gpt-6-luna';
 const SPONSORED_CATALOG: ModelCatalog = {
@@ -732,4 +733,35 @@ test('a long conversation list scrolls inside the mobile drawer', async ({
   await expect(
     drawer.getByRole('button', { name: 'Нов разговор' }),
   ).toBeInViewport();
+});
+
+test('the language can be changed inside an open conversation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 640, width: 320 });
+  await mockSession(page);
+  await mockModels(page);
+  await installMockChatState(page, {
+    conversations: [
+      { id: CONVERSATION_ID, model: null, title: CONVERSATION_TITLE },
+    ],
+    streamUrl: STREAM_URL,
+  });
+  await page.goto(`/?c=${CONVERSATION_ID}`);
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Дејства за разговорот' })
+    .click();
+  await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
+
+  await expect(page.getByPlaceholder('Bir mesaj yaz…')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Sohbet işlemleri' })
+    .click();
+  await expect(
+    page.getByRole('menuitemradio', { name: 'English' }),
+  ).toBeInViewport({ ratio: 1 });
 });

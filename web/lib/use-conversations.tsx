@@ -11,13 +11,13 @@ import {
   applyFeedback,
   previewRegeneration,
 } from '@/lib/conversation-message-state';
-import { t } from '@/lib/i18n';
 import { useUiStore } from '@/lib/ui-store';
 import { useAnswerStopped } from '@/lib/use-answer-stopped';
 import { useConversationChatRuntime } from '@/lib/use-conversation-chat-runtime';
 import { useConversationList } from '@/lib/use-conversation-list';
 import { useConversationManagement } from '@/lib/use-conversation-management';
 import { useGeneratedTitle } from '@/lib/use-generated-title';
+import { useT } from '@/lib/use-language';
 import { useStopChat } from '@/lib/use-stop-chat';
 
 const sameMessages = (
@@ -31,6 +31,8 @@ export const useConversations = (
   disabled = false,
   reasoning = false,
 ) => {
+  const t = useT();
+
   const activeId = useUiStore((s) => s.activeConversationId);
   const setActiveId = useUiStore((s) => s.setActiveConversationId);
   const preserveEmptyHydrationIdRef = useRef<null | string>(null);
@@ -85,7 +87,7 @@ export const useConversations = (
               ? { ...conversation, title: t('sidebar.new'), titlePending: true }
               : conversation,
           ),
-    [conversations, pendingTitleId],
+    [conversations, pendingTitleId, t],
   );
   const stopChat = useStopChat({ activeRequest, convoIdRef, model, stop });
   const [answerStopped, markStopped] = useAnswerStopped(activeId, status);

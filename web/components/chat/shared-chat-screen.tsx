@@ -5,12 +5,13 @@ import { ArrowRight } from 'lucide-react';
 import type { MyUIMessage } from '@/lib/api-types';
 
 import { Thread } from '@/components/chat/thread';
+import { LanguageMenu } from '@/components/shell/language-menu';
 import { Button } from '@/components/ui/button';
-import { t } from '@/lib/i18n';
+import { listItem, type Translate } from '@/lib/i18n';
 import { serverTime } from '@/lib/server-time';
-import { MONTHS } from '@/lib/widgets';
+import { useT } from '@/lib/use-language';
 
-// Chrome has no Macedonian dates and would write them in English.
+// Only for the numbers: Chrome has no Macedonian or Albanian month names.
 const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'numeric',
@@ -18,7 +19,10 @@ const DATE_FORMAT = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
-const formatUpdated = (value: string | undefined): null | string => {
+const formatUpdated = (
+  t: Translate,
+  value: string | undefined,
+): null | string => {
   if (value === undefined) {
     return null;
   }
@@ -35,7 +39,7 @@ const formatUpdated = (value: string | undefined): null | string => {
     3,
   );
 
-  return `${String(Number(day))} ${MONTHS[Number(month) - 1] ?? ''} ${year}`;
+  return `${String(Number(day))} ${listItem(t('dates.monthsFull'), Number(month) - 1)} ${year}`;
 };
 
 // A read-only conversation someone shared. It says how old it is, since
@@ -49,7 +53,9 @@ export const SharedChatScreen = ({
   readonly title: string;
   readonly updatedAt?: string;
 }) => {
-  const updated = formatUpdated(updatedAt);
+  const t = useT();
+
+  const updated = formatUpdated(t, updatedAt);
 
   return (
     <div className="flex h-dvh w-full flex-col bg-background">
@@ -81,6 +87,7 @@ export const SharedChatScreen = ({
               </p>
             )}
           </div>
+          <LanguageMenu />
         </div>
       </header>
       <main

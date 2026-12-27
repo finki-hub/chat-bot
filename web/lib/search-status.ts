@@ -8,7 +8,7 @@ import {
   Wrench,
 } from 'lucide-react';
 
-import { t, type TKey } from '@/lib/i18n';
+import { type TKey, type Translate } from '@/lib/i18n';
 
 export const SEARCH_STAGES = [
   'contextualize',
@@ -29,28 +29,28 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   search_web: Globe,
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  faq_search: t('searchTool.faq_search'),
-  search_docs: t('searchTool.search_docs'),
-  search_documents: t('searchTool.search_documents'),
-  search_knowledge_base: t('searchTool.search_knowledge_base'),
-  search_web: t('searchTool.search_web'),
+const TOOL_LABELS: Record<string, TKey> = {
+  faq_search: 'searchTool.faq_search',
+  search_docs: 'searchTool.search_docs',
+  search_documents: 'searchTool.search_documents',
+  search_knowledge_base: 'searchTool.search_knowledge_base',
+  search_web: 'searchTool.search_web',
 };
 /* eslint-enable camelcase -- keys are backend tool names, not camelCase identifiers */
 
 export const isSearchStage = (value: string): value is SearchStage =>
   (SEARCH_STAGES as readonly string[]).includes(value);
 
-const STAGE_LABELS: Record<SearchStage, string> = {
-  context: t('searchStage.context'),
-  contextualize: t('searchStage.contextualize'),
-  generate: t('searchStage.generate'),
-  rerank: t('searchStage.rerank'),
-  retrieve: t('searchStage.retrieve'),
+const STAGE_LABELS: Record<SearchStage, TKey> = {
+  context: 'searchStage.context',
+  contextualize: 'searchStage.contextualize',
+  generate: 'searchStage.generate',
+  rerank: 'searchStage.rerank',
+  retrieve: 'searchStage.retrieve',
 };
 
-export const searchStageLabel = (stage: SearchStage): string =>
-  STAGE_LABELS[stage];
+export const searchStageLabel = (t: Translate, stage: SearchStage): string =>
+  t(STAGE_LABELS[stage]);
 
 export const searchToolIcon = (tool: string | undefined): LucideIcon =>
   tool === undefined ? Search : (TOOL_ICONS[tool] ?? Search);
@@ -63,10 +63,14 @@ export const toolCallIcon = (tool: string): LucideIcon =>
 export const isSearchTool = (tool: string): boolean =>
   Object.hasOwn(TOOL_ICONS, tool);
 
-export const searchToolLabel = (tool: string | undefined): string =>
-  tool === undefined
-    ? t('searchTool.fallback')
-    : (TOOL_LABELS[tool] ?? t('searchTool.fallback'));
+export const searchToolLabel = (
+  t: Translate,
+  tool: string | undefined,
+): string =>
+  t(
+    (tool === undefined ? undefined : TOOL_LABELS[tool]) ??
+      'searchTool.fallback',
+  );
 
 // Matched by name fragment in order (mirrors the API's table), so specific
 // fragments come before general ones.
@@ -113,15 +117,18 @@ const SHORT_TOOL_LABELS: Record<string, TKey> = {
 
 // A compact name for narrow screens, so the query stays readable; null keeps
 // the full label.
-export const toolCallShortLabel = (tool: string): null | string => {
+export const toolCallShortLabel = (
+  t: Translate,
+  tool: string,
+): null | string => {
   const key = SHORT_TOOL_LABELS[tool];
 
   return key === undefined ? null : t(key);
 };
 
-export const toolCallLabel = (tool: string): string => {
+export const toolCallLabel = (t: Translate, tool: string): string => {
   if (isSearchTool(tool)) {
-    return searchToolLabel(tool);
+    return searchToolLabel(t, tool);
   }
 
   if (tool.includes('announcement')) {

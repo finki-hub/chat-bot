@@ -2,7 +2,7 @@ import { Check, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { t } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 
 const COPY_FEEDBACK_MS = 2_000;
 
@@ -13,6 +13,8 @@ export const CopyButton = ({
   getText: () => string;
   label: string;
 }) => {
+  const t = useT();
+
   type CopyState = 'copied' | 'failed' | 'idle';
   const [state, setState] = useState<CopyState>('idle');
 

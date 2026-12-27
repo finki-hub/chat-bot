@@ -7,7 +7,7 @@ import type {
   SponsoredQuota,
 } from '@/lib/api-types';
 
-import { t, type TKey } from '@/lib/i18n';
+import { type TKey, type Translate } from '@/lib/i18n';
 
 /* eslint-disable camelcase -- catalog fields mirror the Python wire contract. */
 /* eslint-disable sonarjs/no-duplicate-string -- provider wire id is repeated across catalog entries. */
@@ -296,7 +296,7 @@ export const recoverSelectedModel = (
     : (models[0]?.id ?? current);
 };
 
-export const providerLabel = (provider: string): string =>
+export const providerLabel = (t: Translate, provider: string): string =>
   isCatalogProvider(provider) ? t(PROVIDER_LABEL_KEYS[provider]) : provider;
 
 /* eslint-enable camelcase -- end wire-contract fields. */

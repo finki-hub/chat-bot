@@ -3,127 +3,20 @@
 /* Decorative sign-in showcase: a self-playing chat window that cycles through
    condensed real Q&A exchanges as if sent in one conversation. Entirely
    presentational — aria-hidden, pointer-events-none, nothing is interactive. */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
-type Exchange = {
-  answer: string;
-  question: string;
-  source?: ExchangeSource;
-};
-
-type ExchangeSource = {
-  title: string;
-  type: 'документ' | 'прашање';
-};
-
-const EXCHANGES: Exchange[] = [
-  {
-    answer:
-      'Треба да ги положиш сите задолжителни предмети и да освоиш 180 ЕКТС на тригодишни, односно 240 ЕКТС на четиригодишни студии, заедно со евидентирана студентска пракса. Потребно е и да го запишеш предметот „Дипломска работа“ и да одбраниш одобрена тема.',
-    question: 'Кои се условите за дипломирање?',
-    source: { title: 'Постапка за дипломирање', type: 'прашање' },
-  },
-  {
-    answer:
-      'Да, најдоцна две недели од почетокот на наставата. Барањето се поднесува преку [[е-Документи]] со коментар кој предмет со кој го заменуваш, а надоместот е 1.500 денари. За секој предмет се поднесува посебно барање.',
-    question:
-      'Дали можам да променам изборен предмет откако сум запишал семестар?',
-    source: { title: 'Промена на предмет', type: 'прашање' },
-  },
-  {
-    answer:
-      'Нема услов за минимален број претходно освоени кредити. При уписот запишуваш најмалку 21 ЕКТС, најмногу 35 редовно, а до 40 со одобрена молба, и тоа само предмети за кои ги исполнуваш предусловите.',
-    question: 'Колку кредити ми требаат за да запишам нареден семестар?',
-    source: {
-      title: 'Правилник за студии на прв и втор циклус · Член 16',
-      type: 'документ',
-    },
-  },
-  {
-    answer:
-      'Барањето се поднесува преку [[е-Документи]], со уплата од 2.000 денари. Мирувањето е дозволено најмногу една академска година, а додека трае не можеш да запишуваш ниту да полагаш предмети.',
-    question: 'Како да поднесам барање за мирување на студиите?',
-    source: { title: 'Мирување на студии', type: 'прашање' },
-  },
-  {
-    answer:
-      'Непријавен испит можеш дополнително да го пријавиш за која било измината сесија, со „Барање за задоцнето пријавување на испит“ во [[е-Документи]]. Казната е 1.000 денари за секој испит, а по уплатата ја известуваш Студентската служба.',
-    question: 'Што се случува ако не пријавам испит во предвидениот рок?',
-    source: {
-      title: 'Закаснето пријавување испити (со казна)',
-      type: 'прашање',
-    },
-  },
-  {
-    answer:
-      'За семестар со 30 ЕКТС: 8.350 денари во државна и 14.500 во приватна квота за зимски семестар, односно 7.600 и 13.750 за летен. Точната партиципација за твојот упис е прикажана во [[iKnow]].',
-    question: 'Колку изнесува трошокот при запишување на семестар?',
-    source: {
-      title: 'Уплата и трошоци при запишување на семестар',
-      type: 'прашање',
-    },
-  },
-  {
-    answer:
-      'Барањето се поднесува преку [[е-Документи]]. Електронското уверение е бесплатно, а хартиеното чини 100 денари и се подига според известувањето на студентската е-пошта.',
-    question: 'Како да добијам уверение за редовен студент?',
-    source: { title: 'Потврди и уверенија', type: 'прашање' },
-  },
-  {
-    answer:
-      'Студентската служба е во зградата на ТМФ, до кабинетот 117. Работи секој работен ден од 09:00 до 12:00 часот.',
-    question: 'Каде се наоѓа студентската служба и кое е работното време?',
-    source: { title: 'Студентска служба', type: 'прашање' },
-  },
-  {
-    answer:
-      'Праксата трае по еден месец за секоја студиска година освен првата, вкупно два месеца на тригодишни и три на четиригодишни студии. Се евидентира електронски преку [[порталот за студентски пракси]], каде компанијата ја внесува, а ти водиш дневник.',
-    question: 'Како се евидентира студентската пракса и колку трае?',
-    source: { title: 'Пракса', type: 'прашање' },
-  },
-  {
-    answer:
-      'Преминот не се смета за промена на студиска програма: изборот се прави пред одбраната на дипломската. Треба да ги положиш задолжителните предмети од тригодишната варијанта, да освоиш 180 ЕКТС и да имаш два месеца евидентирана пракса.',
-    question:
-      'Кои се условите за префрлање од четиригодишни на тригодишни студии?',
-    source: {
-      title: '3 (три) / 4 (четири) годишни студии',
-      type: 'прашање',
-    },
-  },
-  {
-    answer:
-      'Оперативни системи го држат повеќе професори, меѓу кои Боро Јакимовски, Невена Ацковска, Игор Мишковски, Костадин Мишев и Сашо Граматиков.',
-    question: 'Кои професори го држат предметот Оперативни системи?',
-  },
-  {
-    answer:
-      'Од базата на дипломски работи: детекција на упади со машинско учење, дијагноза на рана Алцхајмерова болест, предвидување туристички посети во Охрид и персонализирана препорака на фитнес-програми. Повеќе теми има на [[ФИНКИ Хаб / Дипломски трудови]].',
-    question:
-      'Дај ми примери на дипломски теми од областа на машинското учење.',
-  },
-  {
-    answer:
-      'Предлог-наслов: „Развој и евалуација на прогресивна веб-апликација со микросервисна архитектура“. Предлог-комисија: Димитар Трајанов како ментор, со Сашо Граматиков и Ана Тодоровска како членови, врз основа на сродни дипломски трудови.',
-    question:
-      'Предложи ми наслов и комисија за дипломска од областа на веб-технологии.',
-  },
-  {
-    answer:
-      'Има три испитни сесии: јануари и февруари, јуни, и август и септември. Предметот може да го положиш и преку колоквиуми.',
-    question: 'Кога се испитните сесии?',
-    source: {
-      title: 'Испитни сесии',
-      type: 'прашање',
-    },
-  },
-  {
-    answer:
-      'ФИНКИ Хаб е независна студентска иницијатива што прави алатки и ресурси за студентите на ФИНКИ: [[снимки од часови]], [[каталог на предмети]] и [[статистика за дипломски]]. Можеш да се вклучиш преку [[Discord-заедницата]] или со придонес на [[GitHub]].',
-    question: 'Што е ФИНКИ Хаб и како да се вклучам во заедницата?',
-    source: { title: 'Што е ФИНКИ Хаб', type: 'прашање' },
-  },
-];
+import {
+  type Exchange,
+  EXCHANGES,
+  type ExchangeSource,
+} from '@/lib/locales/showcase';
+import { useLanguage, useT } from '@/lib/use-language';
 
 const QUESTION_PAUSE_MS = 600;
 const TYPING_MS = 1_300;
@@ -224,8 +117,8 @@ type ChatMessage = {
 };
 
 // With reduced motion the first exchange is shown at once, without the animation.
-const STATIC_MESSAGES: ChatMessage[] = EXCHANGES.slice(0, 1).flatMap(
-  (exchange) => [
+const staticMessages = (exchanges: readonly Exchange[]): ChatMessage[] =>
+  exchanges.slice(0, 1).flatMap((exchange) => [
     { key: 'static-q', role: 'user', text: exchange.question },
     {
       key: 'static-a',
@@ -233,10 +126,11 @@ const STATIC_MESSAGES: ChatMessage[] = EXCHANGES.slice(0, 1).flatMap(
       source: exchange.source,
       text: exchange.answer,
     },
-  ],
-);
+  ]);
 
 export const ChatShowcase = () => {
+  const t = useT();
+  const exchanges = EXCHANGES[useLanguage()];
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   // slotReserved mounts the fixed-height indicator slot; typing fades the
   // dots in inside it without changing the layout
@@ -249,7 +143,10 @@ export const ChatShowcase = () => {
     prefersReducedMotion,
     noReducedMotionOnServer,
   );
-  const shownMessages = reducedMotion ? STATIC_MESSAGES : messages;
+  const shownMessages = useMemo(
+    () => (reducedMotion ? staticMessages(exchanges) : messages),
+    [exchanges, messages, reducedMotion],
+  );
 
   useEffect(() => {
     if (reducedMotion) {
@@ -305,7 +202,7 @@ export const ChatShowcase = () => {
       await pace(700);
 
       while (isAlive()) {
-        for (const [index, exchange] of shuffled(EXCHANGES).entries()) {
+        for (const [index, exchange] of shuffled(exchanges).entries()) {
           if (!isAlive()) {
             return;
           }
@@ -323,8 +220,12 @@ export const ChatShowcase = () => {
 
     return () => {
       alive = false;
+      setMessages([]);
+      setSlotReserved(false);
+      setTyping(false);
+      setFading(false);
     };
-  }, [reducedMotion]);
+  }, [exchanges, reducedMotion]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -353,7 +254,7 @@ export const ChatShowcase = () => {
           width={24}
         />
         <span className="text-sm font-semibold tracking-tight">
-          ФИНКИ Хаб / Чат
+          {t('app.pageTitle')}
         </span>
       </div>
 

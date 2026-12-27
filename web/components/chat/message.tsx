@@ -19,7 +19,7 @@ import {
   ToolCallGroup,
 } from '@/components/chat/tool-call';
 import { Button } from '@/components/ui/button';
-import { t } from '@/lib/i18n';
+import { fill, listItem, type Translate } from '@/lib/i18n';
 import {
   answerText,
   hasToolCalls,
@@ -31,6 +31,7 @@ import {
 } from '@/lib/message-parts';
 import { isSearchTool, searchToolLabel } from '@/lib/search-status';
 import { supersededToolCalls, toolCallStatus } from '@/lib/tool-calls';
+import { useT } from '@/lib/use-language';
 import { usePresence } from '@/lib/use-presence';
 import { useSearchStage } from '@/lib/use-search-stage';
 import { useStreamedHere } from '@/lib/use-streamed-here';
@@ -50,20 +51,6 @@ export type AssistantMessageProps = {
   statusPart?: StatusPart;
 };
 
-const MACEDONIAN_SHORT_MONTHS = [
-  'јан.',
-  'фев.',
-  'мар.',
-  'апр.',
-  'мај',
-  'јун.',
-  'јул.',
-  'авг.',
-  'септ.',
-  'окт.',
-  'ноем.',
-  'дек.',
-] as const;
 const SKOPJE_RESET_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   hour: '2-digit',
@@ -74,7 +61,10 @@ const SKOPJE_RESET_TIME_FORMATTER = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-const formatResetTime = (resetsAt: string | undefined): string | undefined => {
+const formatResetTime = (
+  t: Translate,
+  resetsAt: string | undefined,
+): string | undefined => {
   if (resetsAt === undefined) {
     return undefined;
   }
@@ -106,10 +96,11 @@ const formatResetTime = (resetsAt: string | undefined): string | undefined => {
     return undefined;
   }
 
-  const month = MACEDONIAN_SHORT_MONTHS.at(
+  const month = listItem(
+    t('dates.months'),
     Number.parseInt(parts.get('month') ?? '', 10) - 1,
   );
-  if (month === undefined) {
+  if (month === '') {
     return undefined;
   }
 
@@ -126,14 +117,16 @@ const SponsoredQuotaError = ({
   errorPart: ErrorNotice;
   onManageCredentials?: (returnFocusTarget: HTMLElement) => void;
 }) => {
-  const resetTime = formatResetTime(errorPart.resets_at);
+  const t = useT();
+
+  const resetTime = formatResetTime(t, errorPart.resets_at);
 
   return (
     <div className="flex flex-col gap-2">
       <p className="text-destructive">{t('error.sponsoredQuota')}</p>
       {resetTime === undefined ? null : (
         <p className="text-muted-foreground">
-          {t('error.sponsoredQuotaReset')} {resetTime}.
+          {fill(t('error.sponsoredQuotaReset'), { time: resetTime })}
         </p>
       )}
       {onManageCredentials ? (
@@ -163,6 +156,8 @@ export const MessageError = ({
   onRetry?: () => void;
   retryPending?: boolean;
 }) => {
+  const t = useT();
+
   // The provider failed after part of the answer streamed: the text above is
   // kept, so this warns that it may be incomplete rather than reporting a total
   // failure. (A user's Stop sets no error at all.)
@@ -299,6 +294,8 @@ const AssistantMessageStatus = ({
   text: null | string;
   toolCallsShown?: boolean;
 }) => {
+  const t = useT();
+
   const stages = useSearchStage({
     pending,
     reasoningActive: reasoningText.length > 0,
@@ -349,7 +346,7 @@ const AssistantMessageStatus = ({
 
   if (showChip && statusPart) {
     // The API's chip label is a first-person live message; show the tool's own.
-    const label = searchToolLabel(statusPart.tool);
+    const label = searchToolLabel(t, statusPart.tool);
 
     return (
       <ActivityLine
@@ -656,7 +653,7 @@ const answerState = ({
 
 // What the model is doing while nothing is streaming: after a search it is
 // reading the sources, after data tools it is working through their output.
-const awaitingActivityLabel = (message: MyUIMessage): string => {
+const awaitingActivityLabel = (t: Translate, message: MyUIMessage): string => {
   const parts = toolCallParts(message);
 
   if (parts.length === 0) {
@@ -753,6 +750,8 @@ export const AssistantMessage = ({
   shownCourses,
   statusPart,
 }: AssistantMessageProps) => {
+  const t = useT();
+
   const { awaitingModel, text, withToolCalls } = answerState({
     errorPart,
     message,
@@ -772,7 +771,7 @@ export const AssistantMessage = ({
     live: reasoningLive,
     streaming: reasoningStreaming,
   } = reasoningState({ message, pending, reasoningText, text });
-  const awaitingLabel = awaitingActivityLabel(message);
+  const awaitingLabel = awaitingActivityLabel(t, message);
 
   const diagnostics = message.metadata?.diagnostics;
   const sources = message.metadata?.sources ?? [];

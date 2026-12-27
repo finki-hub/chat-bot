@@ -8,6 +8,9 @@ import {
 import { SessionProvider, useSession } from 'next-auth/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
+import type { Language } from '@/lib/i18n';
+
+import { LanguageProvider } from '@/components/shell/language-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useUiStore } from '@/lib/ui-store';
 import { CREDENTIALS_QUERY_KEY } from '@/lib/use-credentials';
@@ -15,6 +18,7 @@ import { getModelsSessionKey, MODELS_QUERY_KEY } from '@/lib/use-models';
 
 export type ProvidersProps = {
   children: ReactNode;
+  language: Language;
 };
 
 const SessionScopedModelCache = () => {
@@ -47,14 +51,16 @@ const SessionScopedModelCache = () => {
   return null;
 };
 
-export const Providers = ({ children }: ProvidersProps) => {
+export const Providers = ({ children, language }: ProvidersProps) => {
   const [queryClient] = useState(() => new QueryClient());
 
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
         <SessionScopedModelCache />
-        <TooltipProvider>{children}</TooltipProvider>
+        <LanguageProvider language={language}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </LanguageProvider>
       </QueryClientProvider>
     </SessionProvider>
   );

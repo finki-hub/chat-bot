@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { toolTimes } from '@/lib/diagnostics';
-import { t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
+
+const t = translators.mk;
 
 describe('toolTimes', () => {
   it('adds up calls with the same label and keeps first-use order', () => {
     expect(
-      toolTimes({
+      toolTimes(t, {
         tools: [
           { ms: 900, name: 'search_knowledge_base' },
           { ms: 120, name: 'get_course' },
@@ -25,6 +27,6 @@ describe('toolTimes', () => {
   });
 
   it('is empty for answers stored before tool times were recorded', () => {
-    expect(toolTimes({})).toStrictEqual([]);
+    expect(toolTimes(t, {})).toStrictEqual([]);
   });
 });

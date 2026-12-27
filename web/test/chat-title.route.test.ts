@@ -12,6 +12,13 @@ const { getAuthenticatedChatUserIdMock } = vi.hoisted(() => ({
     .mockResolvedValue('api-user-1'),
 }));
 
+const { cookiesMock } = vi.hoisted(() => ({
+  cookiesMock: vi.fn<() => Promise<Map<string, { value: string }>>>(),
+}));
+
+vi.mock('next/headers', () => ({ cookies: cookiesMock }));
+
+const QUESTION = 'Кога е испитот?';
 const API_USER_ID = 'api-user-1';
 const CLAUDE_MODEL = 'claude-sonnet-5-6';
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000123';
@@ -62,6 +69,7 @@ const postTitle = async (request: Request): Promise<Response> => {
 describe('POST /api/chat/title', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    cookiesMock.mockResolvedValue(new Map());
     getAuthenticatedChatUserIdMock.mockResolvedValue(API_USER_ID);
   });
 
@@ -71,7 +79,7 @@ describe('POST /api/chat/title', () => {
 
   it('proxies a title request to the chat API and returns the generated title', async () => {
     const payload: ChatTitleRequestBody = {
-      messages: [{ content: 'Кога е испитот?', role: 'user' }],
+      messages: [{ content: QUESTION, role: 'user' }],
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
       provider_model: CLAUDE_MODEL,
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
@@ -100,7 +108,7 @@ describe('POST /api/chat/title', () => {
       CONVERSATION_ID,
     );
     expect(JSON.parse(init.body as string)).toStrictEqual({
-      messages: [{ content: 'Кога е испитот?', role: 'user' }],
+      messages: [{ content: QUESTION, role: 'user' }],
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
       provider_model: CLAUDE_MODEL,
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
@@ -112,9 +120,31 @@ describe('POST /api/chat/title', () => {
     await expect(res.json()).resolves.toStrictEqual(upstream);
   });
 
+  it('sends the language chosen on the site', async () => {
+    cookiesMock.mockResolvedValue(
+      new Map([['finki-hub-lang', { value: 'sq' }]]),
+    );
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(okJson({ title: 'Afati i provimeve' }));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    await postTitle(
+      jsonRequest({
+        messages: [{ content: QUESTION, role: 'user' }],
+        queryTransformModel: CLAUDE_MODEL,
+      }),
+    );
+
+    expect(
+      JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string),
+    ).toHaveProperty('language', 'sq');
+  });
+
   it('also accepts the legacy camelCase model field', async () => {
     const payload: ChatTitleClientPayload = {
-      messages: [{ content: 'Кога е испитот?', role: 'user' }],
+      messages: [{ content: QUESTION, role: 'user' }],
       queryTransformModel: CLAUDE_MODEL,
     };
     const fetchMock = vi
@@ -128,7 +158,7 @@ describe('POST /api/chat/title', () => {
 
     expect(res.status).toBe(200);
     expect(JSON.parse(init.body as string)).toStrictEqual({
-      messages: [{ content: 'Кога е испитот?', role: 'user' }],
+      messages: [{ content: QUESTION, role: 'user' }],
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract
       query_transform_model: CLAUDE_MODEL,
       // eslint-disable-next-line camelcase -- snake_case mirrors the Python API wire contract

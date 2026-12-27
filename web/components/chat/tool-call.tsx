@@ -14,7 +14,7 @@ import { MessageResponse } from '@/components/ai-elements/message';
 import { ActivityPulse, Elapsed } from '@/components/chat/activity-line';
 import { Reveal } from '@/components/ui/reveal';
 import { formatDuration } from '@/lib/duration';
-import { t } from '@/lib/i18n';
+import { type TKey, type Translate } from '@/lib/i18n';
 import {
   toolCallIcon,
   toolCallLabel,
@@ -30,6 +30,7 @@ import {
   type ToolCallStatus,
   toolCallStatus,
 } from '@/lib/tool-calls';
+import { useT } from '@/lib/use-language';
 
 const STATUS_ICONS: Record<ToolCallStatus, ReactNode> = {
   done: <Check className="size-3.5 text-primary" />,
@@ -38,36 +39,40 @@ const STATUS_ICONS: Record<ToolCallStatus, ReactNode> = {
   running: <ActivityPulse />,
 };
 
-const STATUS_LABELS: Record<ToolCallStatus, string> = {
-  done: t('toolCall.done'),
-  error: t('toolCall.failed'),
-  incomplete: t('toolCall.incomplete'),
-  running: t('toolCall.running'),
+const STATUS_LABELS: Record<ToolCallStatus, TKey> = {
+  done: 'toolCall.done',
+  error: 'toolCall.failed',
+  incomplete: 'toolCall.incomplete',
+  running: 'toolCall.running',
 };
 
 // A call that did not finish says so in words; the rest rely on their icon.
 const StatusText = ({ status }: { status: ToolCallStatus }) => {
+  const t = useT();
+
   if (status === 'error') {
     return (
       <span className="shrink-0 text-xs text-destructive">
-        {STATUS_LABELS.error}
+        {t(STATUS_LABELS.error)}
       </span>
     );
   }
 
   return status === 'incomplete' ? (
     <span className="shrink-0 text-xs text-muted-foreground/80">
-      {STATUS_LABELS.incomplete}
+      {t(STATUS_LABELS.incomplete)}
     </span>
   ) : (
-    <span className="sr-only">{STATUS_LABELS[status]}</span>
+    <span className="sr-only">{t(STATUS_LABELS[status])}</span>
   );
 };
 
 // Narrow screens get the compact name, so the query after it stays readable.
 const ToolLabel = ({ tool }: { tool: string }) => {
-  const label = toolCallLabel(tool);
-  const shortLabel = toolCallShortLabel(tool);
+  const t = useT();
+
+  const label = toolCallLabel(t, tool);
+  const shortLabel = toolCallShortLabel(t, tool);
 
   return shortLabel === null ? (
     label
@@ -100,6 +105,8 @@ export const ToolCall = ({
   part: DynamicToolUIPart;
   running?: boolean;
 }) => {
+  const t = useT();
+
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const status = toolCallStatus(part, running);
@@ -108,8 +115,8 @@ export const ToolCall = ({
   const inlineQuery = toolCallQuery(part.input);
   const isRunning = status === 'running';
   const look = isRunning ? RUNNING_LOOK : FINISHED_LOOK;
-  const result = toolCallResultText(part);
-  const badge = toolCallResultBadge(part);
+  const result = toolCallResultText(t, part);
+  const badge = toolCallResultBadge(t, part);
 
   return (
     <div
@@ -199,11 +206,14 @@ export type FinishedReasoning = {
   text: string;
 };
 
-const reasoningSummary = ({ durationMs }: FinishedReasoning): string => {
+const reasoningSummary = (
+  t: Translate,
+  { durationMs }: FinishedReasoning,
+): string => {
   const label = t('thread.reasoning').toLocaleLowerCase('mk');
 
   return typeof durationMs === 'number' && durationMs > 0
-    ? `${label} ${formatDuration(durationMs)}`
+    ? `${label} ${formatDuration(t, durationMs)}`
     : label;
 };
 
@@ -219,6 +229,8 @@ export const ToolCallGroup = ({
   parts: readonly DynamicToolUIPart[];
   reasoning?: FinishedReasoning;
 }) => {
+  const t = useT();
+
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const { problems, searches, tools } = tallyToolCalls(parts);
@@ -236,7 +248,7 @@ export const ToolCallGroup = ({
       : null,
   ]
     .filter((label) => label !== null)
-    .concat(reasoning === undefined ? [] : [reasoningSummary(reasoning)])
+    .concat(reasoning === undefined ? [] : [reasoningSummary(t, reasoning)])
     .join(' · ');
 
   return (

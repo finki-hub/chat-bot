@@ -27,6 +27,7 @@ import { ChatScreen } from '@/components/chat/chat-screen';
 import { ConversationList } from '@/components/shell/conversation-list';
 import { Sidebar } from '@/components/shell/sidebar';
 import { localToday } from '@/lib/calendar';
+import { translators } from '@/lib/i18n';
 import { starterQuestions } from '@/lib/starter-questions';
 import { useUiStore } from '@/lib/ui-store';
 import {
@@ -434,10 +435,9 @@ const respondTo = (
 };
 
 const SPONSORED = 'gpt-6-luna';
-const SUGGESTION = (starterQuestions(localToday())[0] ?? '').replaceAll(
-  '\u{A0}',
-  ' ',
-);
+const SUGGESTION = translators
+  .mk(starterQuestions(localToday())[0] ?? 'starter.credits')
+  .replaceAll('\u{A0}', ' ');
 
 const mockKeylessCatalog = (sponsoredAvailability: string) => {
   vi.mocked(fetch).mockImplementation((input: RequestInfo | URL, init) => {

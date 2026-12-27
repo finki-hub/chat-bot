@@ -4,7 +4,9 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { t } from '@/lib/i18n';
+import { translators } from '@/lib/i18n';
+
+const t = translators.mk;
 
 const {
   authMock,

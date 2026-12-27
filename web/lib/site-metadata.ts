@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 
-export const SITE_TITLE = 'ФИНКИ Хаб / Чат';
-export const SITE_DESCRIPTION =
-  'Разговарај со ФИНКИ Хаб асистентот за прашања поврзани со студиите на ФИНКИ.';
+import type { Translate } from '@/lib/i18n';
+
 export const SITE_URL = process.env['SITE_URL'] ?? 'https://chat.finki-hub.com';
 
 const ogImage = (alt: string, image: string) => ({
@@ -16,6 +15,7 @@ type SocialMetadata = {
   readonly description: string;
   readonly image?: string;
   readonly path?: string;
+  readonly t: Translate;
   readonly title: string;
 };
 
@@ -25,13 +25,14 @@ export const socialMetadata = ({
   description,
   image = '/og-image.png',
   path,
+  t,
   title,
 }: SocialMetadata): Pick<Metadata, 'openGraph' | 'twitter'> => ({
   openGraph: {
     description,
     images: [ogImage(title, image)],
-    locale: 'mk_MK',
-    siteName: 'ФИНКИ Хаб',
+    locale: t('app.locale'),
+    siteName: t('app.title'),
     title,
     type: 'website',
     ...(path !== undefined && { url: path }),

@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { groupConversationsByDate } from '@/lib/conversation-groups';
+import { translators } from '@/lib/i18n';
 import { isTrustedLinkUrl } from '@/lib/trusted-links';
+
+const t = translators.mk;
 
 const NOW = new Date(2_026, 10, 14, 10, 0);
 const at = (daysAgo: number, hour = 9): string =>
@@ -20,6 +23,7 @@ const idsOf = (rows: ReadonlyArray<{ id: string }>): string[] =>
 describe('groupConversationsByDate', () => {
   it('sorts conversations into calendar-day sections, newest first', () => {
     const groups = groupConversationsByDate(
+      t,
       [
         row('new'),
         row('today', at(0)),
@@ -44,6 +48,7 @@ describe('groupConversationsByDate', () => {
 
   it('puts pinned conversations in their own first section', () => {
     const groups = groupConversationsByDate(
+      t,
       [{ ...row('pinned-old', at(90)), pinned: true }, row('today', at(0))],
       NOW,
     );
@@ -57,7 +62,7 @@ describe('groupConversationsByDate', () => {
   });
 
   it('stays flat when the API sends no timestamps', () => {
-    expect(groupConversationsByDate([row('a'), row('b')], NOW)).toBeNull();
+    expect(groupConversationsByDate(t, [row('a'), row('b')], NOW)).toBeNull();
   });
 });
 

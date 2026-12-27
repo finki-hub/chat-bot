@@ -16,17 +16,19 @@ import {
   shortDate,
 } from '@/lib/calendar';
 import { daysText, relativeDay } from '@/lib/day-text';
-import { t } from '@/lib/i18n';
+import { fill, type Translate } from '@/lib/i18n';
+import { useT } from '@/lib/use-language';
 import { wordIndex } from '@/lib/word-match';
 
 const LAB_PREFIX = /^лаб\.\s*/u;
 
-const countdown = (date: string, today: string): string => {
+const countdown = (t: Translate, date: string, today: string): string => {
   const days = dayNumber(date) - dayNumber(today);
 
   return days < 0
     ? t('widgets.exam.passed')
-    : (relativeDay(days) ?? `${t('widgets.exam.in')} ${daysText(days)}`);
+    : (relativeDay(t, days) ??
+        fill(t('widgets.exam.in'), { days: daysText(t, days) }));
 };
 
 // Whether the answer already lists every room.
@@ -72,28 +74,32 @@ const ExamPlace = ({ exam }: { exam: Exam }) => {
   );
 };
 
-const ExamRow = ({ exam, today }: { exam: Exam; today: string }) => (
-  <li className="px-3 py-2.5">
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <span className="text-sm font-medium">{exam.title}</span>
-      <span className="rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
-        {countdown(exam.date, today)}
-      </span>
-    </div>
-    <p className="text-sm tabular-nums">
-      <time dateTime={exam.date}>{shortDate(exam.date)}</time>
-      {exam.starts === undefined ? null : (
-        <span className="ml-2 text-muted-foreground">
-          {exam.ends === undefined
-            ? exam.starts
-            : `${exam.starts}–${exam.ends}`}
+const ExamRow = ({ exam, today }: { exam: Exam; today: string }) => {
+  const t = useT();
+
+  return (
+    <li className="px-3 py-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="text-sm font-medium">{exam.title}</span>
+        <span className="rounded-full bg-primary/10 px-1.5 py-px text-[0.6875rem] font-medium text-primary">
+          {countdown(t, exam.date, today)}
         </span>
-      )}
-    </p>
-    <p className="text-xs text-muted-foreground">{exam.session}</p>
-    <ExamPlace exam={exam} />
-  </li>
-);
+      </div>
+      <p className="text-sm tabular-nums">
+        <time dateTime={exam.date}>{shortDate(t, exam.date)}</time>
+        {exam.starts === undefined ? null : (
+          <span className="ml-2 text-muted-foreground">
+            {exam.ends === undefined
+              ? exam.starts
+              : `${exam.starts}–${exam.ends}`}
+          </span>
+        )}
+      </p>
+      <p className="text-xs text-muted-foreground">{exam.session}</p>
+      <ExamPlace exam={exam} />
+    </li>
+  );
+};
 
 export const ExamCards = ({
   exams,
@@ -102,6 +108,8 @@ export const ExamCards = ({
   exams: readonly Exam[];
   today: string;
 }) => {
+  const t = useT();
+
   const coming = exams.filter(({ date }) => date >= today);
 
   return (
@@ -110,7 +118,7 @@ export const ExamCards = ({
         coming.length > 0 ? (
           <CalendarButton
             onClick={() => {
-              downloadCalendar(examsCalendar(coming), 'ispiti-finki.ics');
+              downloadCalendar(examsCalendar(t, coming), 'ispiti-finki.ics');
             }}
             title={t('widgets.examsCalendarHint')}
           />

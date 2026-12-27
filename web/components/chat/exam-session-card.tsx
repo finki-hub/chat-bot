@@ -10,16 +10,23 @@ import {
 } from '@/lib/calendar';
 import { cardGrid } from '@/lib/card-grid';
 import { daysText } from '@/lib/day-text';
-import { t } from '@/lib/i18n';
+import { fill, type Translate } from '@/lib/i18n';
 import { formatDocumentDate } from '@/lib/source-groups';
+import { useT } from '@/lib/use-language';
 
-const progressText = ({ ends, starts }: ExamSession, today: string): string => {
+const progressText = (
+  t: Translate,
+  { ends, starts }: ExamSession,
+  today: string,
+): string => {
   if (today > ends) {
     return t('widgets.examSession.finished');
   }
 
   return today < starts
-    ? `${t('widgets.semester.startsIn')} ${daysText(dayNumber(starts) - dayNumber(today))}`
+    ? fill(t('widgets.semester.startsIn'), {
+        days: daysText(t, dayNumber(starts) - dayNumber(today)),
+      })
     : t('widgets.examSession.ongoing');
 };
 
@@ -29,37 +36,42 @@ const ExamSessionCard = ({
 }: {
   session: ExamSession;
   today: null | string;
-}) => (
-  <li className="flex min-w-0 flex-col gap-1 p-3">
-    <span className="text-sm font-medium">{session.session}</span>
-    <span className="text-base font-semibold tabular-nums">
-      {formatDocumentDate(session.starts)} – {formatDocumentDate(session.ends)}
-    </span>
-    {today === null ? null : (
-      <span className="text-xs text-muted-foreground">
-        {progressText(session, today)}
+}) => {
+  const t = useT();
+
+  return (
+    <li className="flex min-w-0 flex-col gap-1 p-3">
+      <span className="text-sm font-medium">{session.session}</span>
+      <span className="text-base font-semibold tabular-nums">
+        {formatDocumentDate(session.starts)} –{' '}
+        {formatDocumentDate(session.ends)}
       </span>
-    )}
-    {session.url === undefined ? (
-      <span className="text-xs text-muted-foreground">
-        {t('widgets.examSession.unpublished')}
-      </span>
-    ) : (
-      <a
-        className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
-        href={session.url}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        {t('widgets.examSession.schedule')}
-        <ExternalLink
-          aria-hidden="true"
-          className="size-3.5"
-        />
-      </a>
-    )}
-  </li>
-);
+      {today === null ? null : (
+        <span className="text-xs text-muted-foreground">
+          {progressText(t, session, today)}
+        </span>
+      )}
+      {session.url === undefined ? (
+        <span className="text-xs text-muted-foreground">
+          {t('widgets.examSession.unpublished')}
+        </span>
+      ) : (
+        <a
+          className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:min-h-11"
+          href={session.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          {t('widgets.examSession.schedule')}
+          <ExternalLink
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        </a>
+      )}
+    </li>
+  );
+};
 
 export const ExamSessionCards = ({
   sessions,
@@ -68,6 +80,8 @@ export const ExamSessionCards = ({
   sessions: readonly ExamSession[];
   today: null | string;
 }) => {
+  const t = useT();
+
   const open =
     today === null ? [] : sessions.filter(({ ends }) => ends >= today);
 
@@ -78,7 +92,7 @@ export const ExamSessionCards = ({
           <CalendarButton
             onClick={() => {
               downloadCalendar(
-                examSessionsCalendar(open),
+                examSessionsCalendar(t, open),
                 'ispitni-sesii-finki.ics',
               );
             }}

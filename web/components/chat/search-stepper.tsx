@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 
 import { ActivityPulse, Elapsed } from '@/components/chat/activity-line';
 import { type SearchStage, searchStageLabel } from '@/lib/search-status';
+import { useT } from '@/lib/use-language';
 
 export type SearchStepperProps = {
   /** Reached stages in canonical order; the last entry is the in-progress one. */
@@ -10,6 +11,8 @@ export type SearchStepperProps = {
 };
 
 export const SearchStepper = ({ stages }: SearchStepperProps) => {
+  const t = useT();
+
   const activeIndex = stages.length - 1;
   const activeStage = stages[activeIndex];
 
@@ -23,7 +26,7 @@ export const SearchStepper = ({ stages }: SearchStepperProps) => {
           aria-live="polite"
           className="sr-only"
         >
-          {searchStageLabel(activeStage)}
+          {searchStageLabel(t, activeStage)}
         </output>
       ) : null}
       {stages.map((stage, index) => {
@@ -44,7 +47,9 @@ export const SearchStepper = ({ stages }: SearchStepperProps) => {
               {icon}
             </span>
             <span className={active ? 'text-shimmer' : undefined}>
-              {active ? `${searchStageLabel(stage)}…` : searchStageLabel(stage)}
+              {active
+                ? `${searchStageLabel(t, stage)}…`
+                : searchStageLabel(t, stage)}
             </span>
             {active ? <Elapsed /> : null}
           </div>

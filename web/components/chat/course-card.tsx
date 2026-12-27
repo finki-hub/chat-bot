@@ -3,6 +3,8 @@
 import { BookOpen, ChevronDown, ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import type { Language, Translate } from '@/lib/i18n';
+
 import { useAnswer, useInAnswer } from '@/components/chat/answer-context';
 import { Reveal } from '@/components/ui/reveal';
 import {
@@ -12,7 +14,7 @@ import {
   type CourseRecordings,
   type CourseWeek,
 } from '@/lib/course-widget';
-import { t } from '@/lib/i18n';
+import { useLanguage, useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
 const Fact = ({ label, value }: { label: string; value: string }) => (
@@ -22,7 +24,7 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const semesterText = (semester: number): string =>
+const semesterText = (t: Translate, semester: number): string =>
   `${String(semester)} (${
     semester % 2 === 1 ? t('widgets.course.winter') : t('widgets.course.summer')
   })`;
@@ -87,41 +89,47 @@ const ChannelLink = ({ href, label }: { href: string; label: string }) =>
 
 // The course's channels; the role is named because only students with it see
 // them.
-const Discord = ({ channels }: { channels: readonly CourseChannels[] }) => (
-  <div className="space-y-1 border-t border-border/60 px-3 py-2.5">
-    {channels.map((channel) => (
-      <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
-        key={channel.role}
-      >
-        <span className="text-xs text-muted-foreground">
-          {t('widgets.course.discord')}:
-        </span>
-        {channel.chat === undefined ? null : (
-          <ChannelLink
-            href={channel.chat}
-            label={t('widgets.course.chat')}
-          />
-        )}
-        {channel.materials === undefined ? null : (
-          <ChannelLink
-            href={channel.materials}
-            label={t('widgets.course.materials')}
-          />
-        )}
-        <span className="text-xs text-muted-foreground">
-          {t('widgets.course.role')}{' '}
-          <span className="font-medium text-foreground">{channel.role}</span>{' '}
-          {t('widgets.course.roleWhere')}
-        </span>
-      </div>
-    ))}
-  </div>
-);
+const Discord = ({ channels }: { channels: readonly CourseChannels[] }) => {
+  const t = useT();
+
+  return (
+    <div className="space-y-1 border-t border-border/60 px-3 py-2.5">
+      {channels.map((channel) => (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+          key={channel.role}
+        >
+          <span className="text-xs text-muted-foreground">
+            {t('widgets.course.discord')}:
+          </span>
+          {channel.chat === undefined ? null : (
+            <ChannelLink
+              href={channel.chat}
+              label={t('widgets.course.chat')}
+            />
+          )}
+          {channel.materials === undefined ? null : (
+            <ChannelLink
+              href={channel.materials}
+              label={t('widgets.course.materials')}
+            />
+          )}
+          <span className="text-xs text-muted-foreground">
+            {t('widgets.course.role')}{' '}
+            <span className="font-medium text-foreground">{channel.role}</span>{' '}
+            {t('widgets.course.roleWhere')}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 // The course's unofficial lecture and exercise recordings, gathered by students.
-const Recordings = ({ recordings }: { recordings: CourseRecordings }) =>
-  useInAnswer()(recordings.url) ? null : (
+const Recordings = ({ recordings }: { recordings: CourseRecordings }) => {
+  const t = useT();
+
+  return useInAnswer()(recordings.url) ? null : (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-border/60 px-3 py-2.5">
       <span className="text-xs text-muted-foreground">
         {t('widgets.course.recordings')}:
@@ -136,8 +144,11 @@ const Recordings = ({ recordings }: { recordings: CourseRecordings }) =>
       />
     </div>
   );
+};
 
 const Topics = ({ weeks }: { weeks: readonly CourseWeek[] }) => {
+  const t = useT();
+
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
 
@@ -211,7 +222,12 @@ const statesSemester = (answer: string, semester: number) =>
 
 // With several courses the answer's numbers may be about another one, so only
 // a lone card leaves out what the answer states.
-const courseFacts = (course: Course, answer: string, alone: boolean) =>
+const courseFacts = (
+  t: Translate,
+  course: Course,
+  answer: string,
+  alone: boolean,
+) =>
   [
     course.code === undefined
       ? null
@@ -221,14 +237,14 @@ const courseFacts = (course: Course, answer: string, alone: boolean) =>
       ? null
       : {
           label: t('widgets.course.semester'),
-          value: semesterText(course.semester),
+          value: semesterText(t, course.semester),
         },
     course.credits === undefined ||
     (alone && statesCredits(answer, course.credits))
       ? null
       : {
           label: t('widgets.course.credits'),
-          value: `${String(course.credits)} ЕКТС`,
+          value: `${String(course.credits)} ${t('widgets.course.ects')}`,
         },
     course.accreditation === undefined
       ? null
@@ -251,36 +267,40 @@ const Facts = ({ facts }: { facts: ReturnType<typeof courseFacts> }) =>
     </dl>
   );
 
-const Details = ({ course }: { course: Course }) => (
-  <div className="space-y-1.5 border-t border-border/60 px-3 py-2.5">
-    {course.prerequisites === undefined ? null : (
-      <p className="text-xs">
-        <span className="text-muted-foreground">
-          {t('widgets.course.prerequisites')}:{' '}
-        </span>
-        {course.prerequisites}
-      </p>
-    )}
-    <Programs
-      label={t('widgets.course.mandatory')}
-      mandatory
-      programs={course.mandatory}
-    />
-    <Programs
-      label={t('widgets.course.elective')}
-      mandatory={false}
-      programs={course.elective}
-    />
-    <People
-      label={t('widgets.course.professors')}
-      names={course.professors}
-    />
-    <People
-      label={t('widgets.course.assistants')}
-      names={course.assistants}
-    />
-  </div>
-);
+const Details = ({ course }: { course: Course }) => {
+  const t = useT();
+
+  return (
+    <div className="space-y-1.5 border-t border-border/60 px-3 py-2.5">
+      {course.prerequisites === undefined ? null : (
+        <p className="text-xs">
+          <span className="text-muted-foreground">
+            {t('widgets.course.prerequisites')}:{' '}
+          </span>
+          {course.prerequisites}
+        </p>
+      )}
+      <Programs
+        label={t('widgets.course.mandatory')}
+        mandatory
+        programs={course.mandatory}
+      />
+      <Programs
+        label={t('widgets.course.elective')}
+        mandatory={false}
+        programs={course.elective}
+      />
+      <People
+        label={t('widgets.course.professors')}
+        names={course.professors}
+      />
+      <People
+        label={t('widgets.course.assistants')}
+        names={course.assistants}
+      />
+    </div>
+  );
+};
 
 const hasDetails = (course: Course): boolean =>
   course.prerequisites !== undefined ||
@@ -300,6 +320,8 @@ const MoreButton = ({
   expanded: boolean;
   onToggle: () => void;
 }) => {
+  const t = useT();
+
   const label = expanded ? t('widgets.less') : t('widgets.more');
 
   return (
@@ -323,6 +345,27 @@ const MoreButton = ({
   );
 };
 
+// The name for the page's language, and the other one. Course names have no
+// Albanian or Turkish form, so those get the English one.
+const shownNames = (
+  { name, nameEn }: Course,
+  language: Language,
+): [string, string | undefined] =>
+  language === 'mk' || nameEn === undefined ? [name, nameEn] : [nameEn, name];
+
+const OtherName = ({ course }: { readonly course: Course }) => {
+  const [, otherName] = shownNames(course, useLanguage());
+
+  return otherName === undefined ? null : (
+    <span
+      className="block text-xs text-muted-foreground"
+      lang={otherName === course.name ? 'mk' : 'en'}
+    >
+      {otherName}
+    </span>
+  );
+};
+
 // Shows the main facts and opens to the rest. A course whose card already
 // stands higher in the conversation starts without the facts; what was looked
 // up for this answer (channels, recordings, topics) stays.
@@ -335,16 +378,19 @@ export const CourseCard = ({
   course: Course;
   repeated?: boolean;
 }) => {
+  const t = useT();
+  const [name] = shownNames(course, useLanguage());
+
   const [expanded, setExpanded] = useState(false);
   const moreId = useId();
   const { answer } = useAnswer();
-  const facts = courseFacts(course, answer, alone && !repeated);
+  const facts = courseFacts(t, course, answer, alone && !repeated);
   const details = hasDetails(course);
   const foldable = details || (repeated && facts.length > 0);
 
   return (
     <section
-      aria-label={course.name}
+      aria-label={name}
       className="rounded-lg border border-border/70 bg-muted/20"
       data-testid="widget-course"
     >
@@ -355,8 +401,11 @@ export const CourseCard = ({
         />
         <span className="min-w-0 flex-1 basis-32">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-sm font-medium leading-snug">
-              {course.name}
+            <span
+              className="text-sm font-medium leading-snug"
+              lang={name === course.name ? 'mk' : 'en'}
+            >
+              {name}
             </span>
             {course.abbreviation === undefined ? null : (
               <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
@@ -364,20 +413,13 @@ export const CourseCard = ({
               </span>
             )}
           </span>
-          {repeated || course.nameEn === undefined ? null : (
-            <span
-              className="block text-xs text-muted-foreground"
-              lang="en"
-            >
-              {course.nameEn}
-            </span>
-          )}
+          {repeated ? null : <OtherName course={course} />}
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-x-3">
           {foldable ? (
             <MoreButton
               controls={moreId}
-              course={course.name}
+              course={name}
               expanded={expanded}
               onToggle={() => {
                 setExpanded(!expanded);

@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from 'react';
 
-import { t } from '@/lib/i18n';
+import { type Translate } from '@/lib/i18n';
 import { useElapsedSeconds } from '@/lib/use-elapsed-seconds';
+import { useT } from '@/lib/use-language';
 
 // Elapsed time only appears once a wait is long enough to be worth counting.
 const SHOW_ELAPSED_S = 3;
 const SLOW_S = 15;
 const LONGER_S = 45;
 
-const formatElapsed = (seconds: number): string => {
+const formatElapsed = (t: Translate, seconds: number): string => {
   const secondsLabel = `${String(seconds % 60)} ${t('elapsed.seconds')}`;
 
   return seconds < 60
@@ -47,16 +48,19 @@ const ElapsedText = ({
 }: {
   className?: string;
   seconds: number;
-}) =>
-  seconds < SHOW_ELAPSED_S ? null : (
+}) => {
+  const t = useT();
+
+  return seconds < SHOW_ELAPSED_S ? null : (
     <span
       aria-hidden="true"
       className={`shrink-0 text-xs tabular-nums text-muted-foreground/70 motion-safe:animate-in motion-safe:fade-in-0 ${className}`}
       data-testid="elapsed"
     >
-      {formatElapsed(seconds)}
+      {formatElapsed(t, seconds)}
     </span>
   );
+};
 
 export const Elapsed = ({ className }: { className?: string }) => (
   <ElapsedText
@@ -78,6 +82,8 @@ export const ActivityPulse = () => (
 // The single "still working" indicator for waits with nothing else moving on
 // screen: a live label, elapsed time, and a reassurance once the wait drags on.
 export const ActivityLine = ({ label }: { label: string }) => {
+  const t = useT();
+
   const [start] = useState(() => continuedStart(label));
   const seconds = useElapsedSeconds(start);
 

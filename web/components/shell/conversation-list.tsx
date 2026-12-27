@@ -21,8 +21,8 @@ import {
   type ConversationGroup,
   groupConversationsByDate,
 } from '@/lib/conversation-groups';
-import { t } from '@/lib/i18n';
 import { shortDateTime } from '@/lib/server-time';
+import { useT } from '@/lib/use-language';
 
 // The full title, which the row cuts off, and the last activity, which tells
 // apart chats that asked the same thing.
@@ -132,6 +132,8 @@ export const ConversationList = ({
   onRename,
   onSelect,
 }: ConversationListProps) => {
+  const t = useT();
+
   const [renameTarget, setRenameTarget] = useState<ConversationRow | null>(
     null,
   );
@@ -166,7 +168,7 @@ export const ConversationList = ({
     }
   };
 
-  const groups = groupConversationsByDate(conversations);
+  const groups = groupConversationsByDate(t, conversations);
   const repeated = repeatedTitles(conversations);
   const distinguishingTime = ({
     title,
