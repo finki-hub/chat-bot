@@ -80,7 +80,7 @@ def _language_note(
             return note if asked == "mk" else f"{note} {_OFFICIAL_NAMES_NOTE}"
         name = LANGUAGE_NAMES[language]
         # One word may be a name or a typo in Macedonian.
-        if albanian_or_turkish(question, margin=_SURE_MARGIN) is None:
+        if asked is None and albanian_or_turkish(question, margin=_SURE_MARGIN) is None:
             return (
                 f"{_answer_language_note(name)} Write the whole answer in {name}, "
                 "translating the rest of what the sources say; only tool searches stay "
@@ -88,11 +88,17 @@ def _language_note(
             )
         # Told only what to do if the question is in it, the model often answered in
         # Macedonian or even Serbian.
+        # A request for this language ends an earlier one for another.
+        whole = (
+            f"Write the whole answer in {name}"
+            if asked
+            else "Unless the user asked for another language, write the whole answer in "
+            f"{name}"
+        )
         return (
-            f"The question above is in {name}. Unless the user asked for another "
-            f"language, write the whole answer in {name}, not in Macedonian or any "
-            "other language, even though the sources and tool results are in "
-            f"Macedonian: translate what they say ({_WHOLE_ANSWER[language]}). "
+            f"The question above is in {name}. {whole}, not in Macedonian or any other "
+            "language, even though the sources and tool results are in Macedonian: "
+            f"translate what they say ({_WHOLE_ANSWER[language]}). "
             f"{_OFFICIAL_NAMES_NOTE} Tool searches stay in Macedonian."
         )
     # Macedonian is the default, so only another choice needs a note.

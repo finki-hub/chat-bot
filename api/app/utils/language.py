@@ -61,37 +61,63 @@ _LANGUAGE_WORDS: Final[dict[str, SiteLanguage]] = {
     **dict.fromkeys(("albanian", "shqip", "arnavutca", "албански", "albanski"), "sq"),
     **dict.fromkeys(("turkish", "turqisht", "turkce", "турски", "turski"), "tr"),
 }
-_NAME: Final = f"({'|'.join(_LANGUAGE_WORDS)})"
-# "cevapla", "cevap ver", "cevap verebilir misin". Before a noun, "yaz" is "summer".
-_TURKISH_REQUEST: Final = (
-    "(?:yanitla|cevapla|acikla|yaz(?= lutfen|$|[aiy])|konus|anlat|(?:cevap|yanit) ver)"
-    "(?:(?:y?[ae]bilir|[aei]?r) misin(?:iz)?|y?in(?:iz)?)?"
+_NAME: Final = f"(?P<name>{'|'.join(_LANGUAGE_WORDS)})"
+
+# Requests for an answer in a language, without diacritics. Each has to be the start of
+# its clause, so "Can I answer in English?" and "Does the professor speak English?" are
+# none. "no" marks the refusals.
+_ENGLISH_REQUEST: Final = (
+    r"^(?:(?:please|just|now|then|but|actually|ok) )*"
+    r"(?:(?:can|could|will|would) you (?:please )?|i (?:want|need|would like|d like) you to "
+    r"|(?P<refusal>i (?:don t|dont|do not) want you to ))?"
+    r"(?P<no>(?:don t|dont|do not|never|not) )?"
+    r"(?:(?:answer|reply|respond|write|explain)(?: me| it| to me)? in|speak(?: in)?) "
+    rf"{_NAME}\b"
 )
-# Requests for an answer in a language, without diacritics. Its name must be next to the
-# request: "the answer to the English exam" and "cevaplar" ("answers") are none.
+_ALBANIAN_REQUEST: Final = (
+    r"^(?:(?:te lutem|ju lutem|tani) )*"
+    r"(?:(?:a )?mund te (?:me |m )?(?:pergjigjesh|pergjigjeni|shkruash|flasesh)"
+    r"|(?P<no>mos (?:me |m )?(?:u )?)?(?:pergjigj(?:u|uni|mu)?|shkruaje?|shkruani|fol|folni|flisni))"
+    rf"(?: ne)? {_NAME}\b"
+)
+_ALBANIAN_REQUEST_VERB_LAST: Final = (
+    rf"^(?:(?:te|ju) lutem )?ne {_NAME} pergjigj(?:u|uni|mu)\b"
+)
+_MACEDONIAN_REQUEST: Final = (
+    r"^(?:(?:те молам|ве молам|сега) )*"
+    r"(?:(?:дали )?(?:можеш|може)(?: ли)? да (?:ми )?(?:одговориш|одговараш|пишуваш|зборуваш)"
+    r"|(?P<no>не )?(?:ми )?(?:одгов[ао]рај|одговори|одговорете|пишувај|пиши|напиши|зборувај)(?: ми)?)"
+    r" на "
+)
+_CYRILLIC_TO_LATIN: Final = str.maketrans(
+    dict(zip("абвгдезијклмнопрсту", "abvgdezijklmnoprstu", strict=True))
+    | {"ж": "zh?", "ш": "sh?"},
+)
+# The verb comes last in Turkish: "yaz" is also "summer", as in "İngilizce yaz okulu".
+_TURKISH_VERB: Final = r"(?:yanitla|cevapla|acikla|anlat|yaz|konus|(?:cevap|yanit) ver)"
+_TURKISH_REQUEST: Final = (
+    rf"\b{_NAME} (?:olarak )?(?:{_TURKISH_VERB}"
+    r"(?:(?:y?[ae]bilir|[aeiu]?r) m[iu]s[iu]n(?:iz|uz)?|y?[iu]n(?:[iu]z)?)?"
+    rf"|(?P<no>{_TURKISH_VERB}m[ae](?:y[iu]n(?:[iu]z)?)?))(?: lutfen)?$"
+)
 _REQUESTS: Final = tuple(
-    re.compile(rf"\b(?:{request})\b")
+    re.compile(request)
     for request in (
-        # Not "Can I answer in English?" or "Does the professor speak English?".
-        (
-            r"(?:^|(?:please|you|you to|just|then|and|but|now|actually|always|don t|dont|not|never) )"
-            rf"(?:(?:answer|reply|respond|write|explain)(?: me| it| to me)? in|speak(?: in)?) {_NAME}"
-        ),
-        # Not "të shkruaj", which is "that I write".
-        rf"(?:pergjigj(?:u|uni|mu|esh|eni)|(?<!\bte )shkruaj|shkruani|fol|folni)(?: ne)? {_NAME}",
-        rf"ne {_NAME} pergjigj(?:u|uni|mu)",
-        rf"(?<!\bима )(?<!\bима ли )(?:одгов[ао]р(?:и|ај|ете|ајте|иш|аш)|пишувај|напиши|зборувај)(?: ми)? на {_NAME}",
-        rf"(?<!\bne )(?<!\bima )(?<!\bima li )(?:odgov[ao]r(?:i|aj|ete|ajte|is|ish|as|ash)|napisi)(?: mi)? na {_NAME}",
-        rf"{_NAME}(?: olarak)? {_TURKISH_REQUEST}",
-        # "In English, please."
-        rf"^(?:please )?in {_NAME}(?: please)?$",
-        rf"^(?:(?:te|ju) lutem )?ne {_NAME}(?: (?:te|ju) lutem)?$",
-        rf"^(?:на|na) {_NAME}$",
-        rf"^(?:lutfen {_NAME}|{_NAME} (?:please|lutfen|(?:te|ju) lutem))$",
+        _ENGLISH_REQUEST,
+        _ALBANIAN_REQUEST,
+        _ALBANIAN_REQUEST_VERB_LAST,
+        rf"{_MACEDONIAN_REQUEST}{_NAME}\b",
+        rf"{_MACEDONIAN_REQUEST.translate(_CYRILLIC_TO_LATIN)}{_NAME}\b",
+        _TURKISH_REQUEST,
     )
 )
-_NEGATIONS: Final = frozenset({"not", "don", "dont", "never", "mos", "не"})
-_CLAUSE_END_RE: Final = re.compile(r"[.,;:!?()\n]+")
+# A whole sentence, as "In English, please."
+_COURTESY: Final = r"(?:please|lutfen|(?:te|ju) lutem|(?:те|ве) молам|(?:te|ve) molam)"
+_SHORT_REQUEST: Final = re.compile(
+    rf"(?:{_COURTESY} )?(?:in |ne |на |na )?{_NAME}(?: {_COURTESY})?",
+)
+_SENTENCE_END_RE: Final = re.compile(r"[.;:!?\n]+")
+_CLAUSE_END_RE: Final = re.compile(r"[,()]+")
 
 
 def _lowered(text: str) -> str:
@@ -102,21 +128,39 @@ def _plain_words(lowered: str) -> list[str]:
     return [word.translate(_PLAIN) for word in _WORD_RE.findall(lowered)]
 
 
+def _request_in(sentence: str) -> re.Match[str] | None:
+    """The last request in the sentence, or None."""
+    words = _plain_words(sentence)
+    # The name alone may be a course.
+    if len(words) > 1 and (short := _SHORT_REQUEST.fullmatch(" ".join(words))):
+        return short
+    found = None
+    for clause in _CLAUSE_END_RE.split(sentence):
+        plain = " ".join(_plain_words(clause))
+        for request in _REQUESTS:
+            match = request.search(plain)
+            # "Answer in English, don't answer in Turkish" still asks for English.
+            if match and (found is None or _refuses(found) or not _refuses(match)):
+                found = match
+    return found
+
+
+def _refuses(request: re.Match[str]) -> bool:
+    groups = request.groupdict()
+    return bool(groups.get("no") or groups.get("refusal"))
+
+
 def asked_language(messages: Iterable[str]) -> SiteLanguage | None:
     """The language the user last asked for, as in "Përgjigju në anglisht"."""
     asked = None
     for message in messages:
-        for clause in _CLAUSE_END_RE.split(_lowered(message)):
-            words = " ".join(_plain_words(clause))
-            for request in _REQUESTS:
-                for match in request.finditer(words):
-                    before = words[: match.start()].split()[-2:]
-                    named = next(name for name in match.groups() if name)
-                    language = _LANGUAGE_WORDS[named]
-                    if _NEGATIONS.isdisjoint([*before, *match[0].split()]):
-                        asked = language
-                    elif asked == language:
-                        asked = None
+        for sentence in _SENTENCE_END_RE.split(_lowered(message)):
+            if request := _request_in(sentence):
+                language = _LANGUAGE_WORDS[request["name"]]
+                if not _refuses(request):
+                    asked = language
+                elif asked == language:
+                    asked = None
     return asked
 
 
