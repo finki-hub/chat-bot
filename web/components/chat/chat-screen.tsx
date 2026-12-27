@@ -33,6 +33,7 @@ import { useFollowUpSuggestions } from '@/lib/use-follow-up-suggestions';
 import { useHealth } from '@/lib/use-health';
 import { useModels } from '@/lib/use-models';
 import { useStartingConversation } from '@/lib/use-starting-conversation';
+import { useStoredSettings } from '@/lib/use-stored-settings';
 
 const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -440,5 +441,20 @@ const ChatWorkspace = () => {
   );
 };
 
+// Part of the server's HTML, so a slow connection does not start with a blank
+// page. It takes no taps until the chat replaces it.
+const ChatPlaceholder = () => (
+  <div
+    className="flex h-dvh w-full flex-col"
+    data-testid="chat-placeholder"
+    inert
+  >
+    <Header onToggleSidebar={() => undefined} />
+  </div>
+);
+
+const StartedChat = () =>
+  useStartingConversation() ? <ChatWorkspace /> : <ChatPlaceholder />;
+
 export const ChatScreen = () =>
-  useStartingConversation() ? <ChatWorkspace /> : null;
+  useStoredSettings() ? <StartedChat /> : <ChatPlaceholder />;

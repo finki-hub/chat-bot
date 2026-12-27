@@ -114,6 +114,7 @@ test('mobile primary controls meet the 44px touch target minimum', async ({
   await mockModels(page);
   await installMockChatState(page, { streamUrl: STREAM_URL });
   await page.goto('/');
+  await expect(page.getByTestId('composer-submit')).toBeVisible();
 
   const controls = [
     page.getByRole('button', { name: SIDEBAR_TOGGLE_LABEL }),

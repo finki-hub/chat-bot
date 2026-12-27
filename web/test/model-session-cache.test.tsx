@@ -185,4 +185,30 @@ describe('session-scoped model cache', () => {
 
     expect(useUiStore.getState().model).toBe(DEFAULT_MODEL);
   });
+
+  it('keeps the saved conversation when the session changes on another page', async () => {
+    const rehydrate = vi
+      .spyOn(useUiStore.persist, 'rehydrate')
+      .mockImplementation(async () => {
+        useUiStore.setState({ activeConversationId: 'saved' });
+        await Promise.resolve();
+      });
+    vi.spyOn(useUiStore.persist, 'hasHydrated').mockReturnValue(false);
+    const view = render(<Providers>page</Providers>);
+
+    useSessionMock.mockReturnValue({
+      data: SESSION_B,
+      status: 'authenticated',
+      update: updateSession,
+    });
+    view.rerender(<Providers>page</Providers>);
+
+    await waitFor(() => {
+      expect(rehydrate).toHaveBeenCalledOnce();
+    });
+
+    expect(useUiStore.getState().activeConversationId).toBe('saved');
+    expect(useUiStore.getState().model).toBe(DEFAULT_MODEL);
+    vi.restoreAllMocks();
+  });
 });

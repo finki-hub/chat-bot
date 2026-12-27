@@ -3,11 +3,8 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { t } from "@/lib/i18n";
 import { isTrustedLinkUrl } from "@/lib/trusted-links";
+import { useMarkdownPlugins } from "@/lib/use-markdown-plugins";
 import { cn } from "@/lib/utils";
-import { cjk } from "@streamdown/cjk";
-import { code } from "@streamdown/code";
-import { math } from "@streamdown/math";
-import { mermaid } from "@streamdown/mermaid";
 import type { UIMessage } from "ai";
 import type {
   ComponentProps,
@@ -56,8 +53,6 @@ export const MessageContent = ({
 );
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
-
-const streamdownPlugins = { cjk, code, math, mermaid };
 
 type MarkdownNode = {
   children?: unknown;
@@ -198,6 +193,9 @@ const OrderedList = ({
 
 export const MessageResponse = memo(
   ({ className, components, ...props }: MessageResponseProps) => {
+    const plugins = useMarkdownPlugins(
+      props.plugins === undefined ? (props.children ?? "") : ""
+    );
     // Kept between renders, so a streaming answer redraws only its new blocks.
     const allComponents = useMemo(
       () => ({ a: AnswerLink, img: imageText, ol: OrderedList, ...components }),
@@ -210,7 +208,7 @@ export const MessageResponse = memo(
         "size-full [overflow-wrap:anywhere] text-pretty [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className
       )}
-      plugins={streamdownPlugins}
+      plugins={plugins}
       components={allComponents}
       remarkPlugins={messageRemarkPlugins}
       {...props}

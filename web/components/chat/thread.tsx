@@ -495,6 +495,7 @@ export const Thread = ({
                     key={m.id}
                     message={m}
                     onEdit={editQuestion}
+                    reserveEdit
                   />
                 );
               }
