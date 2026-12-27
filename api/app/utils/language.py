@@ -62,9 +62,9 @@ _LANGUAGE_WORDS: Final[dict[str, SiteLanguage]] = {
     **dict.fromkeys(("turkish", "turqisht", "turkce", "турски", "turski"), "tr"),
 }
 _NAME: Final = f"({'|'.join(_LANGUAGE_WORDS)})"
-# "cevapla", "cevap ver", "cevap verebilir misin"
+# "cevapla", "cevap ver", "cevap verebilir misin". Before a noun, "yaz" is "summer".
 _TURKISH_REQUEST: Final = (
-    "(?:yanitla|cevapla|acikla|yaz|konus|anlat|(?:cevap|yanit) ver)"
+    "(?:yanitla|cevapla|acikla|yaz(?= lutfen|$|[aiy])|konus|anlat|(?:cevap|yanit) ver)"
     "(?:(?:y?[ae]bilir|[aei]?r) misin(?:iz)?|y?in(?:iz)?)?"
 )
 # Requests for an answer in a language, without diacritics. Its name must be next to the
@@ -74,17 +74,19 @@ _REQUESTS: Final = tuple(
     for request in (
         # Not "Can I answer in English?" or "Does the professor speak English?".
         (
-            r"(?:^|(?:please|you|you to|just|then|and|but|now|always|don t|dont|not|never) )"
+            r"(?:^|(?:please|you|you to|just|then|and|but|now|actually|always|don t|dont|not|never) )"
             rf"(?:(?:answer|reply|respond|write|explain)(?: me| it| to me)? in|speak(?: in)?) {_NAME}"
         ),
         # Not "të shkruaj", which is "that I write".
         rf"(?:pergjigj(?:u|uni|mu|esh|eni)|(?<!\bte )shkruaj|shkruani|fol|folni)(?: ne)? {_NAME}",
+        rf"ne {_NAME} pergjigj(?:u|uni|mu)",
         rf"(?<!\bима )(?<!\bима ли )(?:одгов[ао]р(?:и|ај|ете|ајте|иш|аш)|пишувај|напиши|зборувај)(?: ми)? на {_NAME}",
         rf"(?<!\bne )(?<!\bima )(?<!\bima li )(?:odgov[ao]r(?:i|aj|ete|ajte|is|ish|as|ash)|napisi)(?: mi)? na {_NAME}",
         rf"{_NAME}(?: olarak)? {_TURKISH_REQUEST}",
         # "In English, please."
         rf"^(?:please )?in {_NAME}(?: please)?$",
         rf"^(?:(?:te|ju) lutem )?ne {_NAME}(?: (?:te|ju) lutem)?$",
+        rf"^(?:на|na) {_NAME}$",
         rf"^(?:lutfen {_NAME}|{_NAME} (?:please|lutfen|(?:te|ju) lutem))$",
     )
 )
