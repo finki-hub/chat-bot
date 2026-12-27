@@ -15,7 +15,7 @@ import {
   type Exchange,
   EXCHANGES,
   type ExchangeSource,
-} from '@/components/auth/showcase-exchanges';
+} from '@/lib/locales/showcase';
 import { useLanguage, useT } from '@/lib/use-language';
 
 const QUESTION_PAUSE_MS = 600;
