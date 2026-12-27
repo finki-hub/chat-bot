@@ -73,6 +73,12 @@ const noFlashTheme = `(() => {
       .forEach((meta) => {
         meta.setAttribute('content', themeColors[theme]);
       });
+    // Dark Reader would recolour the site's own dark theme.
+    if (theme === 'dark') {
+      const lock = document.createElement('meta');
+      lock.name = 'darkreader-lock';
+      document.head.append(lock);
+    }
   } catch {}
 })();`;
 

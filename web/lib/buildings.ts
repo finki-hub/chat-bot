@@ -19,7 +19,7 @@ type BuildingEntry = Building & {
   common?: boolean;
 };
 
-const BUILDINGS: readonly BuildingEntry[] = [
+export const BUILDINGS: readonly BuildingEntry[] = [
   {
     aliases: [
       'Анекс на ФЕИТ',
@@ -231,6 +231,11 @@ export const buildingByCode = (code: string): Building | undefined => {
 
 export const googleMapsUrl = (building: Building): string =>
   `https://maps.google.com/?cid=${building.googleCid}`;
+
+// A saved OpenStreetMap picture with the building in the middle: 960x240 pixels
+// of its zoom 18 tiles. A new or moved building needs a new one.
+export const mapPictureUrl = (building: Building): string =>
+  `/maps/${building.googleCid}.webp`;
 
 // OpenStreetMap's embeddable map around the building, with its pin.
 export const embedMapUrl = (building: Building, compact = false): string => {

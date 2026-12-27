@@ -47,7 +47,22 @@ const readStoredTheme = (): Theme => {
   return isTheme(stored) ? stored : fallbackTheme();
 };
 
+// Dark Reader leaves a page with this tag alone. Only the dark theme carries it,
+// so the extension can still darken the light one.
+const syncDarkReaderLock = (theme: Theme) => {
+  const lock = document.querySelector('meta[name="darkreader-lock"]');
+
+  if (theme === 'light') {
+    lock?.remove();
+  } else if (lock === null) {
+    const meta = document.createElement('meta');
+    meta.name = 'darkreader-lock';
+    document.head.append(meta);
+  }
+};
+
 const syncThemeChrome = (theme: Theme) => {
+  syncDarkReaderLock(theme);
   document.documentElement.style.colorScheme = theme;
   document
     .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
