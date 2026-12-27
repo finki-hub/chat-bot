@@ -144,6 +144,11 @@ class _Timetable(BaseModel):
     entries: list[_TimetableEntry] = Field(default_factory=list)
 
 
+class _PlannedTimetable(_Timetable):
+    # The best plan first.
+    plans: list[_Timetable] = Field(default_factory=list)
+
+
 class _Staff(BaseModel):
     title: str | None = None
     position: str | None = None
@@ -466,6 +471,16 @@ def _timetable(text: str, *, listed: bool = False) -> Widget | None:
         _listed_entries(text) if listed else _Timetable.model_validate_json(text)
     )
     return _timetable_card(timetable)
+
+
+def _planned_timetable(text: str) -> Widget | None:
+    """The week of the best plan; the answer tells the others."""
+    planned = _PlannedTimetable.model_validate_json(text)
+    if not planned.plans:
+        return None
+    return _timetable_card(
+        planned.model_copy(update={"entries": planned.plans[0].entries}),
+    )
 
 
 def _staff_timetable(member: _StaffMember) -> Widget | None:
@@ -970,6 +985,8 @@ def build_widgets(name: str, tool_input: object, output: object) -> list[Widget]
         match name:
             case "schedule":
                 card = _timetable(text)
+            case "plan_timetable":
+                card = _planned_timetable(text)
             case "list_timetable_entries":
                 card = _timetable(text, listed=True)
             case "get_room_data":
@@ -1001,6 +1018,7 @@ _WIDGET_TOOLS: Final = frozenset(
         "search_announcements",
         "get_announcement",
         "schedule",
+        "plan_timetable",
         "list_timetable_entries",
         "get_staff",
         "get_room_data",
