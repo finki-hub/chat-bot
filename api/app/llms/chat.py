@@ -90,6 +90,7 @@ async def handle_chat(
     user_prompt = build_user_agent_prompt(
         PROMPT_SEPARATOR.join([context, AGENT_SEARCH_CONTEXT]),
         payload.query,
+        payload.language,
     )
     history = to_history_messages(
         [
@@ -174,6 +175,7 @@ async def handle_chat(
             build_user_agent_prompt(
                 PROMPT_SEPARATOR.join([context, sources]),
                 payload.query,
+                payload.language,
             ),
         )
 

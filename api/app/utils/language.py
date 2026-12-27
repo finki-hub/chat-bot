@@ -3,6 +3,14 @@ from typing import Final, Literal
 from unicodedata import normalize
 
 type LatinLanguage = Literal["sq", "tr"]
+type SiteLanguage = Literal["en", "mk", "sq", "tr"]
+
+LANGUAGE_NAMES: Final[dict[SiteLanguage, str]] = {
+    "en": "English",
+    "mk": "Macedonian",
+    "sq": "Albanian",
+    "tr": "Turkish",
+}
 
 # Common English words that Macedonian in Latin letters does not use ("do", "to", "me",
 # "on" and "i" are left out for that reason).

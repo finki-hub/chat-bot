@@ -1,6 +1,6 @@
 from html import escape
 from pathlib import Path
-from typing import Final, assert_never
+from typing import assert_never
 
 from langchain_core.messages import (
     AIMessage,
@@ -11,8 +11,8 @@ from langchain_core.messages import (
 
 from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
-from app.utils.language import LatinLanguage, albanian_or_turkish
-from app.utils.topic import may_be_english
+from app.utils.language import LANGUAGE_NAMES, SiteLanguage, albanian_or_turkish
+from app.utils.topic import language_is_unclear, may_be_english
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
 
@@ -44,17 +44,24 @@ def _answer_language_note(language: str) -> str:
     )
 
 
-_LATIN_LANGUAGES: Final[dict[LatinLanguage, str]] = {"sq": "Albanian", "tr": "Turkish"}
-
-
-def _language_note(question: str) -> str | None:
+def _language_note(question: str, site_language: SiteLanguage | None) -> str | None:
     if language := albanian_or_turkish(question):
-        name = _LATIN_LANGUAGES[language]
+        name = LANGUAGE_NAMES[language]
         # Without these, the answer stays Macedonian or mixes in its words.
         return (
             f"{_answer_language_note(name)} Write the whole answer in {name}, "
             "translating the rest of what the sources say; only tool searches stay in "
             "Macedonian."
+        )
+    # Macedonian is the default, so only another choice needs a note.
+    if site_language not in {None, "mk"} and language_is_unclear(question):
+        name = LANGUAGE_NAMES[site_language]
+        return (
+            "Answer in the language of the question above. If that is unclear, answer "
+            f"in the language of the conversation so far, or in {name} if this is its "
+            "first question, unless the user asked for another language. Keep official "
+            "Macedonian names of requests, forms and documents, with a short "
+            "translation in brackets."
         )
     if may_be_english(question):
         # A greeting or a few words can be in any of them.
@@ -75,7 +82,11 @@ def markdown_instructions(interface: ChatInterface) -> str:
             assert_never(unreachable)
 
 
-def build_user_agent_prompt(context: str, prompt: str) -> str:
+def build_user_agent_prompt(
+    context: str,
+    prompt: str,
+    site_language: SiteLanguage | None = None,
+) -> str:
     """
     Build a user prompt for agents with the context and user question.
     """
@@ -90,7 +101,7 @@ def build_user_agent_prompt(context: str, prompt: str) -> str:
 <user_question>
 {escaped_prompt}
 </user_question>"""
-    note = _language_note(prompt)
+    note = _language_note(prompt, site_language)
     return f"{user_prompt}\n\n{note}" if note else user_prompt
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from app.utils.topic import classify_language, classify_topic
+from app.utils.topic import classify_language, classify_topic, language_is_unclear
 
 
 @pytest.mark.parametrize(
@@ -59,3 +59,20 @@ def test_follow_up_takes_the_topic_of_the_latest_question_that_has_one():
 )
 def test_language_of_a_question(query, language):
     assert classify_language(query) == language
+
+
+@pytest.mark.parametrize(
+    ("query", "unclear"),
+    [
+        ("315?", True),
+        ("MIS", True),
+        ("Calculus 2", True),
+        ("Where is 315?", False),
+        ("Каде е 315?", False),
+        ("Kade e 315?", False),
+        ("Ku ndodhet 315?", False),
+        ("315 nerede?", False),
+    ],
+)
+def test_language_is_unclear_without_words_that_tell_it(query, unclear):
+    assert language_is_unclear(query) is unclear

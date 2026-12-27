@@ -365,6 +365,14 @@ def may_be_english(query: str) -> bool:
     return not ENGLISH_WORDS.isdisjoint(words) or classify_language(query) == "en"
 
 
+def language_is_unclear(query: str) -> bool:
+    """Whether ``query`` has no words that tell its language, as in "315?" or "MIS"."""
+    if classify_language(query) == "other":
+        return True
+    words = _LATIN_WORD_RE.findall(query.casefold())
+    return classify_language(query) == "en" and ENGLISH_WORDS.isdisjoint(words)
+
+
 def classify_script(query: str) -> QueryScript:
     has_cyrillic = False
     has_latin = False

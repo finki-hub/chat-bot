@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.constants.defaults import DEFAULT_QUERY_TRANSFORM_MODEL
 from app.llms.models import QUERY_TRANSFORM_MODELS, ChatModel, parse_chat_model
 from app.schemas.chat import ConversationTurn
+from app.utils.language import SiteLanguage
 
 
 class ChatTitleSchema(BaseModel):
@@ -18,6 +19,10 @@ class ChatTitleSchema(BaseModel):
         min_length=1,
         max_length=4,
         description="The first conversation turns used to generate a concise title.",
+    )
+    language: SiteLanguage | None = Field(
+        None,
+        description="The language selected in the client, for a first message whose own is unclear.",
     )
     query_transform_model: ChatModel | None = Field(
         None,

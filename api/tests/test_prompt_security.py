@@ -7,6 +7,7 @@ from app.llms.prompts import (
     history_transcript,
     stitch_conversation,
 )
+from app.utils.language import SiteLanguage
 
 
 def test_user_prompt_wraps_context_as_untrusted_data():
@@ -133,3 +134,26 @@ def test_albanian_and_turkish_questions_get_a_note_for_their_language(
 
     assert f"Write the whole answer in {language}" in prompt
     assert "answer in English" not in prompt
+
+
+@pytest.mark.parametrize(
+    ("question", "site_language", "noted"),
+    [
+        ("315?", "sq", True),
+        ("MIS", "sq", True),
+        ("315?", "mk", False),
+        ("315?", None, False),
+        ("Каде е 315?", "sq", False),
+        ("Where is 315?", "sq", False),
+        ("315 nerede?", "sq", False),
+    ],
+)
+def test_the_selected_language_decides_only_unclear_questions(
+    question: str,
+    site_language: SiteLanguage | None,
+    *,
+    noted: bool,
+) -> None:
+    prompt = build_user_agent_prompt("Извор: Правилник", question, site_language)
+
+    assert ("in Albanian if this is its first question" in prompt) is noted
