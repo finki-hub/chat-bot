@@ -196,6 +196,14 @@
   }
 }
 
+/* Narrower cells on phones, so a small table fits without scrolling sideways. */
+@media (width < 40rem) {
+  [data-streamdown='table-header-cell'],
+  [data-streamdown='table-cell'] {
+    padding-inline: 0.5rem;
+  }
+}
+
 /* Brand text selection */
 ::selection {
   background-color: hsl(var(--primary) / 0.24);

@@ -49,12 +49,12 @@ const ExamPlace = ({ exam }: { exam: Exam }) => {
   }));
 
   return rooms === undefined && buildings.length === 0 ? null : (
-    <div className="mt-1 flex gap-1.5 text-xs text-muted-foreground">
+    <div className="mt-1 flex items-baseline gap-1.5 text-xs text-muted-foreground">
       <MapPin
         aria-hidden="true"
-        className="mt-0.5 size-3 shrink-0"
+        className="size-3 shrink-0 translate-y-0.5"
       />
-      <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         {rooms === undefined ? null : <span>{rooms}</span>}
         {buildings.map(({ building, code }) =>
           building === undefined ? (
