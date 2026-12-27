@@ -44,6 +44,37 @@ describe('ConversationList accessibility', () => {
     );
   });
 
+  it('shows the time only on chats that share a title', () => {
+    const time = String(shortDateTime(LAST_ACTIVITY));
+    render(
+      <ConversationList
+        activeId={null}
+        conversations={[
+          ...conversations,
+          {
+            id: 'c3',
+            model: null,
+            title: 'втор разговор',
+            updatedAt: '2025-03-13T09:00:00',
+          },
+          {
+            id: 'c4',
+            model: null,
+            title: 'Трет разговор',
+            updatedAt: LAST_ACTIVITY,
+          },
+        ]}
+        onDelete={noop()}
+        onRename={noop()}
+        onSelect={noop()}
+      />,
+    );
+
+    expect(screen.getByTestId('conversation-c2')).toHaveTextContent(time);
+    expect(screen.getByTestId('conversation-c3')).toHaveTextContent('13.3.');
+    expect(screen.getByTestId('conversation-c4')).not.toHaveTextContent(time);
+  });
+
   it('uses the whole row as the conversation selection target', () => {
     render(
       <ConversationList

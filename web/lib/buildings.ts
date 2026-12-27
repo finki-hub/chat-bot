@@ -233,9 +233,10 @@ export const googleMapsUrl = (building: Building): string =>
   `https://maps.google.com/?cid=${building.googleCid}`;
 
 // OpenStreetMap's embeddable map around the building, with its pin.
-export const embedMapUrl = (building: Building): string => {
+export const embedMapUrl = (building: Building, compact = false): string => {
   const lonSpan = 0.0025;
-  const latSpan = 0.0012;
+  // A lower map needs a lower area, or it zooms out to fit.
+  const latSpan = compact ? 0.0007 : 0.0012;
   const bbox = [
     building.lon - lonSpan,
     building.lat - latSpan,

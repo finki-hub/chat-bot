@@ -28,7 +28,7 @@ import {
 import { PaymentCards } from '@/components/chat/payment-card';
 import { Button } from '@/components/ui/button';
 import { linksIn } from '@/lib/answer-links';
-import { selectBuildings } from '@/lib/buildings';
+import { type Building, selectBuildings } from '@/lib/buildings';
 import {
   dayNumber,
   downloadCalendar,
@@ -442,7 +442,12 @@ export const ChatWidgets = ({
       ? []
       : selectPeople(checked, { answer, now, question, today });
   const rooms = selectRooms(checked, answer);
-  const buildings = selectBuildings(rooms, answer, question);
+  const shownBuildings = selectBuildings(rooms, answer, question);
+  // A building with a room card gets its map there.
+  const hasRoom = ({ code }: Building): boolean =>
+    rooms.some((room) => room.building === code);
+  const roomBuildings = shownBuildings.filter((building) => hasRoom(building));
+  const buildings = shownBuildings.filter((building) => !hasRoom(building));
   const semesters =
     today === null ? [] : selectSemesters(checked, answer, question);
   const examSessions = selectExamSessions(checked, answer);
@@ -493,7 +498,12 @@ export const ChatWidgets = ({
           />
         ))}
         {payments.length > 0 ? <PaymentCards payments={payments} /> : null}
-        {rooms.length > 0 ? <RoomCards rooms={rooms} /> : null}
+        {rooms.length > 0 ? (
+          <RoomCards
+            buildings={roomBuildings}
+            rooms={rooms}
+          />
+        ) : null}
         {buildings.length > 0 ? <BuildingCards buildings={buildings} /> : null}
         {semesters.map((semester) => (
           <SemesterCard
