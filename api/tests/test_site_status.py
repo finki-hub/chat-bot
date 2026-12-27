@@ -150,9 +150,9 @@ async def test_the_note_ends_the_answer_unless_the_model_checked(
         ],
     )
 
-    tokens = [data["text"] for name, data in frames if name == "token"]
-    expected = ["Провери во iKnow."]
+    text = "".join(data["text"] for name, data in frames if name == "token")
+    expected = "Провери во iKnow."
     if not looked_up:
-        expected.append(f"\n\n⚠️ **iKnow** моментално не работи {DETAILS}")
-    assert tokens == expected
+        expected += f"\n\n⚠️ **iKnow** моментално не работи {DETAILS}"
+    assert text == expected
     assert frames[-1][0] == "done"

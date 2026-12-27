@@ -18,6 +18,7 @@ from langchain.agents.middleware.types import (
 from langchain_core.messages import AIMessageChunk, BaseMessage
 from langgraph.graph.state import CompiledStateGraph
 
+from app.llms.email_guard import EmailGuard
 from app.llms.retrieval_result import RetrievalSourcePayload
 from app.llms.site_status import SERVICE_STATUS_TOOL, down_sites_note
 from app.llms.web_search import WEB_SEARCH_TOOL_NAME
@@ -252,15 +253,18 @@ def _content_len(value: object) -> int:
 _MAX_STREAMED_TOOL_OUTPUT = 50_000
 
 
-def _tool_output_text(output: object) -> str:
+def _tool_text(output: object) -> str:
     content = getattr(output, "content", output)
     if isinstance(content, list):
         content = "\n".join(
             block.get("text", "") if isinstance(block, dict) else str(block)
             for block in content
         )
-    text = "" if content is None else str(content)
-    return text[:_MAX_STREAMED_TOOL_OUTPUT]
+    return "" if content is None else str(content)
+
+
+def _tool_output_text(output: object) -> str:
+    return _tool_text(output)[:_MAX_STREAMED_TOOL_OUTPUT]
 
 
 def _tool_succeeded(output: object) -> bool:
@@ -671,6 +675,18 @@ async def create_agent_token_generator[ResponseT](
     )
     answer: list[str] = []
     status_checked = False
+    emails = EmailGuard()
+    for message in messages:
+        emails.learn(content_to_text(message.content))
+
+    def show(text: str) -> str:
+        nonlocal streamed_text
+        streamed_text = True
+        if observation is not None:
+            observation.answer_chars += len(text)
+        answer.append(text)
+        return token_event(text)
+
     try:
         agent_input = InputAgentState(
             messages=[message.model_dump() for message in messages],
@@ -695,6 +711,8 @@ async def create_agent_token_generator[ResponseT](
                         _content_len(tool_input),
                         tool_input,
                     )
+                    if rest := emails.flush():
+                        yield show(rest)
                     tool_since_text = streamed_text
                     yield status_event(stage="retrieve", tool=event["name"])
                     yield tool_call_event(
@@ -711,6 +729,7 @@ async def create_agent_token_generator[ResponseT](
                         name, start, arg_len, tool_input = started
                         is_error = kind == "on_tool_error"
                         output = None if is_error else event["data"].get("output")
+                        emails.learn(_tool_text(output))
                         artifact = _tool_artifact(output)
                         succeeded = (
                             not is_error
@@ -839,12 +858,11 @@ async def create_agent_token_generator[ResponseT](
                 if tool_since_text:
                     tool_since_text = False
                     text = "\n\n" + text.lstrip()
-                streamed_text = True
-                if observation is not None:
-                    observation.answer_chars += len(text)
-                answer.append(text)
-                yield token_event(text)
+                if ready := emails.feed(text):
+                    yield show(ready)
 
+        if rest := emails.flush():
+            yield show(rest)
         if not streamed_text:
             yield RESET_EVENT
             yield error_event("no_answer", _NO_ANSWER_MSG)
@@ -871,6 +889,8 @@ async def create_agent_token_generator[ResponseT](
             error_type=type(exc).__name__,
             status_code=status_code,
         )
+        if rest := emails.flush():
+            yield show(rest)
         # Tokens already streamed: a fresh "try again" would contradict the partial answer.
         if streamed_text:
             yield error_event("interrupted", _INTERRUPTED_MSG)
