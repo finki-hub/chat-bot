@@ -408,6 +408,31 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     vi.useRealTimers();
   });
 
+  it('leaves out consultations with no times and a page the answer links', () => {
+    const { rerender } = render(
+      <ChatWidgets
+        answer="Јоксимоски е на одмор."
+        widgets={[staff]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Консултации' }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <ChatWidgets
+        answer={`Јоксимоски ги објавува [термините](${staff.consultations ?? ''}).`}
+        widgets={[staff]}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: BOBAN })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Консултации' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows contact details and only upcoming consultations', () => {
     render(
       <ChatWidgets

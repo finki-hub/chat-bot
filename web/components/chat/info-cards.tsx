@@ -47,8 +47,9 @@ const WHITESPACE = /\s+/u;
 const SHOWN_SLOTS = 4;
 
 const CARD = 'rounded-lg border border-border/70 bg-muted/20';
+// A line of this small text is only 16px tall, so touch screens get a taller box.
 const LINK =
-  'inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-7';
 
 // A card with its title and action in a header above the content.
 export const TitledCard = ({
@@ -227,9 +228,14 @@ const Consultations = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
   const upcoming = person.consultations?.slots ?? [];
+  const inAnswer = useInAnswer();
   const consultationsUrl = person.staff?.consultations;
 
-  if (consultationsUrl === undefined && upcoming.length === 0) {
+  // Without times, a page the answer already links would leave a bare heading.
+  if (
+    upcoming.length === 0 &&
+    (consultationsUrl === undefined || inAnswer(consultationsUrl))
+  ) {
     return null;
   }
 
@@ -363,7 +369,7 @@ export const PersonCard = ({
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {staff.email === undefined ? null : (
                 <a
-                  className="inline-flex min-w-0 items-center gap-1 rounded-sm text-foreground/90 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-w-0 items-center gap-1 rounded-sm text-foreground/90 hover:underline pointer-coarse:min-h-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   href={`mailto:${staff.email}`}
                 >
                   <Mail
@@ -522,7 +528,7 @@ const BuildingCard = ({
         label={t('widgets.openInGoogleMaps')}
       />
       <a
-        className="text-xs text-muted-foreground hover:underline sm:hidden"
+        className="inline-flex items-center text-xs text-muted-foreground hover:underline pointer-coarse:min-h-7 sm:hidden"
         href="https://www.openstreetmap.org/copyright"
         rel="noreferrer"
         target="_blank"
