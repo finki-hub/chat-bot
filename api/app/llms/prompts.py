@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from html import escape
 from pathlib import Path
-from typing import assert_never
+from typing import Literal, assert_never
 
 from langchain_core.messages import (
     AIMessage,
@@ -17,6 +17,7 @@ from app.utils.language import (
     SiteLanguage,
     albanian_or_turkish,
     asked_language,
+    without_requests,
 )
 from app.utils.topic import (
     classify_language,
@@ -67,7 +68,7 @@ _LATIN_NAMES_NOTE = (
 # How many more words of a language a question needs for its language to be certain.
 _SURE_MARGIN = 2
 # In the language itself, which also gets the names of courses translated.
-_WHOLE_ANSWER = {
+_WHOLE_ANSWER: dict[Literal["en", "sq", "tr"], str] = {
     "en": "Write the whole answer in English.",
     "sq": "Shkruaje të gjithë përgjigjen në shqip.",
     "tr": "Yanıtın tamamını Türkçe yaz.",
@@ -86,7 +87,12 @@ def _requested_language_note(language: SiteLanguage) -> str:
     return f"{note} {_OFFICIAL_NAMES_NOTE} {_LATIN_NAMES_NOTE}"
 
 
-def _whole_answer_note(reason: str, language: SiteLanguage, *, certain: bool) -> str:
+def _whole_answer_note(
+    reason: str,
+    language: Literal["en", "sq", "tr"],
+    *,
+    certain: bool,
+) -> str:
     """Told only what to do if the question is in a language, the model often answered
     in Macedonian or even Serbian."""
     name = LANGUAGE_NAMES[language]
@@ -105,14 +111,24 @@ def _whole_answer_note(reason: str, language: SiteLanguage, *, certain: bool) ->
     )
 
 
+def _question_language(question: str) -> str:
+    """The language of the question itself, not of a request in it for a language."""
+    text = without_requests(question)
+    if language_is_unclear(text):
+        text = question
+    # A long Macedonian name does not make a question in English Macedonian.
+    if classify_language(text.casefold()) == "mk" and may_be_english(text):
+        return "en"
+    return classify_language(text.casefold())
+
+
 def _language_note(
     question: str,
     site_language: SiteLanguage | None,
     earlier_questions: Sequence[str],
 ) -> str | None:
-    unclear = language_is_unclear(question)
     asked = asked_language([*earlier_questions, question])
-    if asked is not None and (unclear or asked != classify_language(question)):
+    if asked is not None and asked != _question_language(question):
         return _requested_language_note(asked)
     earlier = conversation_language(earlier_questions)
     if language := albanian_or_turkish(question):
@@ -137,12 +153,20 @@ def _language_note(
         return _whole_answer_note(
             "The question above is in English.", asked, certain=True
         )
+    unclear = language_is_unclear(question)
     if unclear and earlier is not None and earlier != "mk":
-        return _whole_answer_note(
-            f"The user writes in {LANGUAGE_NAMES[earlier]} in this conversation, so the "
-            f"question above is in {LANGUAGE_NAMES[earlier]} too.",
-            earlier,
-            certain=True,
+        name = LANGUAGE_NAMES[earlier]
+        # "315?" and "MIS", but not "Library opening hours?"
+        if len(question.split()) == 1:
+            return _whole_answer_note(
+                f"The user writes in {name} in this conversation, so the question above "
+                f"is in {name} too.",
+                earlier,
+                certain=True,
+            )
+        return (
+            "Answer in the language of the question above. If that is unclear, answer "
+            f"in {name}, the language of the conversation so far. {_OFFICIAL_NAMES_NOTE}"
         )
     # Macedonian is the default, so only another choice needs a note.
     if site_language not in {None, "mk"} and unclear:
@@ -150,9 +174,7 @@ def _language_note(
         return (
             "Answer in the language of the question above. If that is unclear, answer "
             f"in the language of the conversation so far, or in {name} if this is its "
-            "first question, unless the user asked for another language. Keep official "
-            "Macedonian names of requests, forms and documents, with a short "
-            "translation in brackets."
+            f"first question, unless the user asked for another language. {_OFFICIAL_NAMES_NOTE}"
         )
     if may_be_english(question):
         # A greeting or a few words can be in any of them.

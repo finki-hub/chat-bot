@@ -11,6 +11,7 @@ from app.utils.language import (
     MACEDONIAN_WORDS,
     SiteLanguage,
     albanian_or_turkish,
+    without_requests,
 )
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
@@ -391,14 +392,22 @@ def language_is_unclear(query: str) -> bool:
 
 def conversation_language(earlier_questions: Sequence[str]) -> SiteLanguage | None:
     """The language of the latest earlier question that tells it."""
+    weak: SiteLanguage | None = None
     for question in reversed(earlier_questions):
-        if language_is_unclear(question):
+        # "Don't answer in English" is not a question in English.
+        text = without_requests(question).casefold()
+        if language_is_unclear(text):
             continue
-        # One word may be a name, as "Kim".
-        if language := albanian_or_turkish(question, margin=2):
-            return language
-        if albanian_or_turkish(question) is None:
-            return "mk" if classify_language(question) == "mk" else "en"
+        if language := albanian_or_turkish(text, margin=2):
+            return weak or language
+        if language := albanian_or_turkish(text):
+            weak = weak or language
+            continue
+        # In a Macedonian conversation, the one word of another language may be a name,
+        # as "Kim".
+        if classify_language(text) == "mk":
+            return None if weak else "mk"
+        return weak or "en"
     return None
 
 

@@ -306,6 +306,11 @@ def test_the_selected_language_decides_only_unclear_questions(
         (["225 numaralı oda nerede?", "Каде е 225?"], "315?", None),
         (["225 numaralı oda nerede?"], "Каде е 315?", None),
         (["Kabinet na profesor Kim?"], "315?", None),
+        (["Каде е 225?", "Kabinet na profesor Kim?"], "315?", None),
+        (["Where is room 225?", "Kur fillon semestri?"], "315?", "Albanian"),
+        (["225 numaralı oda nerede?", "Don't answer in English."], "315?", "Turkish"),
+        (["KOGA E ISPITOT?"], "315?", None),
+        (["225 numaralı oda nerede?"], "Library opening hours?", None),
         ([], "315?", None),
     ],
 )
@@ -332,6 +337,10 @@ def test_a_question_without_a_language_keeps_the_one_of_the_conversation(
         ("Кој е декан? Одговори на англиски.", "English"),
         ("Who is the dean? Answer in Turkish.", "Turkish"),
         ("Who is the dean? Answer in Macedonian.", "Macedonian"),
+        ("Who is the dean? Одговори на македонски.", "Macedonian"),
+        ("Кој е декан? Пиши на англиски те молам", "English"),
+        ("Кој е декан? Write in English from now on", "English"),
+        ("Можеш да пишуваш на англиски мејл до професорот?", None),
         ("Кој е декан? Одговори на македонски.", None),
         ("Who is the dean? Answer in English.", None),
         ("Напиши на англиски мејл до професорот.", None),
@@ -349,6 +358,16 @@ def test_a_request_beats_a_macedonian_or_english_question_too(
         assert "The user asked for answers in" not in prompt
     else:
         assert f"The user asked for answers in {language}." in prompt
+
+
+def test_words_of_an_unclear_language_may_be_in_another_than_the_conversation() -> None:
+    prompt = build_user_agent_prompt(
+        "Извор: Правилник",
+        "Library opening hours?",
+        earlier_questions=["225 numaralı oda nerede?"],
+    )
+
+    assert "in Turkish, the language of the conversation so far" in prompt
 
 
 def test_asking_for_english_in_english_leaves_no_doubt() -> None:
