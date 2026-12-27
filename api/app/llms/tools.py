@@ -13,6 +13,7 @@ from langchain.agents.middleware import (
     ToolErrorMiddleware,
 )
 from langchain_anthropic import ChatAnthropic
+from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
 from langchain_core.tools import BaseTool
 from langgraph.prebuilt.tool_node import ToolCallRequest
@@ -184,3 +185,8 @@ def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
         # Without this, one unreachable tool server ends the whole answer.
         ToolErrorMiddleware(_tool_unavailable),
     ]
+
+
+def claude_agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
+    """Claude caches a prompt only on request; other providers do it on their own."""
+    return [*agent_middleware(), AnthropicPromptCachingMiddleware()]
