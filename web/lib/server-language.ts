@@ -23,3 +23,12 @@ export const getLanguage = async (): Promise<Language> =>
 
 export const getT = async (): Promise<Translate> =>
   translators[await getLanguage()];
+
+// The field that tells the API which language was picked, if any.
+export const chosenLanguageField = async (): Promise<{
+  language?: Language;
+}> => {
+  const language = await getChosenLanguage();
+
+  return language === undefined ? {} : { language };
+};
