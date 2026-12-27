@@ -67,6 +67,20 @@ def status_tool(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
                 "[status](https://status.finki-hub.com/status/finki))."
             ),
         ),
+        (
+            "Kërkesën mund ta paraqisësh në http://molbi.finki.ukim.mk.",
+            (
+                "⚠️ **Молби** nuk punon për momentin (kontrolluar më 24.12.2026 12:39, "
+                "[statusi](https://status.finki-hub.com/status/finki))."
+            ),
+        ),
+        (
+            "Sınav kaydı için iKnow ve students.finki.ukim.mk kullanılır.",
+            (
+                "⚠️ **Students** ve **iKnow** şu anda çalışmıyor (kontrol: 24.12.2026 "
+                "12:39, [durum](https://status.finki-hub.com/status/finki))."
+            ),
+        ),
         ("Види https://courses.finki.ukim.mk.", None),
         ("Пиши на studentski@finki.ukim.mk.", None),
         ("Students submit молби at the faculty.", None),
@@ -97,14 +111,22 @@ async def test_an_unknown_status_adds_nothing(
 
 def test_history_drops_the_note() -> None:
     note = f"\n\n⚠️ **Students** и **iKnow** моментално не работат {DETAILS}"
+    albanian = "\n\n⚠️ **iKnow** nuk punon për momentin (kontrolluar më 24.12.2026)."
+    turkish = "\n\n⚠️ **iKnow** şu anda çalışmıyor (kontrol: 24.12.2026 12:39)."
     english = "\n\n⚠️ **iKnow** is down right now (checked 24.12.2026 12:39)."
     kept = "Провери во iKnow.\n\n⚠️ **Важно:** рокот истекува."
 
     history = to_history_messages(
-        [("assistant", kept + note), ("assistant", kept + english), ("user", note)],
+        [
+            *(
+                ("assistant", kept + ending)
+                for ending in (note, english, albanian, turkish)
+            ),
+            ("user", note),
+        ],
     )
 
-    assert [message.content for message in history] == [kept, kept, note]
+    assert [message.content for message in history] == [kept, kept, kept, kept, note]
 
 
 @pytest.mark.parametrize("looked_up", [False, True])

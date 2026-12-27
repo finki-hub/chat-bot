@@ -2,6 +2,8 @@ import re
 from typing import Final
 from unicodedata import normalize
 
+from app.utils.language import albanian_or_turkish
+
 _WORD_RE: Final = re.compile(r"[^\W_]+", re.UNICODE)
 _DIGRAPHS: Final[tuple[tuple[str, str], ...]] = (
     ("dzh", "џ"),
@@ -137,7 +139,8 @@ _WORD_EDGE_PUNCTUATION: Final = "?!.,;:\"'()"
 def romanized_macedonian_variant(query: str) -> str | None:
     """Return the Cyrillic transliteration of a romanized Macedonian query, else None."""
     normalized_query = normalize("NFC", query)
-    if _CYRILLIC_RE.search(normalized_query):
+    # Albanian and Turkish share some of the markers, as in "ne zaman".
+    if _CYRILLIC_RE.search(normalized_query) or albanian_or_turkish(query):
         return None
     has_marker = not _MACEDONIAN_LATIN_LETTERS.isdisjoint(
         normalized_query.casefold()

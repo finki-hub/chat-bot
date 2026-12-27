@@ -6,6 +6,7 @@ from typing import Literal
 from unicodedata import combining, name, normalize
 
 from app.llms.query_normalization import romanized_macedonian_variant
+from app.utils.language import ENGLISH_WORDS, albanian_or_turkish
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
@@ -339,36 +340,29 @@ def classify_topic(query: str, earlier_questions: Iterable[str] = ()) -> str:
 
 
 def classify_language(query: str) -> str:
-    """Coarse language label of ``query``: "mk", "en" or "other" (label only).
+    """Coarse language label of ``query``: "mk", "en", "sq", "tr" or "other".
 
     Macedonian in Latin letters counts as "mk"."""
     cyrillic = sum("Ѐ" <= ch <= "ӿ" for ch in query)
     latin = sum(("a" <= ch <= "z") or ("A" <= ch <= "Z") for ch in query)
     if cyrillic == 0 and latin == 0:
         return "other"
+    if language := albanian_or_turkish(query):
+        return language
     if cyrillic >= latin or romanized_macedonian_variant(query) is not None:
         return "mk"
     return "en"
 
 
-# Common English words that Macedonian in Latin letters does not use ("do", "to", "me",
-# "on" and "i" are left out for that reason).
-_ENGLISH_WORDS = frozenset(
-    {
-        "the", "is", "are", "was", "does", "did", "can", "could", "should", "will",
-        "would", "have", "has", "what", "when", "where", "which", "who", "why", "how",
-        "my", "you", "your", "for", "of", "from", "with", "and", "or", "if", "about",
-        "there", "this", "that", "many", "much", "please", "tell", "explain", "am", "an",
-        "any", "at", "in", "need", "get", "take", "pass", "show", "give",
-    },
-)  # fmt: skip
 _LATIN_WORD_RE = re.compile(r"[a-z]+")
 
 
 def may_be_english(query: str) -> bool:
     """Whether ``query`` may be English, even with Macedonian names in it."""
+    if albanian_or_turkish(query):
+        return False
     words = _LATIN_WORD_RE.findall(query.casefold())
-    return not _ENGLISH_WORDS.isdisjoint(words) or classify_language(query) == "en"
+    return not ENGLISH_WORDS.isdisjoint(words) or classify_language(query) == "en"
 
 
 def classify_script(query: str) -> QueryScript:

@@ -38,8 +38,8 @@ _MIN_MATCH_SCORE = 0.3
 _CONCURRENT_CHECKS = 3
 _CHECK_TIMEOUT_SECONDS = 4
 _REPLY_PREFIX = "Избор:"
-# The model sometimes translates the marker in an English conversation.
-_REPLY_LINE = re.compile(r"(?:избор|choice):", re.IGNORECASE)
+# The model sometimes translates the marker in a foreign conversation.
+_REPLY_LINE = re.compile(r"(?:избор|choice|zgjedhj[ae]|seçim):", re.IGNORECASE)
 _LIST_MARKER = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 _SYSTEM_PROMPT = """Предложи што студентот најверојатно би напишал веднаш по овој одговор.
 
