@@ -102,7 +102,7 @@ export type SponsoredQuota = {
   readonly resets_at: string;
 };
 
-export const MAX_MESSAGES = 30;
+export const MAX_MESSAGES = 10;
 // The chat API refuses longer turns. Enough for a pasted e-mail or announcement.
 export const MAX_CHARS_PER_TURN = 4_000;
 
