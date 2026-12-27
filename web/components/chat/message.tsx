@@ -45,6 +45,8 @@ export type AssistantMessageProps = {
   // The student's question this message answers, for choosing which cards to show.
   question?: string;
   retryPending?: boolean;
+  // Courses whose cards already stand higher in the conversation.
+  shownCourses?: ReadonlySet<string>;
   statusPart?: StatusPart;
 };
 
@@ -702,12 +704,14 @@ const AnswerFooter = ({
   entering,
   message,
   question,
+  shownCourses,
 }: {
   actions?: ReactNode;
   answer: string;
   entering: boolean;
   message: MyUIMessage;
   question?: string;
+  shownCourses?: ReadonlySet<string>;
 }) => {
   const metadata = message.metadata;
 
@@ -717,6 +721,7 @@ const AnswerFooter = ({
         answer={answer}
         entering={entering}
         question={question}
+        shownCourses={shownCourses}
         widgets={metadata?.widgets}
       />
       <MessageFooter
@@ -745,6 +750,7 @@ export const AssistantMessage = ({
   pending,
   question,
   retryPending,
+  shownCourses,
   statusPart,
 }: AssistantMessageProps) => {
   const { awaitingModel, text, withToolCalls } = answerState({
@@ -787,7 +793,7 @@ export const AssistantMessage = ({
         sources={sources}
         text={fullAnswer}
       >
-        <MessageContent>
+        <MessageContent className="w-full">
           {/* Once the answer is visible, reasoning collapses to a toggle above it. */}
           {!withToolCalls && answerVisible ? reasoning : null}
           {withToolCalls ? (
@@ -838,6 +844,7 @@ export const AssistantMessage = ({
               entering={streamed}
               message={message}
               question={question}
+              shownCourses={shownCourses}
             />
           ) : null}
         </MessageContent>

@@ -415,12 +415,15 @@ export const ChatWidgets = ({
   answer,
   entering = false,
   question,
+  shownCourses,
   widgets,
 }: {
   answer: string;
   // The answer was just written, so its cards ease in under it.
   entering?: boolean;
   question?: string;
+  // Courses whose cards already stand higher in the conversation.
+  shownCourses?: ReadonlySet<string>;
   widgets: readonly ChatWidget[] | undefined;
 }) => {
   // Stored and shared conversations replay saved metadata, so it is checked again.
@@ -479,6 +482,7 @@ export const ChatWidgets = ({
             alone={courses.length === 1}
             course={course}
             key={course.name}
+            repeated={shownCourses?.has(course.name) ?? false}
           />
         ))}
         {people.map((person) => (

@@ -298,6 +298,17 @@ const ask = async (
   await expect(page.getByTestId('answer-text')).toContainText(expected);
 };
 
+const savedMessage = (
+  id: string,
+  role: 'assistant' | 'user',
+  text: string,
+) => ({
+  id,
+  metadata: role === 'assistant' ? { widgets: COURSE_WIDGETS } : {},
+  parts: [{ text, type: 'text' as const }],
+  role,
+});
+
 const shoot = async (page: Page, name: string): Promise<void> => {
   if (SCREENSHOTS === undefined) {
     return;
@@ -701,6 +712,10 @@ test.describe('chat widgets', () => {
       // The answer gives the semester and credits, so the card leaves them out.
       await expect(course).not.toContainText('5 (зимски)');
       await expect(course).not.toContainText('6 ЕКТС');
+      await shootWidgets(page, 'course-closed');
+      await course
+        .getByRole('button', { name: 'Повеќе: Веб програмирање' })
+        .click();
       await expect(course).toContainText('Костадин Мишев');
       await course.getByRole('button', { name: 'Теми по недели (3)' }).click();
       await expect(course).toContainText('Spring MVC');
@@ -717,6 +732,55 @@ test.describe('chat widgets', () => {
       await shootWidgets(page, 'course-mobile-dark');
     } finally {
       await server.close();
+    }
+  });
+
+  test('shows a course from an earlier answer without its facts', async ({
+    page,
+  }) => {
+    const conversationId = '11111111-1111-4111-8111-111111111111';
+    const conversation = {
+      activeStream: null,
+      id: conversationId,
+      model: null,
+      title: 'Веб програмирање',
+    };
+
+    await page.setViewportSize({ height: 1_000, width: 390 });
+    await mockModels(page);
+    await installMockChatState(page, {
+      conversations: [conversation],
+      histories: {
+        [conversationId]: {
+          conversation,
+          messages: [
+            savedMessage('q1', 'user', 'Кажи ми за Веб програмирање.'),
+            savedMessage('a1', 'assistant', COURSE_ANSWER),
+            savedMessage('q2', 'user', 'А кој го предава?'),
+            savedMessage(
+              'a2',
+              'assistant',
+              '„Веб програмирање“: Костадин Мишев.',
+            ),
+          ],
+        },
+      },
+      streamUrl: 'http://127.0.0.1:9/',
+    });
+    await page.goto(`/?c=${conversationId}`);
+
+    const cards = page.getByTestId('widget-course');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText('F23L3W024');
+    await expect(cards.last()).not.toContainText('F23L3W024');
+
+    const widths = await cards.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().width),
+    );
+    expect(widths[0]).toBe(widths[1]);
+
+    if (SCREENSHOTS !== undefined) {
+      await page.screenshot({ path: `${SCREENSHOTS}/course-repeated.png` });
     }
   });
 });
