@@ -503,9 +503,7 @@ describe('ChatWidgets people, rooms and semester cards', () => {
     // The room and the map of its building share one card.
     expect(within(section).getAllByRole('listitem')).toHaveLength(2);
     expect(
-      within(section).getByTitle(
-        'Мапа: Технолошко-металуршки факултет (ТМФ)',
-      ),
+      within(section).getByTitle('Мапа: Технолошко-металуршки факултет (ТМФ)'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('widget-buildings')).toBeNull();
     expect(section).toHaveTextContent('Места60');

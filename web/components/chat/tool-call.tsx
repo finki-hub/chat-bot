@@ -79,6 +79,18 @@ const ToolLabel = ({ tool }: { tool: string }) => {
   );
 };
 
+// A running call stands out; a finished one steps back to a quiet line.
+const RUNNING_LOOK = {
+  button: 'gap-2 rounded-lg px-3 py-1.5',
+  icon: 'size-4 shrink-0',
+  row: 'rounded-lg border border-primary/30 bg-primary/5 text-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1',
+};
+const FINISHED_LOOK = {
+  button: 'gap-1.5 rounded-md py-0.5 pointer-coarse:py-2',
+  icon: 'size-3.5 shrink-0',
+  row: 'text-xs',
+};
+
 export const ToolCall = ({
   className = '',
   part,
@@ -95,17 +107,13 @@ export const ToolCall = ({
   const query = toolCallInputText(part.input);
   const inlineQuery = toolCallQuery(part.input);
   const isRunning = status === 'running';
+  const look = isRunning ? RUNNING_LOOK : FINISHED_LOOK;
   const result = toolCallResultText(part);
   const badge = toolCallResultBadge(part);
 
   return (
     <div
-      // A running call stands out; a finished one steps back to a quiet line.
-      className={`w-fit max-w-full ${
-        isRunning
-          ? 'rounded-lg border border-primary/30 bg-primary/5 text-sm motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-1'
-          : 'text-xs'
-      } ${className}`}
+      className={`w-fit max-w-full ${look.row} ${className}`}
       data-state={status}
       data-testid="tool-call"
       data-tool={part.toolName}
@@ -113,11 +121,7 @@ export const ToolCall = ({
       <button
         aria-controls={open ? panelId : undefined}
         aria-expanded={open}
-        className={`flex w-full min-w-0 items-center text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          isRunning
-            ? 'gap-2 rounded-lg px-3 py-1.5'
-            : 'gap-1.5 rounded-md py-0.5 pointer-coarse:py-2'
-        }`}
+        className={`flex w-full min-w-0 items-center text-left text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${look.button}`}
         onClick={() => {
           setOpen(!open);
         }}
@@ -125,7 +129,7 @@ export const ToolCall = ({
       >
         <ToolIcon
           aria-hidden="true"
-          className={isRunning ? 'size-4 shrink-0' : 'size-3.5 shrink-0'}
+          className={look.icon}
         />
         <span className="line-clamp-2 min-w-0 break-words">
           <span className={isRunning ? 'text-shimmer' : undefined}>
