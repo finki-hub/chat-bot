@@ -4,7 +4,7 @@ from typing import Final
 
 logger = logging.getLogger(__name__)
 
-_LOCAL: Final = r"[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*"
+_LOCAL: Final = r"[A-Za-z0-9%+-][A-Za-z0-9_%+-]*(?:\.[A-Za-z0-9_%+-]+)*"
 _ADDRESS: Final = (
     rf"{_LOCAL}@(?:finki\.ukim\.mk|ukim\.edu\.mk)(?![A-Za-z0-9-]|\.[A-Za-z0-9])"
 )
@@ -17,6 +17,9 @@ _WRAPPED_RE: Final = re.compile(
         f"{before}(?:{re.sub(r'[?]P<label>', '?:', _MAILTO)}|{_ADDRESS}){after}"
         for before, after in (
             (r"\*\*", r"\*\*"),
+            (r"\*", r"\*"),
+            ("__", "__"),
+            ("_", "_"),
             ("`", "`"),
             ("<", ">"),
             (r"\(", r"\)"),
@@ -35,19 +38,18 @@ _UNFINISHED_RE: Final = re.compile(
 )
 # A short name such as fss is one typo away from another office.
 _MIN_CORRECTED_LENGTH: Final = 6
-_LONG_NAME_LENGTH: Final = 10
 
 
-def _distance(left: str, right: str) -> int:
-    row = list(range(len(right) + 1))
-    for i, a in enumerate(left, 1):
-        previous, row[0] = row[0], i
-        for j, b in enumerate(right, 1):
-            previous, row[j] = (
-                row[j],
-                min(row[j] + 1, row[j - 1] + 1, previous + (a != b)),
-            )
-    return row[-1]
+def _one_letter_apart(left: str, right: str) -> bool:
+    """Whether one added, missing or changed letter separates two different names."""
+    short, long = sorted((left, right), key=len)
+    if len(long) - len(short) > 1:
+        return False
+    at = next(
+        (i for i, (a, b) in enumerate(zip(short, long, strict=False)) if a != b),
+        len(short),
+    )
+    return short[at + (len(short) == len(long)) :] == long[at + 1 :]
 
 
 class EmailGuard:
@@ -95,13 +97,10 @@ class EmailGuard:
         name, domain = lowered.split("@")
         if len(name) < _MIN_CORRECTED_LENGTH:
             return None
-        limit = 2 if len(name) >= _LONG_NAME_LENGTH else 1
-        close = sorted(
-            (distance, known)
+        close = [
+            known
             for known in self._known
             if known.endswith(f"@{domain}")
-            and (distance := _distance(name, known.split("@")[0])) <= limit
-        )
-        if not close or (len(close) > 1 and close[0][0] == close[1][0]):
-            return None
-        return close[0][1]
+            and _one_letter_apart(name, known.split("@")[0])
+        ]
+        return close[0] if len(close) == 1 else None

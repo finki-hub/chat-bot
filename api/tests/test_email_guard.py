@@ -39,6 +39,10 @@ def _answer(text: str, size: int, known: str = _KNOWN) -> str:
         ),
         ("[Пиши им](mailto:nema@finki.ukim.mk?subject=a) б", "Пиши им б"),
         ("fst@finki.ukim.mk", ""),
+        ("на ana.petrova@finki.ukim.mk", "на "),
+        ("на _fss@finki.ukim.mk_.", "на _fss@finki.ukim.mk_."),
+        ("на _ana.petroska@finki.ukim.mk_", "на _ana.petrovska@finki.ukim.mk_"),
+        ("на *fst@finki.ukim.mk* или __fst@finki.ukim.mk__.", "на  или ."),
         (
             "me@gmail.com и a.b@students.finki.ukim.mk",
             "me@gmail.com и a.b@students.finki.ukim.mk",
