@@ -107,3 +107,10 @@
 {"id": "turkish-midterm", "category": "language", "query": "2026/27 güz yarıyılında Veritabanları dersinin ikinci ara sınavı ne zaman?", "must": [["13"], ["8:00", "08.00"]], "language": "tr"}
 {"id": "albanian-installments", "category": "language", "query": "A mund ta paguaj participimin me këste?", "must": [["3", "tri ", "üç"]], "language": "sq"}
 {"id": "turkish-installments", "category": "language", "query": "Katkı payını taksitle ödeyebilir miyim?", "must": [["3", "tri ", "üç"]], "language": "tr"}
+{"id": "erasmus-italy-sweden-bachelor", "category": "programs", "query": "Може ли на Еразмус во Италија или Шведска како студент на прв циклус на ФИНКИ?", "must": [["siena", "сиена"], ["umeå", "umea", "умео"]], "must_not": ["ivanovska@"]}
+{"id": "erasmus-italy-sweden-bachelor-english", "category": "programs", "query": "Can I go on Erasmus to Sweden or Italy as a bachelor FINKI student?", "must": [["siena"], ["umeå", "umea"]], "language": "en", "must_not": ["ivanovska@"]}
+{"id": "erasmus-partner-list", "category": "programs", "query": "Which universities can I go to on Erasmus from FINKI?", "must": [["slovenia"], ["serbia"], ["greece"], ["sweden"]], "must_not": ["karadeniz", "ivanovska@"], "language": "en"}
+{"id": "erasmus-poland-places", "category": "programs", "query": "Може ли на Еразмус во Полска на магистерски? Колку места има и до кога е номинацијата?", "must": [["bialystok", "białystok", "бјалисток"], ["2 места", "две места", "2 студенти"], ["15 јуни"], ["15 декември"]], "must_not": ["ivanovska@"]}
+{"id": "erasmus-grant-by-country", "category": "programs", "query": "Колкав е Еразмус грантот за Австрија, а колкав за Србија во 2026/2027?", "must": [["674"], ["606"]]}
+{"id": "bliznakoff-closed", "category": "benefits", "query": "Може ли да аплицирам за стипендијата Атанас Близнакоф за 2026/2027?", "must": [["15 септември"]]}
+{"id": "bliznakoff-with-mon", "category": "benefits", "query": "Имам стипендија од МОН. Може ли да ја добијам и Близнакоф?", "must": [["6.050"], ["не може", "не можеш"]]}
