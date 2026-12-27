@@ -22,6 +22,41 @@ const ENROLLMENT = [
   'Како да сменам предмет што веќе\u{A0}го\u{A0}запишав?',
 ] as const;
 
+// What else the chat can look up, whatever the time of the year. A weekday
+// keeps the answer useful on weekends too.
+export const STARTER_TOPICS = [
+  {
+    key: 'consultations',
+    label: 'Консултации',
+    question: 'Кои професори имаат консултации во понеделник?',
+  },
+  {
+    key: 'rooms',
+    label: 'Слободни лаборатории',
+    question: 'Кои лаборатории се слободни во понеделник?',
+  },
+  {
+    key: 'payments',
+    label: 'Плаќање',
+    question: 'Како да платам семестар?',
+  },
+  {
+    key: 'recordings',
+    label: 'Снимени предавања',
+    question: 'За кои предмети има снимени предавања?',
+  },
+  {
+    key: 'internships',
+    label: 'Пракса',
+    question: 'Кои компании нудат пракса?',
+  },
+  {
+    key: 'theses',
+    label: 'Ментори за дипломска',
+    question: 'Кои професори најчесто се ментори за дипломска?',
+  },
+] as const;
+
 type Period = {
   from: string;
   questions: readonly string[];

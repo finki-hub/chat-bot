@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Thread } from '@/components/chat/thread';
@@ -9,6 +10,8 @@ const FIRST_SUGGESTION = (starterQuestions(localToday())[0] ?? '').replaceAll(
   '\u{A0}',
   ' ',
 );
+
+const INTERNSHIPS = 'Пракса: Кои компании нудат пракса?';
 
 describe('Thread suggestions', () => {
   it('shows suggestions when picking is available', () => {
@@ -23,6 +26,21 @@ describe('Thread suggestions', () => {
     expect(
       screen.getByRole('button', { name: FIRST_SUGGESTION }),
     ).toBeInTheDocument();
+  });
+
+  it('asks the ready question of a tapped topic', async () => {
+    const onPick = vi.fn<(text: string) => void>();
+    render(
+      <Thread
+        messages={[]}
+        onPickSuggestion={onPick}
+        status="ready"
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: INTERNSHIPS }));
+
+    expect(onPick).toHaveBeenCalledWith('Кои компании нудат пракса?');
   });
 
   it('does not greet while an opened conversation loads', () => {

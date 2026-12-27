@@ -385,6 +385,7 @@ export const messages = {
   'thread.reasoning': 'Размислување',
   'thread.resume': 'Продолжи',
   'thread.thinking': 'Размислување…',
+  'thread.topics': 'Или прашај за',
   'thread.unanswered': 'Одговорот не е завршен.',
   'toolCall.done': 'Завршено',
   'toolCall.failed': 'Неуспешно',
