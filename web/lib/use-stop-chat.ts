@@ -1,10 +1,10 @@
 'use client';
 
-import { posthog } from 'posthog-js';
 import { type RefObject, useCallback } from 'react';
 
 import type { ActiveChatRequest } from '@/lib/active-chat-request';
 
+import { analytics } from '@/lib/analytics';
 import { fireAndForget } from '@/lib/async';
 import { stopChatStream } from '@/lib/transport';
 
@@ -39,7 +39,7 @@ export const useStopChat = ({
         activeRequest.conversationId === cid ? current : undefined;
       const responseId = snapshot?.responseId;
       /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-      posthog.capture('chat_stopped', {
+      analytics.capture('chat_stopped', {
         inference_model: model,
         ...(responseId !== undefined && { response_id: responseId }),
         trigger,

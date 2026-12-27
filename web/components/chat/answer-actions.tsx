@@ -1,5 +1,4 @@
 import { Check, Copy, RotateCcw, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { posthog } from 'posthog-js';
 import { useRef, useState } from 'react';
 
 import type {
@@ -13,6 +12,7 @@ import {
   FeedbackReasonDialog,
 } from '@/components/chat/feedback-reason-dialog';
 import { ControlTooltip } from '@/components/ui/icon-controls';
+import { analytics } from '@/lib/analytics';
 import { useCitations } from '@/lib/citation-context';
 import { renumberText } from '@/lib/citations';
 import { t } from '@/lib/i18n';
@@ -89,7 +89,7 @@ export const AnswerActions = ({
   const copy = async (): Promise<void> => {
     await navigator.clipboard.writeText(text);
     /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-    posthog.capture('answer_copied', {
+    analytics.capture('answer_copied', {
       inference_model: message.metadata?.inferenceModel,
       response_id: responseId,
     });

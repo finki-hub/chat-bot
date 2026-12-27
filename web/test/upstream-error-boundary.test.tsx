@@ -52,13 +52,11 @@ vi.mock('@/lib/use-conversation-list', () => ({
     refreshConversations,
   }),
 }));
-vi.mock('posthog-js', () => ({
-  posthog: {
+vi.mock('@/lib/analytics', () => ({
+  analytics: {
     capture: vi.fn<(event: string) => void>(),
-    // eslint-disable-next-line camelcase -- matches the analytics boundary.
-    get_distinct_id: vi.fn<() => string | undefined>(),
-    // eslint-disable-next-line camelcase -- matches the analytics boundary.
-    get_session_id: vi.fn<() => string | undefined>(),
+    distinctId: vi.fn<() => string | undefined>(),
+    sessionId: vi.fn<() => string | undefined>(),
   },
 }));
 

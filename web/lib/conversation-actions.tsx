@@ -2,11 +2,10 @@
 
 import type { ReactNode } from 'react';
 
-import { posthog } from 'posthog-js';
-
 import type { FeedbackSelection, MyUIMessage } from '@/lib/api-types';
 
 import { AnswerActions } from '@/components/chat/answer-actions';
+import { analytics } from '@/lib/analytics';
 import { hasText } from '@/lib/message-parts';
 
 export type AnswerActionsContext = {
@@ -40,7 +39,7 @@ export const renderAnswerActions =
             ? undefined
             : () => {
                 /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-                posthog.capture('chat_regenerated', {
+                analytics.capture('chat_regenerated', {
                   inference_model: message.metadata?.inferenceModel,
                   message_index: messages.indexOf(message),
                   response_id: message.metadata?.responseId,
