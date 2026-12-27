@@ -175,7 +175,7 @@ class Settings(BaseSettings):
     # Document source pin only; FAQ content is updated independently.
     RAG_SYNC_EXPECTED_SOURCE_COMMIT: str = ""
 
-    CHAT_HISTORY_MAX_TURNS: int = 10
+    CHAT_HISTORY_MAX_TURNS: int = 30
 
     ALLOWED_ORIGINS: list[str] = ["*"]
     EXPOSE_HEADERS: list[str] = ["*"]

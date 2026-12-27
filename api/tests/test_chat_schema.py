@@ -118,14 +118,14 @@ def test_chat_schema_rejects_invalid_ollama_model_tags(model_id: str):
         )
 
 
-def test_chat_schema_rejects_more_than_10_messages():
+def test_chat_schema_rejects_more_than_30_messages():
     messages = [
         {"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"}
-        for i in range(11)
+        for i in range(31)
     ]
     messages[-1] = {"role": "user", "content": "last"}
 
-    with pytest.raises(ValueError, match="List should have at most 10 items"):
+    with pytest.raises(ValueError, match="List should have at most 30 items"):
         ChatSchema.model_validate({"messages": messages})
 
 

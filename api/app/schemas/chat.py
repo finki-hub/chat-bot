@@ -56,7 +56,7 @@ class ChatSchema(BaseModel):
     )
     messages: list[ConversationTurn] = Field(
         min_length=1,
-        max_length=10,
+        max_length=30,
         examples=[
             [
                 {"role": "user", "content": "Where is FINKI located?"},
