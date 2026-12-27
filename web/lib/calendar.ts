@@ -1,13 +1,3 @@
-import type {
-  ConsultationsWidget,
-  Exam,
-  ExamSession,
-  Semester,
-  TimetableEntry,
-  TimetableWidget,
-  Weekday,
-} from '@/lib/widgets';
-
 import {
   fill,
   listItem,
@@ -15,7 +5,17 @@ import {
   type Translate,
   translators,
 } from '@/lib/i18n';
-import { courseTitle, examTitle } from '@/lib/widgets';
+import {
+  type ConsultationsWidget,
+  courseTitle,
+  type Exam,
+  type ExamSession,
+  examTitle,
+  type Semester,
+  type TimetableEntry,
+  type TimetableWidget,
+  type Weekday,
+} from '@/lib/widgets';
 
 // JavaScript's getUTCDay numbering: Sunday is 0.
 const DAY_NUMBERS: Record<Weekday, number> = {

@@ -8,6 +8,7 @@ import { LanguageContext } from '@/lib/use-language';
 import { parseWidgets } from '@/lib/widgets';
 
 const UID = /^UID:.+$/gmu;
+const uids = (file: null | string) => file?.match(UID);
 const DATABASES = 'Бази на податоци';
 
 const WIDGETS = parseWidgets([
@@ -85,7 +86,6 @@ const show = (language: Language, answer: string) => {
 const card = (name: string) => within(screen.getByTestId(`widget-${name}`));
 
 describe('names in the calendar files', () => {
-  const uids = (file: null | string) => file?.match(UID);
   const exam = {
     coursesEn: ['Databases'],
     date: '2027-01-20',
