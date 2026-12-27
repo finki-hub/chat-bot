@@ -10,7 +10,7 @@ import { parseProtocolV2 } from '@/lib/sse';
 const capture = vi.hoisted(() =>
   vi.fn<(event: string, properties?: Record<string, unknown>) => void>(),
 );
-vi.mock('posthog-js', () => ({ posthog: { capture } }));
+vi.mock('@/lib/analytics', () => ({ analytics: { capture } }));
 
 const FEES = 'Школарина за редовни студенти';
 const RULES = 'Правилник за прв циклус';

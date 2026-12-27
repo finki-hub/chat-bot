@@ -1,9 +1,9 @@
 import { CornerDownRight } from 'lucide-react';
-import { posthog } from 'posthog-js';
 
 import type { MyUIMessage } from '@/lib/api-types';
 import type { FollowUps } from '@/lib/use-follow-up-suggestions';
 
+import { analytics } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
 
 const CHIP =
@@ -28,7 +28,7 @@ const SuggestionList = ({
         key={suggestion}
         onClick={() => {
           /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-          posthog.capture('follow_up_clicked', {
+          analytics.capture('follow_up_clicked', {
             position: index,
             response_id: responseId,
             suggestion_count: suggestions.length,

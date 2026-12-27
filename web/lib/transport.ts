@@ -1,5 +1,4 @@
 import { DefaultChatTransport } from 'ai';
-import { posthog } from 'posthog-js';
 
 import type { ModelId, MyUIMessage } from '@/lib/api-types';
 import type {
@@ -10,6 +9,7 @@ import type {
   ConversationRow,
 } from '@/lib/conversation-types';
 
+import { analytics } from '@/lib/analytics';
 import { useUiStore } from '@/lib/ui-store';
 
 export type ChatExtras = {
@@ -40,8 +40,8 @@ export const buildChatTransport = (
         messages,
         trigger,
         ...getExtras(),
-        posthogDistinctId: posthog.get_distinct_id(),
-        posthogSessionId: posthog.get_session_id(),
+        posthogDistinctId: analytics.distinctId(),
+        posthogSessionId: analytics.sessionId(),
         webSearch: useUiStore.getState().webSearch,
       },
     }),

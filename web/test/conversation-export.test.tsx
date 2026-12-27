@@ -9,7 +9,9 @@ import {
   exportFileName,
 } from '@/lib/conversation-export';
 
-vi.mock('posthog-js', () => ({ posthog: { capture: vi.fn<() => void>() } }));
+vi.mock('@/lib/analytics', () => ({
+  analytics: { capture: vi.fn<() => void>() },
+}));
 
 const source = (ref: number, title: string, url: string): RetrievedSource => ({
   id: `s${ref}`,

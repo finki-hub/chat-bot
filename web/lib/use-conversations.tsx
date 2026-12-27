@@ -1,10 +1,10 @@
 'use client';
 
-import { posthog } from 'posthog-js';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { FeedbackSelection, MyUIMessage } from '@/lib/api-types';
 
+import { analytics } from '@/lib/analytics';
 import { fireAndForget } from '@/lib/async';
 import { renderAnswerActions } from '@/lib/conversation-actions';
 import {
@@ -227,7 +227,7 @@ export const useConversations = (
       : (messageId: string, text: string) => {
           setActiveError(undefined);
           /* eslint-disable camelcase -- PostHog event properties are snake_case. */
-          posthog.capture('question_edited', {
+          analytics.capture('question_edited', {
             message_count: visibleMessages.length,
             message_index: visibleMessages.findIndex(
               (message) => message.id === messageId,
