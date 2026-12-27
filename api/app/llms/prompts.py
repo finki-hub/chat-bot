@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 from typing import assert_never
@@ -11,7 +12,12 @@ from langchain_core.messages import (
 
 from app.llms.site_status import without_down_note
 from app.schemas.chat import ChatInterface
-from app.utils.language import LANGUAGE_NAMES, SiteLanguage, albanian_or_turkish
+from app.utils.language import (
+    LANGUAGE_NAMES,
+    SiteLanguage,
+    albanian_or_turkish,
+    asked_language,
+)
 from app.utils.topic import language_is_unclear, may_be_english
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
@@ -40,19 +46,61 @@ def _answer_language_note(language: str) -> str:
     return (
         f"If the question above is in {language}, even when it contains Macedonian "
         f"names, answer in {language}, unless the user asked for another language in "
-        "it or earlier in the conversation. Keep official Macedonian names of "
-        "requests, forms and documents, with a short translation in brackets."
+        f"it or earlier in the conversation. {_OFFICIAL_NAMES_NOTE}"
     )
 
 
-def _language_note(question: str, site_language: SiteLanguage | None) -> str | None:
+_OFFICIAL_NAMES_NOTE = (
+    "Keep official Macedonian names of requests, forms and documents, with a short "
+    "translation in brackets."
+)
+# How many more words of a language a question needs for its language to be certain.
+_SURE_MARGIN = 2
+# In the language itself, which also gets the names of courses translated.
+_WHOLE_ANSWER = {
+    "sq": "Shkruaje të gjithë përgjigjen në shqip.",
+    "tr": "Yanıtın tamamını Türkçe yaz.",
+}
+
+
+def _language_note(
+    question: str,
+    site_language: SiteLanguage | None,
+    earlier_questions: Sequence[str],
+) -> str | None:
     if language := albanian_or_turkish(question):
+        asked = asked_language([*earlier_questions, question])
+        if asked is not None and asked != language:
+            name = LANGUAGE_NAMES[asked]
+            # Asked to weigh a request itself, the model overlooks it.
+            note = (
+                f"The user asked for answers in {name}. Write the whole answer in "
+                f"{name}, not in the language of the question. Tool searches stay in "
+                "Macedonian."
+            )
+            return note if asked == "mk" else f"{note} {_OFFICIAL_NAMES_NOTE}"
         name = LANGUAGE_NAMES[language]
-        # Without these, the answer stays Macedonian or mixes in its words.
+        # One word may be a name or a typo in Macedonian.
+        if asked is None and albanian_or_turkish(question, margin=_SURE_MARGIN) is None:
+            return (
+                f"{_answer_language_note(name)} Write the whole answer in {name}, "
+                "translating the rest of what the sources say; only tool searches stay "
+                "in Macedonian."
+            )
+        # Told only what to do if the question is in it, the model often answered in
+        # Macedonian or even Serbian.
+        # A request for this language ends an earlier one for another.
+        whole = (
+            f"Write the whole answer in {name}"
+            if asked
+            else "Unless the user asked for another language, write the whole answer in "
+            f"{name}"
+        )
         return (
-            f"{_answer_language_note(name)} Write the whole answer in {name}, "
-            "translating the rest of what the sources say; only tool searches stay in "
-            "Macedonian."
+            f"The question above is in {name}. {whole}, not in Macedonian or any other "
+            "language, even though the sources and tool results are in Macedonian: "
+            f"translate what they say ({_WHOLE_ANSWER[language]}). "
+            f"{_OFFICIAL_NAMES_NOTE} Tool searches stay in Macedonian."
         )
     # Macedonian is the default, so only another choice needs a note.
     if site_language not in {None, "mk"} and language_is_unclear(question):
@@ -87,6 +135,7 @@ def build_user_agent_prompt(
     context: str,
     prompt: str,
     site_language: SiteLanguage | None = None,
+    earlier_questions: Sequence[str] = (),
 ) -> str:
     """
     Build a user prompt for agents with the context and user question.
@@ -102,7 +151,7 @@ def build_user_agent_prompt(
 <user_question>
 {escaped_prompt}
 </user_question>"""
-    note = _language_note(prompt, site_language)
+    note = _language_note(prompt, site_language, earlier_questions)
     return f"{user_prompt}\n\n{note}" if note else user_prompt
 
 
