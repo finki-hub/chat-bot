@@ -144,6 +144,7 @@ export const useConversationManagement = ({
       return true;
     },
     [
+      t,
       titleNewChat,
       convoIdRef,
       model,

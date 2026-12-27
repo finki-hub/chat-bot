@@ -13,10 +13,36 @@ import { IconButton } from '@/components/ui/icon-controls';
 import { isLanguage, languageNames, LANGUAGES } from '@/lib/i18n';
 import { useLanguage, useSetLanguage, useT } from '@/lib/use-language';
 
+export const LanguageOptions = () => {
+  const language = useLanguage();
+  const setLanguage = useSetLanguage();
+
+  return (
+    <DropdownMenuRadioGroup
+      onValueChange={(value) => {
+        if (isLanguage(value)) {
+          setLanguage(value);
+        }
+      }}
+      value={language}
+    >
+      {LANGUAGES.map((option) => (
+        <DropdownMenuRadioItem
+          className="pointer-coarse:min-h-11"
+          key={option}
+          lang={option}
+          value={option}
+        >
+          {languageNames[option]}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+};
+
 export const LanguageMenu = () => {
   const t = useT();
   const language = useLanguage();
-  const setLanguage = useSetLanguage();
 
   return (
     <DropdownMenu>
@@ -32,25 +58,7 @@ export const LanguageMenu = () => {
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          onValueChange={(value) => {
-            if (isLanguage(value)) {
-              setLanguage(value);
-            }
-          }}
-          value={language}
-        >
-          {LANGUAGES.map((option) => (
-            <DropdownMenuRadioItem
-              className="pointer-coarse:min-h-11"
-              key={option}
-              lang={option}
-              value={option}
-            >
-              {languageNames[option]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <LanguageOptions />
       </DropdownMenuContent>
     </DropdownMenu>
   );

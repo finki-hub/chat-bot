@@ -14,6 +14,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'app.answerReady': '✓ Yanıt hazır',
   'app.description':
     "FINKI'deki öğreniminle ilgili sorular için FINKI Hub asistanıyla sohbet et.",
+  'app.locale': 'tr_TR',
   'app.pageTitle': 'FINKI Hub / Sohbet',
   'app.title': 'FINKI Hub',
   'auth.signIn': 'Giriş yap',
@@ -183,7 +184,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'conversation.actions': 'Sohbet işlemleri',
   'conversation.contextLabel': 'Etkin sohbet',
   'conversation.createError':
-    'Sohbet başlatılamadı. Tekrar deneyebilmen için sorun saklandı.',
+    'Sohbet başlatılamadı. Tekrar deneyebilmen için yazdığın soru kaydedildi.',
   'conversation.delete': 'Sil',
   'conversation.deleteAllDescription':
     'Tüm sohbetler ve geçmiş kalıcı olarak silinecek.',
@@ -205,6 +206,8 @@ export const tr: Record<keyof typeof mk, string> = {
   'dates.days': 'Pazartesi,Salı,Çarşamba,Perşembe,Cuma,Cumartesi,Pazar',
   'dates.daysShort': 'Paz,Pzt,Sal,Çar,Per,Cum,Cmt',
   'dates.months': 'Oca,Şub,Mar,Nis,May,Haz,Tem,Ağu,Eyl,Eki,Kas,Ara',
+  'dates.monthsFull':
+    'Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık',
   'dates.monthsShort': 'Oca,Şub,Mar,Nis,May,Haz,Tem,Ağu,Eyl,Eki,Kas,Ara',
   'diagnostics.candidates': 'adaylar',
   'diagnostics.cost': 'maliyet',
@@ -354,7 +357,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'share.send': 'Bağlantıyı gönder',
   'share.titleShared': 'Sohbet paylaşıldı',
   'shared.cta': 'Kendi sorunu sor',
-  'shared.ctaHint': "FINKI'deki öğrenimle ilgili bir sorun mu var?",
+  'shared.ctaHint': "FINKI'deki öğrenimle ilgili merak ettiğin bir şey mi var?",
   'shared.empty': 'Sohbette mesaj yok.',
   'shared.pageTitle': 'Paylaşılan sohbet / FINKI Hub',
   'shared.untitled': 'Paylaşılan sohbet',
@@ -380,7 +383,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'signIn.continueWith': '{provider} ile devam et',
   'signIn.description': 'Kayıttan mezuniyete: istediğini, istediğin zaman sor.',
   'signIn.failed': 'Giriş yapılamadı. Tekrar dene.',
-  'signIn.title': 'FINKI hakkında bir sorun mu var?',
+  'signIn.title': 'FINKI hakkında merak ettiğin bir şey mi var?',
   'signIn.unavailable': 'Giriş şu anda kullanılamıyor. Daha sonra tekrar dene.',
   'sources.chunk': 'Belge',
   'sources.cite': 'Kaynak',
@@ -441,6 +444,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'thread.thinking': 'Düşünülüyor…',
   'thread.topics': 'Ya da şunları sor',
   'thread.unanswered': 'Yanıt tamamlanmadı.',
+  'toolCall.dailyLimit': 'Günlük web araması sınırına ulaşıldı',
   'toolCall.done': 'Tamamlandı',
   'toolCall.failed': 'Başarısız',
   'toolCall.found': 'Bulunan sonuç: {count}',
@@ -537,7 +541,7 @@ export const tr: Record<keyof typeof mk, string> = {
   'widgets.course.winter': 'güz',
   'widgets.directions': 'Nasıl gidilir',
   'widgets.exam.in': '{days} sonra',
-  'widgets.exam.passed': 'Geçti',
+  'widgets.exam.passed': 'Tarihi geçti',
   'widgets.exams': 'Sınavlar',
   'widgets.examsCalendarHint':
     'Bu sınavları bir gün önceden hatırlatmalı etkinlikler olarak indir',

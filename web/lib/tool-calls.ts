@@ -98,6 +98,10 @@ const translatedSummary = (t: Translate, summary: string): string => {
     return t('toolCall.noSources');
   }
 
+  if (summary.startsWith('Дневниот лимит')) {
+    return t('toolCall.dailyLimit');
+  }
+
   return summary.includes('делумно') ? t('toolCall.partialSources') : summary;
 };
 

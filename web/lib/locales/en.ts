@@ -14,6 +14,7 @@ export const en: Record<keyof typeof mk, string> = {
   'app.answerReady': '✓ The answer is ready',
   'app.description':
     'Chat with the FINKI Hub assistant about studying at FINKI.',
+  'app.locale': 'en_US',
   'app.pageTitle': 'FINKI Hub / Chat',
   'app.title': 'FINKI Hub',
   'auth.signIn': 'Sign in',
@@ -206,6 +207,8 @@ export const en: Record<keyof typeof mk, string> = {
   'dates.days': 'Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday',
   'dates.daysShort': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
   'dates.months': 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
+  'dates.monthsFull':
+    'January,February,March,April,May,June,July,August,September,October,November,December',
   'dates.monthsShort': 'Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec',
   'diagnostics.candidates': 'candidates',
   'diagnostics.cost': 'cost',
@@ -445,6 +448,7 @@ export const en: Record<keyof typeof mk, string> = {
   'thread.thinking': 'Thinking…',
   'thread.topics': 'Or ask about',
   'thread.unanswered': 'The answer was not finished.',
+  'toolCall.dailyLimit': 'The daily web search limit is reached',
   'toolCall.done': 'Done',
   'toolCall.failed': 'Failed',
   'toolCall.found': 'Results found: {count}',
@@ -542,7 +546,7 @@ export const en: Record<keyof typeof mk, string> = {
   'widgets.course.winter': 'winter',
   'widgets.directions': 'How to get there',
   'widgets.exam.in': 'in {days}',
-  'widgets.exam.passed': 'Passed',
+  'widgets.exam.passed': 'Past',
   'widgets.exams': 'Exams',
   'widgets.examsCalendarHint':
     'Download these exams as events, with a reminder one day before',

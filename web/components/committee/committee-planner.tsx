@@ -9,6 +9,7 @@ import type {
   CommitteeResponse,
   Professor,
 } from '@/lib/committee-types';
+import type { TKey, Translate } from '@/lib/i18n';
 
 import { AlternativesSection } from '@/components/committee/committee-alternatives';
 import { CopyButton } from '@/components/committee/committee-copy-button';
@@ -31,7 +32,6 @@ import {
   readCommitteeDraft,
   writeCommitteeDraft,
 } from '@/lib/committee-draft';
-import { type Translate } from '@/lib/i18n';
 import { useT } from '@/lib/use-language';
 import { cn } from '@/lib/utils';
 
@@ -184,30 +184,36 @@ const isMentorError = (detail: string): boolean =>
 
 type SubmissionState =
   | { form: FormState; kind: 'success'; response: CommitteeResponse }
-  | { kind: 'error'; message: string; status?: number }
+  // The API's own explanation, or the key of one of our texts.
+  | { kind: 'error'; message: string | { key: TKey }; status?: number }
   | { kind: 'idle' }
   | { kind: 'loading' };
 
-const errorState = (message: string, status?: number): SubmissionState => ({
+const errorState = (
+  message: string | { key: TKey },
+  status?: number,
+): SubmissionState => ({
   kind: 'error',
   message,
   status,
 });
 
 const parseValidationError = async (
-  t: Translate,
   response: Response,
-): Promise<{ mentorError: boolean; message: string }> => {
+): Promise<{ mentorError: boolean; message: string | { key: TKey } }> => {
   const data = (await response.json()) as { detail?: unknown };
   const detail = typeof data.detail === 'string' ? data.detail : '';
 
   if (detail !== '' && isMentorError(detail)) {
-    return { mentorError: true, message: t('committee.error.unknownMentor') };
+    return {
+      mentorError: true,
+      message: { key: 'committee.error.unknownMentor' },
+    };
   }
 
   return {
     mentorError: false,
-    message: detail || t('committee.error.invalidRequest'),
+    message: detail || { key: 'committee.error.invalidRequest' },
   };
 };
 
@@ -329,22 +335,26 @@ export const CommitteePlanner = () => {
       if (isStale()) return;
 
       if (response.status === 400) {
-        setSubmission(errorState(t('committee.error.invalidRequest'), 400));
+        setSubmission(
+          errorState({ key: 'committee.error.invalidRequest' }, 400),
+        );
         return;
       }
 
       if (response.status === 404) {
-        setSubmission(errorState(t('committee.error.notFound'), 404));
+        setSubmission(errorState({ key: 'committee.error.notFound' }, 404));
         return;
       }
 
       if (response.status === 429) {
-        setSubmission(errorState(t('committee.error.tooManyRequests'), 429));
+        setSubmission(
+          errorState({ key: 'committee.error.tooManyRequests' }, 429),
+        );
         return;
       }
 
       if (response.status === 422) {
-        const validation = await parseValidationError(t, response);
+        const validation = await parseValidationError(response);
         if (isStale()) return;
         setSubmission(errorState(validation.message, 422));
         if (validation.mentorError) setMentorError(true);
@@ -352,7 +362,7 @@ export const CommitteePlanner = () => {
       }
 
       if (!response.ok) {
-        setSubmission(errorState(t('committee.error.networkError')));
+        setSubmission(errorState({ key: 'committee.error.networkError' }));
         return;
       }
 
@@ -360,7 +370,7 @@ export const CommitteePlanner = () => {
       if (isStale()) return;
 
       if (isDegenerateResponse(responseData)) {
-        setSubmission(errorState(t('committee.error.emptyCommittee')));
+        setSubmission(errorState({ key: 'committee.error.emptyCommittee' }));
         return;
       }
 
@@ -371,7 +381,7 @@ export const CommitteePlanner = () => {
       });
     } catch {
       if (isStale()) return;
-      setSubmission(errorState(t('committee.error.networkError')));
+      setSubmission(errorState({ key: 'committee.error.networkError' }));
     }
   };
 
@@ -569,7 +579,9 @@ export const CommitteePlanner = () => {
             data-testid="committee-error"
             role="alert"
           >
-            {submission.message}
+            {typeof submission.message === 'string'
+              ? submission.message
+              : t(submission.message.key)}
           </div>
         ) : null}
 

@@ -401,7 +401,12 @@ export const CourseCard = ({
         />
         <span className="min-w-0 flex-1 basis-32">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-sm font-medium leading-snug">{name}</span>
+            <span
+              className="text-sm font-medium leading-snug"
+              lang={name === course.name ? 'mk' : 'en'}
+            >
+              {name}
+            </span>
             {course.abbreviation === undefined ? null : (
               <span className="rounded bg-muted px-1.5 py-px text-[0.6875rem] font-medium text-foreground/80">
                 {course.abbreviation}

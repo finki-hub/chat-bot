@@ -14,10 +14,12 @@ import {
   isActiveShare,
   shareLabel,
 } from '@/components/chat/use-conversation-sharing';
+import { LanguageOptions } from '@/components/shell/language-menu';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-controls';
@@ -96,6 +98,11 @@ export const ConversationMenu = ({
             <Download aria-hidden="true" />
             {t('header.export')}
           </DropdownMenuItem>
+          {/* The header has no room for the language button on upright phones. */}
+          <div className="sm:hidden">
+            <DropdownMenuSeparator />
+            <LanguageOptions />
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </ShareDialog>

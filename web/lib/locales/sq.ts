@@ -14,6 +14,7 @@ export const sq: Record<keyof typeof mk, string> = {
   'app.answerReady': '✓ Përgjigjja është gati',
   'app.description':
     'Bisedo me asistentin e FINKI Hub për pyetje rreth studimeve në FINKI.',
+  'app.locale': 'sq_AL',
   'app.pageTitle': 'FINKI Hub / Chat',
   'app.title': 'FINKI Hub',
   'auth.signIn': 'Hyr',
@@ -211,6 +212,8 @@ export const sq: Record<keyof typeof mk, string> = {
   'dates.days': 'E hënë,E martë,E mërkurë,E enjte,E premte,E shtunë,E diel',
   'dates.daysShort': 'Die,Hën,Mar,Mër,Enj,Pre,Sht',
   'dates.months': 'jan,shk,mar,pri,maj,qer,korr,gush,sht,tet,nën,dhj',
+  'dates.monthsFull':
+    'janar,shkurt,mars,prill,maj,qershor,korrik,gusht,shtator,tetor,nëntor,dhjetor',
   'dates.monthsShort': 'jan,shk,mar,pri,maj,qer,korr,gush,sht,tet,nën,dhj',
   'diagnostics.candidates': 'kandidatë',
   'diagnostics.cost': 'kostoja',
@@ -451,6 +454,7 @@ export const sq: Record<keyof typeof mk, string> = {
   'thread.thinking': 'Po mendohet…',
   'thread.topics': 'Ose pyet për',
   'thread.unanswered': 'Përgjigjja nuk është përfunduar.',
+  'toolCall.dailyLimit': 'Kufiri ditor për kërkim në ueb është arritur',
   'toolCall.done': 'Përfundoi',
   'toolCall.failed': 'Dështoi',
   'toolCall.found': 'Rezultate të gjetura: {count}',
@@ -547,7 +551,7 @@ export const sq: Record<keyof typeof mk, string> = {
   'widgets.course.winter': 'dimëror',
   'widgets.directions': 'Si të shkosh atje',
   'widgets.exam.in': 'edhe {days}',
-  'widgets.exam.passed': 'Kaloi',
+  'widgets.exam.passed': 'Ka kaluar',
   'widgets.exams': 'Provime',
   'widgets.examsCalendarHint':
     'Shkarko këto provime si ngjarje, me kujtesë një ditë më parë',

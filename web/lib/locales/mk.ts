@@ -12,6 +12,7 @@ export const mk = {
   'app.answerReady': '✓ Одговорот е готов',
   'app.description':
     'Разговарај со ФИНКИ Хаб асистентот за прашања поврзани со студиите на ФИНКИ.',
+  'app.locale': 'mk_MK',
   'app.pageTitle': 'ФИНКИ Хаб / Чат',
   'app.title': 'ФИНКИ Хаб',
   'auth.signIn': 'Најави се',
@@ -207,6 +208,8 @@ export const mk = {
   'dates.daysShort': 'Нед,Пон,Вто,Сре,Чет,Пет,Саб',
   'dates.months':
     'јан.,фев.,мар.,апр.,мај,јун.,јул.,авг.,септ.,окт.,ноем.,дек.',
+  'dates.monthsFull':
+    'јануари,февруари,март,април,мај,јуни,јули,август,септември,октомври,ноември,декември',
   'dates.monthsShort': 'јан,фев,мар,апр,мај,јун,јул,авг,сеп,окт,ное,дек',
   'diagnostics.candidates': 'кандидати',
   'diagnostics.cost': 'цена',
@@ -452,6 +455,7 @@ export const mk = {
   'thread.thinking': 'Размислување…',
   'thread.topics': 'Или прашај за',
   'thread.unanswered': 'Одговорот не е завршен.',
+  'toolCall.dailyLimit': 'Дневниот лимит за веб-пребарување е достигнат',
   'toolCall.done': 'Завршено',
   'toolCall.failed': 'Неуспешно',
   'toolCall.found': 'Пронајдени резултати: {count}',

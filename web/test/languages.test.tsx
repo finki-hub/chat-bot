@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { cookies } from 'next/headers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SharedChatScreen } from '@/components/chat/shared-chat-screen';
+import { CommitteePlanner } from '@/components/committee/committee-planner';
 import { LanguageMenu } from '@/components/shell/language-menu';
 import { LanguageProvider } from '@/components/shell/language-provider';
 import { shortDate, weekdayName } from '@/lib/calendar';
@@ -11,7 +13,8 @@ import { denars } from '@/lib/denars';
 import { formatQuotaLeft, LANGUAGES, type TKey, translators } from '@/lib/i18n';
 import { mk } from '@/lib/locales/mk';
 import { getChosenLanguage, getLanguage } from '@/lib/server-language';
-import { useT } from '@/lib/use-language';
+import { toolCallResultText } from '@/lib/tool-calls';
+import { LanguageContext, useT } from '@/lib/use-language';
 
 vi.mock('next/headers', () => ({
   cookies: vi.fn<() => Promise<Map<string, unknown>>>(),
@@ -65,6 +68,78 @@ describe('translations', () => {
     expect(formatQuotaLeft(translators.tr, 3, 5)).toBe(
       '5 ücretsiz sorudan 3 tanesi kaldı.',
     );
+  });
+});
+
+describe('texts that come with their own words', () => {
+  it('writes the month of a shared chat in the chosen language', () => {
+    render(
+      <LanguageContext value="sq">
+        <SharedChatScreen
+          messages={[]}
+          title="Fizika"
+          updatedAt="2026-12-27T10:00:00Z"
+        />
+      </LanguageContext>,
+    );
+
+    expect(screen.getByTestId('shared-updated')).toHaveTextContent(
+      '27 dhjetor 2026',
+    );
+  });
+
+  it.each([
+    ['Пронајдени извори: 6', 'Results found: 6'],
+    ['Нема пронајдени страници', 'no results'],
+    [
+      'Дневниот лимит за веб-пребарување е достигнат',
+      'The daily web search limit is reached',
+    ],
+  ])('translates the tool result %s', (summary, expected) => {
+    expect(
+      toolCallResultText(translators.en, {
+        input: {},
+        output: { summary },
+        state: 'output-available',
+        toolCallId: 'call-1',
+        toolName: 'search_web',
+        type: 'dynamic-tool',
+      }),
+    ).toBe(expected);
+  });
+
+  it('switches an error that is already on the committee page', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input) =>
+        Promise.resolve(
+          input === '/api/professors'
+            ? Response.json([])
+            : Response.json({}, { status: 404 }),
+        ),
+      );
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider language="mk">
+        <CommitteePlanner />
+      </LanguageProvider>,
+    );
+
+    await user.type(
+      screen.getByLabelText(mk['committee.titleField'], { exact: false }),
+      'Тема',
+    );
+    await user.click(
+      screen.getByRole('button', { name: mk['committee.submit'] }),
+    );
+    await screen.findByText(mk['committee.error.notFound']);
+    await user.click(screen.getByRole('button', { name: 'Јазик: Македонски' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'English' }));
+
+    expect(
+      screen.getByText(translators.en('committee.error.notFound')),
+    ).toBeVisible();
+    fetchSpy.mockRestore();
   });
 });
 

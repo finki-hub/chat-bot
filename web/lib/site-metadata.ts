@@ -31,7 +31,7 @@ export const socialMetadata = ({
   openGraph: {
     description,
     images: [ogImage(title, image)],
-    locale: 'mk_MK',
+    locale: t('app.locale'),
     siteName: t('app.title'),
     title,
     type: 'website',
