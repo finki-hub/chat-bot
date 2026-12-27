@@ -11,6 +11,7 @@ from app.llms.prompts import (
     AGENT_ANNOUNCEMENTS_PROMPT,
     AGENT_CALENDAR_PROMPT,
     AGENT_COURSES_PROMPT,
+    AGENT_ELECTIVES_PROMPT,
     AGENT_PAYMENTS_PROMPT,
     AGENT_SEARCH_TOOLS_PROMPT,
     AGENT_STAFF_PROMPT,
@@ -46,6 +47,7 @@ NO_SOURCES = "Не можев да пронајдам релевантни ин�
 ANNOUNCEMENTS_TOOL_NAME = "search_announcements"
 STAFF_TOOL_NAME = "get_staff"
 COURSE_TOOL_NAME = "get_course"
+QUERY_TOOL_NAME = "query_data"
 PAYMENTS_TOOL_NAME = "list_payments"
 CALENDAR_TOOL_NAME = "academic_calendar"
 
@@ -188,6 +190,8 @@ async def handle_chat(
             tool_rules.append(AGENT_STAFF_PROMPT)
         if COURSE_TOOL_NAME in available:
             tool_rules.append(AGENT_COURSES_PROMPT)
+        if QUERY_TOOL_NAME in available:
+            tool_rules.append(AGENT_ELECTIVES_PROMPT)
         if PAYMENTS_TOOL_NAME in available:
             tool_rules.append(AGENT_PAYMENTS_PROMPT)
         if CALENDAR_TOOL_NAME in available:
