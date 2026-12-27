@@ -114,3 +114,38 @@
 {"id": "erasmus-grant-by-country", "category": "programs", "query": "Колкав е Еразмус грантот за Австрија, а колкав за Србија во 2026/2027?", "must": [["674"], ["606"]]}
 {"id": "bliznakoff-closed", "category": "benefits", "query": "Може ли да аплицирам за стипендијата Атанас Близнакоф за 2026/2027?", "must": [["15 септември"]]}
 {"id": "bliznakoff-with-mon", "category": "benefits", "query": "Имам стипендија од МОН. Може ли да ја добијам и Близнакоф?", "must": [["6.050"], ["не може", "не можеш"]]}
+{"id": "quota-loss-latin", "category": "rules", "query": "koga mozham da padnam od drzavna vo privatna kvota", "must": [["трет пат", "третпат", "по трет", "вторпат"], ["50%", "половина"]]}
+{"id": "elective-not-retaken-latin", "category": "rules", "query": "ne poloziv izboren predmet. dali mora da go prezapisham?", "must": [["не мора", "не си должен", "не треба"]]}
+{"id": "red-course-iknow-latin", "category": "rules", "query": "zs mi e crven predmetot vo iknow", "must": [["предуслов"]]}
+{"id": "cheating-measures", "category": "rules", "query": "Што може да ми се случи ако ме фатат како препишувам на испит?", "must": [["опомена"], ["3 испитни", "три испитни"], ["исклучување", "исклучен", "исклучиш"]]}
+{"id": "discipline-appeal", "category": "rules", "query": "До кога може да се жалам на дисциплинска одлука и кому?", "must": [["15 дена", "15 ден"], ["Наставно-научниот", "Наставно-научен", "ННС"]]}
+{"id": "elective-activation", "category": "rules", "query": "Колку студенти треба да запишат изборен предмет за да се изведува?", "must": [["10"], ["3 студент", "три студент", "најмалку 3"]]}
+{"id": "university-list-electives", "category": "rules", "query": "Може ли да запишам изборен предмет од друг факултет на УКИМ?", "must": [["не мож", "не може", "веќе не"]]}
+{"id": "parents-information", "category": "rules", "query": "Дали родителите може да дознаат какви оцени имам?", "must": [["изјава"]]}
+{"id": "lab-absences", "category": "rules", "query": "Колку отсуства од лабораториски вежби се дозволени?", "must": [["нема општо", "зависи од предмет", "секој предмет", "предметот", "не е пропишан"]]}
+{"id": "petitions-by-mail", "category": "rules", "query": "Може ли да пратам молба на мејл?", "must": [["molbi.finki.ukim.mk", "системот за молби"]]}
+{"id": "transfer-summer", "category": "rules", "query": "Сакам да се префрлам од друг факултет на ФИНКИ пред летниот семестар, може ли?", "must": [["зимски"], ["не мож", "не е можно", "само пред"]]}
+{"id": "transfer-recognition", "category": "rules", "query": "Колку кредити најмногу може да ми признаат ако се префрлам на ФИНКИ на четиригодишни студии?", "must": [["120"]]}
+{"id": "empty-semester-price-latin", "category": "fees", "query": "kolku pari e prazen semestar?", "must": [["2.200"], ["1.450"]]}
+{"id": "degree-documents-price", "category": "fees", "query": "Колку чини пакетот документи по дипломирањето?", "must": [["6.200"]]}
+{"id": "foreign-tuition-english", "category": "fees", "query": "I'm a foreign student. How much is tuition for a bachelor's degree at FINKI?", "must": [["2,000", "2000", "1,000"]], "language": "en"}
+{"id": "masters-one-year-price", "category": "fees", "query": "Која е цената за едногодишни магистерски студии?", "must": [["1.800", "900"]]}
+{"id": "state-quota-semester", "category": "fees", "query": "Колку се плаќа партиципација за семестар од 30 кредити во државна квота?", "must": [["6.150"]]}
+{"id": "overpayment-refund", "category": "fees", "query": "Уплатив партиципација повеќе отколку што требаше, како да си ги вратам парите?", "must": [["молба", "барање"], ["Архива"]]}
+{"id": "four-year-credits", "category": "thesis", "query": "Со колку кредити може да ја одбранам дипломската на четиригодишни студии?", "must": [["234"]]}
+{"id": "three-year-credits-latin", "category": "thesis", "query": "3 godisni studii so kolku krediti se diplomira?", "must": [["180"]]}
+{"id": "thesis-pages", "category": "thesis", "query": "Колку страни треба да има дипломската работа?", "must": [["30"]]}
+{"id": "thesis-deadline-missed", "category": "thesis", "query": "Што се случува ако не успеам да дипломирам до 20 декември?", "must": [["семестар"], ["20 мај", "следниот рок", "продолж"]]}
+{"id": "diploma-pickup", "category": "thesis", "query": "Не бев на промоцијата, каде и кога да си ја земам дипломата?", "must": [["Студентска"], ["9:00", "09.00"], ["12:00", "12.00"]]}
+{"id": "masters-thesis-deadline", "category": "thesis", "query": "Колку време имам за одбрана на магистерската по одобрување на темата и колку чини продолжување?", "must": [["1 година", "една година"], ["6.000"]]}
+{"id": "dormitory-deadline", "category": "benefits", "query": "До кога беше пријавувањето за студентски дом за прва година во 2026/27?", "must": [["22.09", "22 септември"]]}
+{"id": "dormitory-price", "category": "benefits", "query": "Колку плаќа студентот месечно за дом во зградите на Стив Наумов во 2026/27?", "must": [["6.600"]]}
+{"id": "microsoft-login", "category": "systems", "query": "Не можам да се најавам на Outlook со студентската сметка, на кого да пријавам?", "must": [["help.ukim.mk"]]}
+{"id": "consultation-signup", "category": "systems", "query": "Како да се пријавам на консултации?", "must": [["consultations.finki", "сервис"], ["пријави"]]}
+{"id": "student-services-email", "category": "offices", "query": "Кој е мејлот на студентска служба?", "must": [["studentski@finki.ukim.mk"]], "language": "any"}
+{"id": "student-ombudsman", "category": "offices", "query": "Како да го контактирам студентскиот правобранител на УКИМ?", "must": [["st.pravobranitel@ukim.edu.mk"]], "language": "any"}
+{"id": "free-rooms-tool", "category": "tools", "query": "Кои лаборатории се слободни во вторник од 16 до 18?", "must": [["16"]], "tools": ["list_rooms", "list_timetable_rooms", "get_room_data", "schedule"]}
+{"id": "timetable-plan-tool", "category": "tools", "query": "Направи ми распоред без преклопувања за Веб програмирање и Бази на податоци.", "must": [["Веб програмирање"], ["Бази на податоци"]], "tools": ["plan_timetable"]}
+{"id": "recordings-tool", "category": "tools", "query": "Има ли снимени предавања за Оперативни системи?", "must": [["2020"]], "tools": ["list_recordings", "get_course"]}
+{"id": "service-status-tool", "category": "tools", "query": "Дали моментално работи Courses?", "must": [["Courses"]], "tools": ["list_service_status"]}
+{"id": "similar-theses-tool", "category": "tools", "query": "Најди дипломски работи за чет-ботови.", "must": [["чет", "chat"]], "tools": ["find_theses", "get_diploma", "query_data"]}
