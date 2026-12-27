@@ -138,45 +138,95 @@ def test_albanian_and_turkish_questions_get_a_note_for_their_language(
 
 
 @pytest.mark.parametrize(
-    ("earlier", "question", "language"),
+    ("earlier", "language"),
     [
-        ([], "FINKI'nin dekanı kim? İngilizce yanıtla.", "English"),
-        ([], "FINKI'nin dekanı kim? Lütfen İngilizce cevap ver.", "English"),
-        ([], "Sınav ne zaman? In English, please.", "English"),
-        ([], "Sa kredite duhen? Përgjigju në anglisht.", "English"),
-        ([], "Sa kredite duhen? Përgjigju në maqedonisht.", "Macedonian"),
-        (
-            ["Please answer in English from now on, even when I write in Turkish."],
-            "Sınav ne zaman?",
-            "English",
-        ),
-        (["Одговарај ми на англиски."], "Sınav ne zaman?", "English"),
-        (["Answer in English.", "Türkçe yanıtla."], "Sınav ne zaman?", None),
-        ([], "Sınavda İngilizce cevap verebilir miyim?", None),
-        ([], "A mund të përgjigjem në anglisht në provim?", None),
-        ([], "İngilizce sınavı ne zaman?", None),
-        ([], "A mund ta shkruaj diplomën në anglisht?", None),
-        (["Can I answer in English at the exam?"], "Sınav ne zaman?", None),
-        (["Don't answer in English."], "Sınav ne zaman?", None),
+        ("İngilizce yanıtla.", "English"),
+        ("I\u0307ngilizce yanıtla.", "English"),
+        ("ingilizce cevapla", "English"),
+        ("Lütfen İngilizce cevap ver.", "English"),
+        ("İngilizce cevap verir misin?", "English"),
+        ("İngilizce cevap verebilir misin?", "English"),
+        ("İngilizce olarak yaz.", "English"),
+        ("Türkçe değil, İngilizce yanıtla.", "English"),
+        ("Türkçe sorsam da İngilizce yanıtla.", "English"),
+        ("İngilizce lütfen.", "English"),
+        ("In English, please.", "English"),
+        ("Për dekanin e FINKI-t përgjigju në anglisht.", "English"),
+        ("Can you explain it in English?", "English"),
+        ("Speak English.", "English"),
+        ("If I ask in Turkish, answer in English.", "English"),
+        ("Even when I write in Turkish, please answer me in English.", "English"),
+        ("I want you to answer in English.", "English"),
+        ("Përgjigju në anglisht.", "English"),
+        ("Për provimet në FINKI përgjigju në anglisht.", "English"),
+        ("A mund të përgjigjesh në anglisht?", "English"),
+        ("Në anglisht, të lutem.", "English"),
+        ("Mos u përgjigj në shqip, përgjigju në anglisht.", "English"),
+        ("Одговарај ми на англиски.", "English"),
+        ("Можеш ли да одговориш на англиски?", "English"),
+        ("Odgovori na angliski", "English"),
+        ("Ju lutem, shkruaj në maqedonisht.", "Macedonian"),
+        ("Fol shqip.", "Albanian"),
+        ("Türkçe yanıtla.", None),
+        ("Answer in English. Türkçe yanıtla.", None),
+        ("Answer in English. Don't answer in English.", None),
+        ("Not in English, please.", None),
+        ("Please don't answer in English.", None),
+        ("Mos u përgjigj në anglisht.", None),
+        ("Ne odgovaraj na angliski", None),
+        ("Не одговарај на англиски.", None),
+        ("İngilizce sınavı lütfen", None),
+        ("İngilizce dersinde cevaplar açıklandı mı?", None),
+        ("Sınavda İngilizce cevap verebilir miyim?", None),
+        ("Sınavda İngilizce cevap verir miyim?", None),
+        ("Hoca İngilizce cevap verir mi?", None),
+        ("Tezimi İngilizce yazabilir miyim?", None),
+        ("Can I answer in English at the exam?", None),
+        ("What is the answer to question 3 of the English exam?", None),
+        ("Does the professor answer in English?", None),
+        ("Do the assistants speak English?", None),
+        ("Please explain the English course.", None),
+        ("A mund të përgjigjem në anglisht në provim?", None),
+        ("A mund të shkruaj në anglisht në provim?", None),
+        ("A mund ta shkruaj diplomën në anglisht?", None),
+        ("Има ли одговори на англиски?", None),
     ],
 )
 def test_a_request_for_another_language_beats_the_language_of_the_question(
-    earlier: list[str],
-    question: str,
+    earlier: str,
     language: str | None,
 ) -> None:
     prompt = build_user_agent_prompt(
         "Извор: Правилник",
-        question,
-        earlier_questions=earlier,
+        "Sınav ne zaman yapılacak?",
+        earlier_questions=[earlier],
     )
 
     if language is None:
         assert "The user asked for answers in" not in prompt
-        assert "The question above is in" in prompt
+        assert "The question above is in Turkish" in prompt
     else:
         assert f"The user asked for answers in {language}." in prompt
         assert "The question above is in" not in prompt
+
+
+def test_a_request_in_the_question_counts_too() -> None:
+    prompt = build_user_agent_prompt(
+        "Извор: Правилник",
+        "FINKI'nin dekanı kim? İngilizce yanıtla.",
+    )
+
+    assert "The user asked for answers in English." in prompt
+
+
+@pytest.mark.parametrize(
+    "question", ["Kabinet na profesor Kim?", "Sa e participacijata?"]
+)
+def test_one_word_does_not_make_the_language_certain(question: str) -> None:
+    prompt = build_user_agent_prompt("Извор: Правилник", question)
+
+    assert "If the question above is in" in prompt
+    assert "not in Macedonian" not in prompt
 
 
 @pytest.mark.parametrize(

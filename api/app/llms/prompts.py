@@ -45,11 +45,16 @@ def _answer_language_note(language: str) -> str:
     return (
         f"If the question above is in {language}, even when it contains Macedonian "
         f"names, answer in {language}, unless the user asked for another language in "
-        "it or earlier in the conversation. Keep official Macedonian names of "
-        "requests, forms and documents, with a short translation in brackets."
+        f"it or earlier in the conversation. {_OFFICIAL_NAMES_NOTE}"
     )
 
 
+_OFFICIAL_NAMES_NOTE = (
+    "Keep official Macedonian names of requests, forms and documents, with a short "
+    "translation in brackets."
+)
+# How many more words of a language a question needs for its language to be certain.
+_SURE_MARGIN = 2
 # In the language itself, which also gets the names of courses translated.
 _WHOLE_ANSWER = {
     "sq": "Shkruaje të gjithë përgjigjen në shqip.",
@@ -66,23 +71,29 @@ def _language_note(
         asked = asked_language([*earlier_questions, question])
         if asked is not None and asked != language:
             name = LANGUAGE_NAMES[asked]
-            return (
+            # Asked to weigh a request itself, the model overlooks it.
+            note = (
                 f"The user asked for answers in {name}. Write the whole answer in "
                 f"{name}, not in the language of the question. Tool searches stay in "
                 "Macedonian."
             )
+            return note if asked == "mk" else f"{note} {_OFFICIAL_NAMES_NOTE}"
         name = LANGUAGE_NAMES[language]
+        # One word may be a name or a typo in Macedonian.
+        if albanian_or_turkish(question, margin=_SURE_MARGIN) is None:
+            return (
+                f"{_answer_language_note(name)} Write the whole answer in {name}, "
+                "translating the rest of what the sources say; only tool searches stay "
+                "in Macedonian."
+            )
         # Told only what to do if the question is in it, the model often answered in
         # Macedonian or even Serbian.
         return (
-            f"The question above is in {name}. If the user asks for an answer in "
-            "another language, in the question or earlier in the conversation, answer "
-            "in the language they asked for. Otherwise write the whole answer in "
-            f"{name}, not in Macedonian or any other language, even though the sources "
-            "and tool results are in Macedonian: translate what they say "
-            f"({_WHOLE_ANSWER[language]}). Keep official Macedonian names of requests, "
-            "forms and documents, with a short translation in brackets. Tool searches "
-            "stay in Macedonian."
+            f"The question above is in {name}. Unless the user asked for another "
+            f"language, write the whole answer in {name}, not in Macedonian or any "
+            "other language, even though the sources and tool results are in "
+            f"Macedonian: translate what they say ({_WHOLE_ANSWER[language]}). "
+            f"{_OFFICIAL_NAMES_NOTE} Tool searches stay in Macedonian."
         )
     # Macedonian is the default, so only another choice needs a note.
     if site_language not in {None, "mk"} and language_is_unclear(question):
