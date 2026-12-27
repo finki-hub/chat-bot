@@ -19,7 +19,7 @@ import {
 } from '@/lib/course-widget';
 import { type Translate, translators } from '@/lib/i18n';
 import { feeNames } from '@/lib/locales/fee-names';
-import { WORD_CHAR, wordIndex, wordPattern } from '@/lib/word-match';
+import { lowerCase, WORD_CHAR, wordIndex, wordPattern } from '@/lib/word-match';
 
 export const ANNOUNCEMENT_BOARDS = [
   'огласи',
@@ -1336,11 +1336,7 @@ const wordStartIndex = (haystack: string, stem: string): number => {
 
 // Lower case, with "двегодишни" spelled as the labels do, "двогодишни".
 const nameText = (value: string): string =>
-  value
-    .toLocaleLowerCase('mk')
-    .replaceAll('двегодишн', 'двогодишн')
-    // A Turkish "İ" turns into two characters.
-    .replaceAll('i\u{307}', 'i');
+  lowerCase(value).replaceAll('двегодишн', 'двогодишн');
 
 const nameWords = (name: string): string[] => {
   const words = nameText(name).replaceAll(':', '').split(NAME_BREAK);
@@ -1422,8 +1418,7 @@ const isAboutMoney = (sentence: string): boolean =>
   NUMBER_CELL.test(sentence) ||
   sentence.match(PRICES) !== null;
 
-// The other languages' "and" and "or" are a slash by now.
-const NAME_AND = / [и/] /u;
+const NAME_AND = / (?:и|and|dhe|ve) /u;
 
 // "Електронско запишување и заверување на семестар" goes by its first part too,
 // where the same sentence gives its price.
@@ -1437,7 +1432,7 @@ const shortNameIndex = (
   return short !== undefined &&
     rest !== undefined &&
     writesAmount(sentence, amount)
-    ? paymentNameIndex(sentence, short)
+    ? paymentNameIndex(sentence, amountText(short))
     : -1;
 };
 
@@ -1445,18 +1440,22 @@ const shortNameIndex = (
 // when its price is there too. Words spread over an answer mean nothing alone:
 // "диплома" and "други документи" are not "Документи по дипломирање". A fee of
 // one word and a set price, as "Индекс", is an everyday word unless its sentence
-// is about money or the next one gives its price.
+// is about money or the next one gives its price. So is any translation of one
+// word, as "Participation".
 const oneNameIndex = (
   answer: string,
   name: string,
   amount: number | undefined,
+  isTranslation: boolean,
 ): number => {
-  const oneWord = amount !== undefined && !NAME_BREAK.test(name);
+  const oneWord =
+    (amount !== undefined || isTranslation) && !NAME_BREAK.test(name);
+  const words = amountText(name);
 
   const sentences = answer.matchAll(SENTENCE).toArray();
 
   for (const [position, sentence] of sentences.entries()) {
-    const full = paymentNameIndex(sentence[0], name);
+    const full = paymentNameIndex(sentence[0], words);
     const index =
       full === -1 ? shortNameIndex(sentence[0], name, amount) : full;
     const next = sentences[position + 1]?.[0] ?? '';
@@ -1470,7 +1469,7 @@ const oneNameIndex = (
   }
 
   return !oneWord && writesAmount(answer, amount)
-    ? paymentNameIndex(answer, name)
+    ? paymentNameIndex(answer, words)
     : -1;
 };
 
@@ -1481,7 +1480,9 @@ const feeIndex = (
   amount: number | undefined,
 ): number => {
   const found = feeNames(name)
-    .map((candidate) => oneNameIndex(answer, amountText(candidate), amount))
+    .map((candidate) =>
+      oneNameIndex(answer, candidate, amount, candidate !== name),
+    )
     .filter((index) => index !== -1);
 
   return found.length === 0 ? -1 : Math.min(...found);
@@ -1546,7 +1547,7 @@ const shownVariants = (
 const CREDITS =
   /(?<![\d.,])(?<counts>\d{1,3}(?:[\s*]*(?:[,/и–-]|или|до)[\s*]*\d{1,3})*)[\s*]*(?:ектс|ects|кредит)/giu;
 const MASTERS =
-  /магист|едногодишн|двогодишн|master|yüksek lisans|one-year|two-year|njëvjeçar|dyvjeçar/u;
+  /магист|едногодишн|двогодишн|master(?!card)|yüksek lisans|one-year|two-year|njëvjeçar|dyvjeçar/u;
 
 // What starts the name of each kind of study.
 const KIND_STEMS: Readonly<Record<string, readonly string[]>> = {

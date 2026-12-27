@@ -8,6 +8,7 @@ import { LanguageContext } from '@/lib/use-language';
 import { parseWidgets } from '@/lib/widgets';
 
 const UID = /^UID:.+$/gmu;
+const SEMESTER = /^Семестар/u;
 const uids = (file: null | string) => file?.match(UID);
 const DATABASES = 'Бази на податоци';
 
@@ -182,5 +183,35 @@ describe('names on the cards', () => {
     show(language, answer);
 
     expect(card('payments').getByText(label)).toBeVisible();
+  });
+});
+
+describe('the semester on a course card', () => {
+  it.each([
+    ['It is a 4th semester course.', true],
+    ['Lënda është në semestër 4.', true],
+    ['Ders 4. yarıyılda.', true],
+    ['The programme lasts 4 semesters.', false],
+    ['Programı 4 yarıyıl sürer.', false],
+  ])('after "%s"', (answer, stated) => {
+    render(
+      <ChatWidgets
+        answer={`ОС. ${answer}`}
+        widgets={[
+          {
+            abbreviation: 'ОС',
+            code: 'F23L2S017',
+            name: 'Оперативни системи',
+            semester: 4,
+            type: 'course',
+          },
+        ]}
+      />,
+    );
+
+    const course = card('course');
+
+    expect(course.getByText('F23L2S017')).toBeVisible();
+    expect(course.queryAllByText(SEMESTER)).toHaveLength(stated ? 0 : 1);
   });
 });

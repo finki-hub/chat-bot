@@ -55,6 +55,11 @@ const WIDGETS: ChatWidget[] = parseWidgets([
         ],
       },
       fee('iksa', 'ИКСА', 750),
+      fee(
+        'late-enrollment',
+        'Задоцнето запишување или плаќање на семестар',
+        1_500,
+      ),
       fee('late-exam-registration', 'Задоцнето пријавување испит', 1_000),
       fee('program-specifics', 'Специфики на студиска програма', 1_000),
       {
@@ -282,7 +287,7 @@ const CASES: Array<{
       en: 'Student services is in TMF.',
       mk: 'Студентска служба е во ТМФ.',
       sq: 'Shërbimi studentor ndodhet në TMF.',
-      tr: 'Öğrenci işleri TMF binasında.',
+      tr: 'Öğrenci İşleri TMF binasında.',
     },
     expected: ['Студентска Служба'],
     kind: 'rooms',
@@ -348,6 +353,13 @@ describe('answers in other languages', () => {
     ['Tuition for foreign students is €2,000 per 60 ECTS.', ''],
     ['You can ask about financial aid at student services.', ''],
     ['See the index pages of the site.', ''],
+    ['Your participation in the workshop is free.', ''],
+    ['The server keeps freezing.', ''],
+    ['Regjistrimi i semestrit kushton 1.500 denarë.', ''],
+    [
+      'Participation for 30 credits in the state quota is 6,150 denars, also by Mastercard.',
+      'participation/?choice=state&credits=30',
+    ],
     ['Akreditimi 2023 është i ri.', ''],
     [
       'The rulebook states that participation with co-financing is 12,300 denars for 30 credits.',
