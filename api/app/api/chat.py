@@ -747,9 +747,9 @@ class _PreparationOutcome:
 
 
 def _global_limit_for(request: Request, global_limit: int) -> int:
-    """Keep a quarter of the shared daily quota out of reach of test scripts."""
+    """Leave two thirds of the shared daily quota out of reach of test scripts."""
     if _from_test_script(request):
-        return max(global_limit * 3 // 4, 1)
+        return max(global_limit // 3, 1)
     return global_limit
 
 

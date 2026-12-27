@@ -166,7 +166,7 @@ async def _run_stream(
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("client_host", "expected_limit"),
-    [("127.0.0.1", 7), ("::1", 7), ("172.18.0.9", 10)],
+    [("127.0.0.1", 3), ("::1", 3), ("172.18.0.9", 10)],
 )
 async def test_loopback_requests_leave_part_of_the_daily_quota(
     monkeypatch, client_host, expected_limit
