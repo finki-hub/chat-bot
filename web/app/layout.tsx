@@ -43,6 +43,8 @@ export const metadata: Metadata = {
   },
   manifest: '/site.webmanifest',
   metadataBase: new URL(SITE_URL),
+  // The site has its own dark theme; Dark Reader would recolour it.
+  other: { 'darkreader-lock': 'true' },
   ...socialMetadata({ description: SITE_DESCRIPTION, title: SITE_TITLE }),
   title: { default: SITE_TITLE, template: `%s · ${SITE_TITLE}` },
 };

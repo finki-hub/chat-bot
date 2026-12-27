@@ -1,8 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
-import { embedMapUrl, googleMapsUrl, selectBuildings } from '@/lib/buildings';
+import {
+  BUILDINGS,
+  embedMapUrl,
+  googleMapsUrl,
+  mapPictureUrl,
+  selectBuildings,
+} from '@/lib/buildings';
 
 const OPEN_IN_GOOGLE_MAPS = /Отвори во Google Maps/u;
 
@@ -95,6 +102,16 @@ describe('selectBuildings ignores buildings named in passing', () => {
 });
 
 describe('building links', () => {
+  it('has a saved map picture of every building', () => {
+    expect(
+      readdirSync('public/maps').map((name) => `/maps/${name}`),
+    ).toStrictEqual(
+      expect.arrayContaining(
+        BUILDINGS.map((building) => mapPictureUrl(building)),
+      ),
+    );
+  });
+
   const [pf] = selectBuildings([], '', 'Што е ПФ');
 
   it('opens the place in Google Maps', () => {

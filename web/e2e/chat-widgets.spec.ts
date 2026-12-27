@@ -818,6 +818,15 @@ test.describe('building maps', () => {
       await shootWidgets(page, 'building-desktop');
 
       await page.setViewportSize({ height: 900, width: 390 });
+      // Phones get a picture instead of the live map.
+      await expect(card.locator('iframe')).toBeHidden();
+      await expect
+        .poll(() =>
+          card
+            .locator('img')
+            .evaluate((image: HTMLImageElement) => image.naturalWidth),
+        )
+        .toBe(960);
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -

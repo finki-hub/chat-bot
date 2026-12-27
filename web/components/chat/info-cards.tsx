@@ -20,7 +20,12 @@ import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
 
 import { useInAnswer } from '@/components/chat/answer-context';
 import { Button } from '@/components/ui/button';
-import { type Building, embedMapUrl, googleMapsUrl } from '@/lib/buildings';
+import {
+  type Building,
+  embedMapUrl,
+  googleMapsUrl,
+  mapPictureUrl,
+} from '@/lib/buildings';
 import {
   consultationsCalendar,
   dayNumber,
@@ -460,6 +465,34 @@ const RoomCard = ({ room }: { room: Room }) => (
   </li>
 );
 
+// OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
+const DARK_MAP =
+  'dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]';
+
+// On phones a live map catches the finger while scrolling, and its credits
+// cover a good part of it.
+const MapPicture = ({ building }: { building: Building }) => (
+  <a
+    // The link under the map has the same address and a name.
+    aria-hidden="true"
+    className="relative block sm:hidden"
+    href={googleMapsUrl(building)}
+    rel="noreferrer"
+    tabIndex={-1}
+    target="_blank"
+  >
+    <img
+      alt=""
+      className={cn('h-36 w-full rounded-md object-cover', DARK_MAP)}
+      height={240}
+      loading="lazy"
+      src={mapPictureUrl(building)}
+      width={960}
+    />
+    <MapPin className="absolute bottom-1/2 left-1/2 size-8 -translate-x-1/2 fill-primary text-background" />
+  </a>
+);
+
 const BuildingCard = ({
   building,
   compact = false,
@@ -469,11 +502,12 @@ const BuildingCard = ({
 }) => (
   <li className="flex min-w-0 flex-col gap-2 p-3">
     <span className="text-sm font-semibold">{building.name}</span>
+    <MapPicture building={building} />
     <iframe
-      // OpenStreetMap has no dark tiles: inverting them and turning the hues back keeps the colours.
       className={cn(
         compact ? 'h-36' : 'h-56',
-        'w-full rounded-md dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]',
+        'w-full rounded-md max-sm:hidden',
+        DARK_MAP,
       )}
       loading="lazy"
       referrerPolicy="no-referrer"
@@ -482,10 +516,20 @@ const BuildingCard = ({
       src={embedMapUrl(building, compact)}
       title={`${t('widgets.mapOf')} ${building.name}`}
     />
-    <ExternalLinkText
-      href={googleMapsUrl(building)}
-      label={t('widgets.openInGoogleMaps')}
-    />
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <ExternalLinkText
+        href={googleMapsUrl(building)}
+        label={t('widgets.openInGoogleMaps')}
+      />
+      <a
+        className="text-xs text-muted-foreground hover:underline sm:hidden"
+        href="https://www.openstreetmap.org/copyright"
+        rel="noreferrer"
+        target="_blank"
+      >
+        © OpenStreetMap
+      </a>
+    </div>
   </li>
 );
 
