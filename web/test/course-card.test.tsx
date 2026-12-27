@@ -265,13 +265,22 @@ describe('course widgets', () => {
   });
 
   it('knows which courses earlier answers showed', () => {
-    const answer = (id: string): MyUIMessage => ({
+    const answer = (id: string, text: string): MyUIMessage => ({
       id,
       metadata: { widgets: [course] },
-      parts: [{ text: `${WEB} носи 6 кредити.`, type: 'text' }],
+      parts: [{ text, type: 'text' }],
       role: 'assistant',
     });
-    const before = coursesShownBefore([answer('first'), answer('second')]);
+    const before = coursesShownBefore([
+      {
+        id: 'question',
+        parts: [{ text: `Кажи ми за ${WEB}.`, type: 'text' }],
+        role: 'user',
+      },
+      answer('stopped', ''),
+      answer('first', `${WEB} носи 6 кредити.`),
+      answer('second', `${WEB} носи 6 кредити.`),
+    ]);
 
     expect(before.get('first')?.size).toBe(0);
     expect(before.get('second')).toStrictEqual(new Set([WEB]));

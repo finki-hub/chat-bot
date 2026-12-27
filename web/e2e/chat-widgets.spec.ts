@@ -735,7 +735,7 @@ test.describe('chat widgets', () => {
     }
   });
 
-  test('shows a course from an earlier answer as its name only', async ({
+  test('shows a course from an earlier answer without its facts', async ({
     page,
   }) => {
     const conversationId = '11111111-1111-4111-8111-111111111111';

@@ -23,9 +23,16 @@ export const coursesShownBefore = (
 
     before.set(message.id, shown);
 
+    const answer = answerText(message)?.trim() ?? '';
+
+    // A stopped answer without text shows no cards.
+    if (answer === '') {
+      continue;
+    }
+
     const previous = messages[index - 1];
     const courses = selectCourses(parseWidgets(widgets), {
-      answer: answerText(message) ?? '',
+      answer,
       question:
         previous?.role === 'user' ? (lastText(previous) ?? '') : undefined,
     });

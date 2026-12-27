@@ -324,7 +324,8 @@ const MoreButton = ({
 };
 
 // Shows the main facts and opens to the rest. A course whose card already
-// stands higher in the conversation starts as its name only.
+// stands higher in the conversation starts without the facts; what was looked
+// up for this answer (channels, recordings, topics) stays.
 export const CourseCard = ({
   alone = false,
   course,
@@ -347,12 +348,12 @@ export const CourseCard = ({
       className="rounded-lg border border-border/70 bg-muted/20"
       data-testid="widget-course"
     >
-      <header className="flex items-start gap-2 px-3 py-2.5">
+      <header className="flex flex-wrap items-start gap-2 px-3 py-2.5">
         <BookOpen
           aria-hidden="true"
           className="mt-0.5 size-4 shrink-0 text-muted-foreground"
         />
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1 basis-32">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-sm font-medium leading-snug">
               {course.name}
