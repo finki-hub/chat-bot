@@ -99,7 +99,8 @@ def capture(
     properties: dict[str, object] | None = None,
 ) -> None:
     client = _state.client
-    # Test questions would count as use and as billed AI events; their errors matter.
+    # Test questions would count as use and as billed AI events. The scripts print the
+    # questions that fail, so only unhandled exceptions are reported.
     if client is None or (is_test_traffic() and event != "$exception"):
         return
 
