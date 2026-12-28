@@ -21,7 +21,7 @@ from typing import Any, Final
 
 import httpx
 
-from app.utils.language import albanian_or_turkish
+from app.utils.language import ENGLISH_WORDS, albanian_or_turkish, lowered
 
 _GOLDEN: Final = Path(__file__).with_name("live_golden.jsonl")
 _DEFAULT_URL: Final = "http://127.0.0.1:8880/chat/"
@@ -29,9 +29,17 @@ _DEFAULT_URL: Final = "http://127.0.0.1:8880/chat/"
 _DIGIT_GROUP: Final = re.compile(r"(?<=\d)[.\s  ](?=\d{3}(?!\d))")
 _SPACES: Final = re.compile(r"[\s  ]+")
 _LETTER: Final = re.compile(r"[^\W\d_]")
+_ADDRESS_OR_CODE: Final = re.compile(r"https?://\S+|`[^`]*`")
 _CYRILLIC: Final = re.compile(r"[Ѐ-ӿ]")
 _MK_MIN_CYRILLIC: Final = 0.6
 _EN_MAX_CYRILLIC: Final = 0.3
+# Letters with marks that an answer in the language can have. Others show that it is in
+# another one, as Hungarian, except for a few in names.
+_MARKED_LETTERS: Final = {"sq": "çë", "tr": "çğıöşüâîû"}
+_MAX_FOREIGN_LETTERS: Final = 2
+_MAX_FOREIGN_RATIO: Final = 0.02
+# Macedonian names in Latin letters.
+_NAME_LETTERS: Final = "čšžćđǵḱ"
 _QUOTA_ERROR: Final = "free_quota_exhausted"
 # The run or the comparison is missing answers it needs.
 _EXIT_INCOMPLETE: Final = 2
@@ -124,10 +132,21 @@ def load_cases(path: Path = _GOLDEN) -> tuple[LiveCase, ...]:
 
 
 def _cyrillic_ratio(text: str) -> float:
-    letters = _LETTER.findall(re.sub(r"https?://\S+|`[^`]*`", "", text))
+    letters = _LETTER.findall(_ADDRESS_OR_CODE.sub("", text))
     if not letters:
         return 0.0
     return sum(1 for letter in letters if _CYRILLIC.match(letter)) / len(letters)
+
+
+def _is_foreign(text: str, language: str) -> bool:
+    letters = _LETTER.findall(lowered(_ADDRESS_OR_CODE.sub("", text)))
+    foreign = sum(
+        not letter.isascii()
+        and _CYRILLIC.match(letter) is None
+        and letter not in _MARKED_LETTERS[language] + _NAME_LETTERS
+        for letter in letters
+    )
+    return foreign > max(_MAX_FOREIGN_LETTERS, _MAX_FOREIGN_RATIO * len(letters))
 
 
 def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
@@ -155,6 +174,19 @@ def score(case: LiveCase, result: LiveResult | None) -> tuple[str, ...]:
         ratio > _EN_MAX_CYRILLIC or albanian_or_turkish(result.answer) != case.language
     ):
         failures.append(f"not {case.language} (cyrillic {ratio:.2f})")
+    if case.language in _MARKED_LETTERS and _is_foreign(result.answer, case.language):
+        failures.append(f"not {case.language} (letters of another language)")
+    if case.language == "en" and (
+        other := albanian_or_turkish(
+            _ADDRESS_OR_CODE.sub("", result.answer),
+            margin=2,
+        )
+    ):
+        failures.append(f"not English ({other})")
+    if case.language == "en" and ENGLISH_WORDS.isdisjoint(
+        re.findall(r"[a-z]+", result.answer.lower()),
+    ):
+        failures.append("not English (no common English word)")
     if case.language == "en" and ratio > _EN_MAX_CYRILLIC:
         failures.append(f"not English (cyrillic {ratio:.2f})")
     if case.tools and not set(case.tools) & set(result.tools):

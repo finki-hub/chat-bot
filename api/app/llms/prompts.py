@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from html import escape
 from pathlib import Path
-from typing import assert_never
+from typing import Literal, assert_never
 
 from langchain_core.messages import (
     AIMessage,
@@ -17,8 +17,15 @@ from app.utils.language import (
     SiteLanguage,
     albanian_or_turkish,
     asked_language,
+    lowered,
+    without_requests,
 )
-from app.utils.topic import language_is_unclear, may_be_english
+from app.utils.topic import (
+    classify_language,
+    conversation_language,
+    language_is_unclear,
+    may_be_english,
+)
 
 _PROMPTS_DIR = Path(__file__).resolve().parents[2] / "resources" / "prompts"
 
@@ -54,13 +61,65 @@ _OFFICIAL_NAMES_NOTE = (
     "Keep official Macedonian names of requests, forms and documents, with a short "
     "translation in brackets."
 )
+# Otherwise names stay Cyrillic inside an answer in another alphabet.
+_LATIN_NAMES_NOTE = (
+    "Write all other names, as of people, courses and buildings, in Latin letters: "
+    "Petre Lameski, not Петре Ламески."
+)
 # How many more words of a language a question needs for its language to be certain.
 _SURE_MARGIN = 2
 # In the language itself, which also gets the names of courses translated.
-_WHOLE_ANSWER = {
+_WHOLE_ANSWER: dict[Literal["en", "sq", "tr"], str] = {
+    "en": "Write the whole answer in English.",
     "sq": "Shkruaje të gjithë përgjigjen në shqip.",
     "tr": "Yanıtın tamamını Türkçe yaz.",
 }
+
+
+def _requested_language_note(language: SiteLanguage) -> str:
+    name = LANGUAGE_NAMES[language]
+    # Asked to weigh a request itself, the model overlooks it.
+    note = (
+        f"The user asked for answers in {name}. Write the whole answer in {name}, not in "
+        "the language of the question. Tool searches stay in Macedonian."
+    )
+    if language == "mk":
+        return note
+    return f"{note} {_OFFICIAL_NAMES_NOTE} {_LATIN_NAMES_NOTE}"
+
+
+def _whole_answer_note(
+    reason: str,
+    language: Literal["en", "sq", "tr"],
+    *,
+    certain: bool,
+) -> str:
+    """Told only what to do if the question is in a language, the model often answered
+    in Macedonian or even Serbian."""
+    name = LANGUAGE_NAMES[language]
+    # The model takes the exception as leave to go on in Macedonian after "315?", and an
+    # earlier request for another language as still standing.
+    whole = (
+        f"Write the whole answer in {name}"
+        if certain
+        else f"Unless the user asked for another language, write the whole answer in {name}"
+    )
+    return (
+        f"{reason} {whole}, not in Macedonian or any other language, even though the "
+        "sources and tool results are in Macedonian: translate what they say "
+        f"({_WHOLE_ANSWER[language]}). {_OFFICIAL_NAMES_NOTE} {_LATIN_NAMES_NOTE} Tool "
+        "searches stay in Macedonian."
+    )
+
+
+def _question_language(question: str) -> str:
+    """The language of the question itself, not of a request in it for a language."""
+    text = without_requests(question)
+    if language_is_unclear(text):
+        text = lowered(question)
+    language = classify_language(text)
+    # A long Macedonian name does not make a question in English Macedonian.
+    return "en" if language == "mk" and may_be_english(text) else language
 
 
 def _language_note(
@@ -68,49 +127,58 @@ def _language_note(
     site_language: SiteLanguage | None,
     earlier_questions: Sequence[str],
 ) -> str | None:
+    asked = asked_language([*earlier_questions, question])
+    if asked is not None and asked != _question_language(question):
+        return _requested_language_note(asked)
+    if asked == "mk":
+        # The request itself may be in another language than the question.
+        others = albanian_or_turkish(question) or may_be_english(question)
+        return _requested_language_note(asked) if others else None
+    earlier = conversation_language(earlier_questions)
     if language := albanian_or_turkish(question):
-        asked = asked_language([*earlier_questions, question])
-        if asked is not None and asked != language:
-            name = LANGUAGE_NAMES[asked]
-            # Asked to weigh a request itself, the model overlooks it.
-            note = (
-                f"The user asked for answers in {name}. Write the whole answer in "
-                f"{name}, not in the language of the question. Tool searches stay in "
-                "Macedonian."
-            )
-            return note if asked == "mk" else f"{note} {_OFFICIAL_NAMES_NOTE}"
         name = LANGUAGE_NAMES[language]
         # One word may be a name or a typo in Macedonian.
-        if asked is None and albanian_or_turkish(question, margin=_SURE_MARGIN) is None:
+        if (
+            asked is None
+            and earlier != language
+            and albanian_or_turkish(question, margin=_SURE_MARGIN) is None
+        ):
             return (
                 f"{_answer_language_note(name)} Write the whole answer in {name}, "
                 "translating the rest of what the sources say; only tool searches stay "
                 "in Macedonian."
             )
-        # Told only what to do if the question is in it, the model often answered in
-        # Macedonian or even Serbian.
-        # A request for this language ends an earlier one for another.
-        whole = (
-            f"Write the whole answer in {name}"
-            if asked
-            else "Unless the user asked for another language, write the whole answer in "
-            f"{name}"
+        return _whole_answer_note(
+            f"The question above is in {name}.",
+            language,
+            certain=asked is not None,
         )
+    if asked == "en":
+        return _whole_answer_note(
+            "The question above is in English.", asked, certain=True
+        )
+    unclear = language_is_unclear(question)
+    if unclear and earlier is not None and earlier != "mk":
+        name = LANGUAGE_NAMES[earlier]
+        # "315?" and "MIS", but not "Library opening hours?"
+        if len(question.split()) == 1:
+            return _whole_answer_note(
+                f"The user writes in {name} in this conversation, so the question above "
+                f"is in {name} too.",
+                earlier,
+                certain=True,
+            )
         return (
-            f"The question above is in {name}. {whole}, not in Macedonian or any other "
-            "language, even though the sources and tool results are in Macedonian: "
-            f"translate what they say ({_WHOLE_ANSWER[language]}). "
-            f"{_OFFICIAL_NAMES_NOTE} Tool searches stay in Macedonian."
+            "Answer in the language of the question above. If that is unclear, answer "
+            f"in {name}, the language of the conversation so far. {_OFFICIAL_NAMES_NOTE}"
         )
     # Macedonian is the default, so only another choice needs a note.
-    if site_language not in {None, "mk"} and language_is_unclear(question):
+    if site_language not in {None, "mk"} and unclear:
         name = LANGUAGE_NAMES[site_language]
         return (
             "Answer in the language of the question above. If that is unclear, answer "
             f"in the language of the conversation so far, or in {name} if this is its "
-            "first question, unless the user asked for another language. Keep official "
-            "Macedonian names of requests, forms and documents, with a short "
-            "translation in brackets."
+            f"first question, unless the user asked for another language. {_OFFICIAL_NAMES_NOTE}"
         )
     if may_be_english(question):
         # A greeting or a few words can be in any of them.

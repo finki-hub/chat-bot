@@ -1,12 +1,19 @@
 """Residency-safe coarse topic labelling for chat queries (keyword match; label only)."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Literal
 from unicodedata import combining, name, normalize
 
 from app.llms.query_normalization import romanized_macedonian_variant
-from app.utils.language import ENGLISH_WORDS, MACEDONIAN_WORDS, albanian_or_turkish
+from app.utils.language import (
+    ENGLISH_WORDS,
+    MACEDONIAN_WORDS,
+    SiteLanguage,
+    albanian_or_turkish,
+    refused_languages,
+    without_requests,
+)
 
 type QueryScript = Literal["latin", "cyrillic", "mixed", "other"]
 
@@ -382,6 +389,32 @@ def language_is_unclear(query: str) -> bool:
             and MACEDONIAN_WORDS.isdisjoint(words)
         )
     return language == "en" and ENGLISH_WORDS.isdisjoint(words)
+
+
+def conversation_language(earlier_questions: Sequence[str]) -> SiteLanguage | None:
+    """The language of the latest earlier question that tells it, unless refused."""
+    weak: SiteLanguage | None = None
+    found: SiteLanguage | None = None
+    for question in reversed(earlier_questions):
+        # "Don't answer in English" is not a question in English.
+        text = without_requests(question)
+        if language_is_unclear(text):
+            continue
+        if language := albanian_or_turkish(text, margin=2):
+            found = language
+            break
+        if language := albanian_or_turkish(text):
+            # "Kim?" alone is likely a name.
+            if len(text.split()) > 1:
+                weak = weak or language
+            continue
+        found = "mk" if classify_language(text) == "mk" else "en"
+        break
+    # A single word of Albanian or Turkish counts only after English: otherwise it may
+    # be a name or a typo.
+    if found == "en" and weak:
+        found = weak
+    return None if found in refused_languages(earlier_questions) else found
 
 
 def classify_script(query: str) -> QueryScript:

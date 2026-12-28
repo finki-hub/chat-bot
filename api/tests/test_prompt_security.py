@@ -294,6 +294,99 @@ def test_the_selected_language_decides_only_unclear_questions(
     assert ("in Albanian if this is its first question" in prompt) is noted
 
 
+@pytest.mark.parametrize(
+    ("earlier", "question", "language"),
+    [
+        (["225 numaralı oda nerede?"], "315?", "Turkish"),
+        (["225 numaralı oda nerede?", "MIS"], "315?", "Turkish"),
+        (["225 numaralı oda nerede?"], "Kim?", "Turkish"),
+        (["Ku ndodhet salla 225?"], "MIS", "Albanian"),
+        (["Where is room 225?"], "315?", "English"),
+        (["Каде е 225?"], "315?", None),
+        (["225 numaralı oda nerede?", "Каде е 225?"], "315?", None),
+        (["225 numaralı oda nerede?"], "Каде е 315?", None),
+        (["Kabinet na profesor Kim?"], "315?", None),
+        (["Каде е 225?", "Kabinet na profesor Kim?"], "315?", None),
+        (["Where is room 225?", "Kur fillon semestri?"], "315?", "Albanian"),
+        (["225 numaralı oda nerede?", "Don't answer in English."], "315?", "Turkish"),
+        (["KOGA E ISPITOT?"], "315?", None),
+        (["BİR SINAV İÇİN?"], "315?", "Turkish"),
+        (["Ku ndodhet salla 225?", "Kim?"], "315?", "Albanian"),
+        (["Where is room 225?", "Yıldız?"], "315?", "English"),
+        (["Where is room 225?", "Don't answer in English."], "315?", None),
+        (
+            ["225 nerede acaba, hangi kat?", "Where is it, don't answer in Albanian?"],
+            "315?",
+            "English",
+        ),
+        ([], "315?", None),
+    ],
+)
+def test_a_question_without_a_language_keeps_the_one_of_the_conversation(
+    earlier: list[str],
+    question: str,
+    language: str | None,
+) -> None:
+    prompt = build_user_agent_prompt(
+        "Извор: Правилник",
+        question,
+        earlier_questions=earlier,
+    )
+
+    if language is None:
+        assert "rite the whole answer in" not in prompt
+    else:
+        assert f"rite the whole answer in {language}, not in Macedonian" in prompt
+
+
+@pytest.mark.parametrize(
+    ("question", "language"),
+    [
+        ("Кој е декан? Одговори на англиски.", "English"),
+        ("Who is the dean? Answer in Turkish.", "Turkish"),
+        ("Who is the dean? Answer in Macedonian.", "Macedonian"),
+        ("Who is the dean? Одговори на македонски.", "Macedonian"),
+        ("Кој е деканот? Makedonca yanıtla.", "Macedonian"),
+        ("Кој е декан? Write in English for the rest of this chat.", "English"),
+        ("Кој е декан? Пиши на англиски те молам", "English"),
+        ("Кој е декан? Write in English from now on", "English"),
+        ("Можеш да пишуваш на англиски мејл до професорот?", None),
+        ("Кој е декан? Одговори на македонски.", None),
+        ("Who is the dean? Answer in English.", None),
+        ("Напиши на англиски мејл до професорот.", None),
+        ("Write in Albanian an email to the professor.", None),
+        ("Има ли предмети на англиски?", None),
+    ],
+)
+def test_a_request_beats_a_macedonian_or_english_question_too(
+    question: str,
+    language: str | None,
+) -> None:
+    prompt = build_user_agent_prompt("Извор: Правилник", question)
+
+    if language is None:
+        assert "The user asked for answers in" not in prompt
+    else:
+        assert f"The user asked for answers in {language}." in prompt
+
+
+def test_words_of_an_unclear_language_may_be_in_another_than_the_conversation() -> None:
+    prompt = build_user_agent_prompt(
+        "Извор: Правилник",
+        "Library opening hours?",
+        earlier_questions=["225 numaralı oda nerede?"],
+    )
+
+    assert "in Turkish, the language of the conversation so far" in prompt
+    assert "whole answer" not in prompt
+
+
+def test_asking_for_english_in_english_leaves_no_doubt() -> None:
+    prompt = build_user_agent_prompt("Извор: Правилник", "315? In English, please.")
+
+    assert "Write the whole answer in English, not in Macedonian" in prompt
+
+
 def test_the_system_prompt_lets_the_note_decide_unclear_questions() -> None:
     assert (
         "Ако јазикот на прашањето не е јасен, следи ја напомената за јазикот по "
