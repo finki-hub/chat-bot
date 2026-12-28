@@ -76,6 +76,7 @@ from app.utils.posthog_client import (
     safe_session_id,
 )
 from app.utils.settings import Settings, is_opencode_go_base_url
+from app.utils.test_traffic import is_test_host
 from app.utils.timing import (
     RequestTimings,
     record_distinct_id,
@@ -94,7 +95,6 @@ _TZ = ZoneInfo(settings.TZ)
 _PRE_STREAM_ERROR_MSG = (
     "Се случи грешка при подготовка на одговорот. Обидете се повторно."
 )
-_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1"})
 _SPONSORED_QUOTA_MSG = (
     "Бесплатната квота е искористена. Обидете се повторно по ресетирањето."
 )
@@ -697,9 +697,7 @@ def _schedule_retrieval_gap(
 
 
 def _from_test_script(request: Request) -> bool:
-    """Test scripts run inside the API container; the web app and the Discord bot
-    never call from the loopback address."""
-    return request.client is not None and request.client.host in _LOOPBACK_HOSTS
+    return request.client is not None and is_test_host(request.client.host)
 
 
 def _retrieval_gap_writes(

@@ -14,6 +14,7 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.utils.settings import Settings
+from app.utils.test_traffic import is_test_traffic, request_from
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +99,9 @@ def capture(
     properties: dict[str, object] | None = None,
 ) -> None:
     client = _state.client
-    if client is None:
+    # Test questions would count as use and as billed AI events. The scripts print the
+    # questions that fail, so only unhandled exceptions are reported.
+    if client is None or (is_test_traffic() and event != "$exception"):
         return
 
     try:
@@ -398,6 +401,11 @@ class _RequestTrackingMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        client = scope.get("client")
+        with request_from(client[0] if client else None):
+            await self._track(scope, receive, send)
+
+    async def _track(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
         if path in _SKIP_PATHS or path.startswith(_SKIP_PREFIXES):
             await self.app(scope, receive, send)

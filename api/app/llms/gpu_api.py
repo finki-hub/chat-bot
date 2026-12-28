@@ -7,6 +7,7 @@ from pydantic import Field, TypeAdapter
 from app.llms.models import GPU_API_MODELS, MODEL_EMBEDDING_DIMENSIONS, Model
 from app.utils.http_client import get_http_client
 from app.utils.settings import Settings
+from app.utils.test_traffic import is_test_traffic
 from app.utils.timing import current_distinct_id, current_response_id
 
 logger = logging.getLogger(__name__)
@@ -20,8 +21,11 @@ _EMBEDDING_ADAPTER: TypeAdapter[Embedding] = TypeAdapter(Embedding)
 _EMBEDDING_BATCH_ADAPTER: TypeAdapter[list[Embedding]] = TypeAdapter(list[Embedding])
 
 
-def _forwarded_headers() -> dict[str, str]:
+def forwarded_headers() -> dict[str, str]:
     headers: dict[str, str] = {}
+    # The GPU API reports to PostHog only what has a response id.
+    if is_test_traffic():
+        return headers
     rid = current_response_id()
     if rid:
         headers["X-Response-Id"] = rid
@@ -55,7 +59,7 @@ async def generate_gpu_api_embeddings(
     response = await client.post(
         gpu_api_url,
         json=payload,
-        headers={"Content-Type": "application/json", **_forwarded_headers()},
+        headers={"Content-Type": "application/json", **forwarded_headers()},
         timeout=_EMBEDDINGS_TIMEOUT,
     )
 
