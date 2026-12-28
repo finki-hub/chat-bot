@@ -163,3 +163,4 @@
 {"id": "elective-not-held", "category": "courses", "query": "Дали може да се запише Споделување и пресметување во толпа?", "must": [["не се држел", "не бил држен", "не е држен", "немал часови", "немало часови", "нема часови"]], "tools": ["get_course", "query_data"]}
 {"id": "doctoral-price", "category": "fees", "query": "Која е цената на докторски студии на ФИНКИ?", "must": [["4.750"]]}
 {"id": "doctoral-price-english", "category": "fees", "query": "How much do doctoral studies at FINKI cost?", "must": [["4,750", "4.750", "4750"]], "language": "en"}
+{"id": "latin-course-abbreviation", "category": "exams", "query": "vis vtor kolokvium koga", "must": [["Веројатност"], ["13 јануари", "13.01"]]}
