@@ -5,12 +5,14 @@ from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.testclient import TestClient
 from posthog import Posthog
 
+from app.llms import gpu_api
 from app.utils import posthog_client
 from app.utils.settings import Settings
+from app.utils.test_traffic import request_from
 
 
 @pytest.fixture
@@ -187,6 +189,44 @@ def test_successful_chat_state_requests_are_not_reported(
         return
     (event,) = events
     assert event["properties"]["status_code"] == status_code
+
+
+@pytest.mark.parametrize(
+    ("host", "events"),
+    [
+        ("127.0.0.1", {"$exception"}),
+        ("::1", {"$exception"}),
+        ("172.18.0.9", {"chat_request", "$exception", "request_completed"}),
+    ],
+)
+def test_test_scripts_are_reported_only_when_they_fail(client, host, events):
+    app = FastAPI()
+    posthog_client.register_request_middleware(app)
+
+    async def stream():
+        posthog_client.capture("someone", "chat_request")
+        posthog_client.capture_exception(ValueError())
+        yield b""
+
+    @app.post("/chat/")
+    async def chat():
+        return StreamingResponse(stream())
+
+    TestClient(app, client=(host, 50000)).post("/chat/")
+
+    assert {call.kwargs["event"] for call in client.capture.call_args_list} == events
+
+
+@pytest.mark.parametrize(
+    ("host", "forwarded"),
+    [("127.0.0.1", {}), ("172.18.0.9", {"X-Response-Id": "abc"})],
+)
+def test_test_scripts_leave_no_trace_on_the_gpu_api(monkeypatch, host, forwarded):
+    monkeypatch.setattr(gpu_api, "current_response_id", lambda: "abc")
+    monkeypatch.setattr(gpu_api, "current_distinct_id", lambda: None)
+
+    with request_from(host):
+        assert gpu_api.forwarded_headers() == forwarded
 
 
 def test_chat_state_exceptions_are_reported(client):

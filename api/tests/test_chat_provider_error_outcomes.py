@@ -427,7 +427,7 @@ async def test_gpu_api_calls_of_an_answer_carry_its_ids(monkeypatch, captured):
     class GraphEdge:
         async def astream_events(self, _agent_input, _config, *, version):
             assert version == "v2"
-            forwarded.append(gpu_api._forwarded_headers())
+            forwarded.append(gpu_api.forwarded_headers())
             yield {
                 "event": "on_chat_model_stream",
                 "data": {"chunk": AIMessageChunk(content="answer")},
