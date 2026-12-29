@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -169,7 +170,7 @@ async def _run_stream(
     [("127.0.0.1", 3), ("::1", 3), ("172.18.0.9", 10)],
 )
 async def test_loopback_requests_leave_part_of_the_daily_quota(
-    monkeypatch, client_host, expected_limit
+    monkeypatch, caplog, client_host, expected_limit
 ):
     limits: list[object] = []
 
@@ -177,15 +178,18 @@ async def test_loopback_requests_leave_part_of_the_daily_quota(
         limits.append(kwargs["global_limit"])
         return _admission(kwargs["request_id"])
 
-    await _run_stream(
-        monkeypatch,
-        current_settings=settings(),
-        user_credentials=credentials(openai=False),
-        admit=admit,
-        client_host=client_host,
-    )
+    with caplog.at_level(logging.INFO, logger=chat_api.logger.name):
+        await _run_stream(
+            monkeypatch,
+            current_settings=settings(),
+            user_credentials=credentials(openai=False),
+            admit=admit,
+            client_host=client_host,
+        )
 
     assert limits == [expected_limit]
+    # The alert follows the students' quota, also when a test script asks.
+    assert re.search(r"chat\.free_quota .* used=\d+ limit=10 percent=\d+", caplog.text)
 
 
 @pytest.mark.anyio

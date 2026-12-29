@@ -13,6 +13,7 @@ from posthog import Posthog
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.utils.request_id import assign_request_id
 from app.utils.settings import Settings
 from app.utils.test_traffic import is_test_traffic, request_from
 
@@ -402,6 +403,7 @@ class _RequestTrackingMiddleware:
             await self.app(scope, receive, send)
             return
         client = scope.get("client")
+        assign_request_id()
         with request_from(client[0] if client else None):
             await self._track(scope, receive, send)
 

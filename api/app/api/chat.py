@@ -977,6 +977,15 @@ async def _prepare_chat_response_stream(
                     resets_at=exc.reset_at,
                 )
                 return
+            # Grafana reads the share of the daily quota from this line.
+            used = admission.snapshot.global_request_count
+            logger.info(
+                "chat.free_quota response_id=%s used=%d limit=%d percent=%d",
+                response_id,
+                used,
+                global_limit,
+                used * 100 // global_limit,
+            )
             admitted_sponsored_user_id = payload.user_id
             sponsored_mode = "sponsored"
             capture_sponsored_event(

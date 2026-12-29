@@ -16,6 +16,7 @@ class WorkerListener(ListenerConnection):
         on_close: Callable[[], None] | None = None,
     ) -> None:
         self.closed = False
+        self.answers = True
         self.listening = anyio.Event()
         self.ready = self.listening
         self._notification_callback: Callable[..., None] | None = None
@@ -36,6 +37,11 @@ class WorkerListener(ListenerConnection):
         self._termination_callback = callback
 
     async def execute(self, query: str) -> str:
+        if query == "SELECT 1":
+            if not self.answers:
+                raise ConnectionError
+            await checkpoint()
+            return "SELECT 1"
         assert query == "LISTEN embedding_dirty"
         if self._on_listen is not None:
             self._on_listen()

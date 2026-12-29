@@ -1,8 +1,11 @@
+import asyncio
 import logging
 import signal
-from collections.abc import Awaitable, Callable
-from contextlib import suppress
+import time
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
@@ -23,6 +26,12 @@ _RECONNECT_MIN_SECONDS = 0.5
 _RECONNECT_MAX_SECONDS = 30.0
 _FAILED_DRAIN_RETRY_MIN_SECONDS = 0.5
 _FAILED_DRAIN_RETRY_MAX_SECONDS = 30.0
+# The container health check reads the age of this file.
+_HEARTBEAT_FILE = Path("/run/embedding-worker-heartbeat")
+_HEARTBEAT_SECONDS = 30.0
+_DATABASE_CHECK_SECONDS = 10.0
+# Far longer than a drain of every corpus takes.
+_STUCK_DRAIN_SECONDS = 30 * 60.0
 
 
 class WorkerDatabase(Protocol):
@@ -82,6 +91,27 @@ class DrainRequest:
 
     corpus: EmbeddingCorpus | None
     listener_terminated: bool
+
+
+@dataclass(slots=True)
+class DrainProgress:
+    """Whether the drains of one listener session finish."""
+
+    finished_once: bool = False
+    started_at: float | None = None
+
+    def start(self) -> None:
+        self.started_at = time.monotonic()
+
+    def finish(self) -> None:
+        self.finished_once = True
+        self.started_at = None
+
+    def is_healthy(self) -> bool:
+        return self.finished_once and (
+            self.started_at is None
+            or time.monotonic() - self.started_at < _STUCK_DRAIN_SECONDS
+        )
 
 
 @dataclass(slots=True)
@@ -173,9 +203,52 @@ async def _close_listener(listener: ListenerConnection) -> None:
         await listener.close()
 
 
+def _clear_heartbeat() -> None:
+    """Remove the file that a restarted container keeps from its last run."""
+    _HEARTBEAT_FILE.unlink(missing_ok=True)
+
+
+def _touch_heartbeat() -> None:
+    with suppress(OSError):
+        _HEARTBEAT_FILE.touch()
+
+
+async def _answers(listener: ListenerConnection) -> bool:
+    try:
+        with anyio.fail_after(_DATABASE_CHECK_SECONDS):
+            await listener.execute("SELECT 1")
+    except InterfaceError, OSError, PostgresError:
+        return False
+    return True
+
+
+async def _beat(listener: ListenerConnection, progress: DrainProgress) -> None:
+    while True:
+        if progress.is_healthy() and await _answers(listener):
+            _touch_heartbeat()
+        await asyncio.sleep(_HEARTBEAT_SECONDS)
+
+
+@asynccontextmanager
+async def _heartbeat(
+    listener: ListenerConnection,
+    progress: DrainProgress,
+) -> AsyncGenerator[None]:
+    """Keep the heartbeat file fresh while the worker can do its work."""
+    task = asyncio.create_task(_beat(listener, progress))
+    try:
+        yield
+    finally:
+        # The connection cannot be closed while a check still uses it.
+        task.cancel()
+        with anyio.CancelScope(shield=True):
+            await asyncio.wait([task])
+
+
 async def _run_listener_session(
     dependencies: WorkerDependencies,
     listener: ListenerConnection,
+    progress: DrainProgress,
 ) -> None:
     """Drain once per observed dirty-state transition until the listener terminates."""
     signals = ListenerSignals()
@@ -188,7 +261,9 @@ async def _run_listener_session(
     drain_corpus: EmbeddingCorpus | None = None
     while True:
         generation = signals.generation
+        progress.start()
         report = await dependencies.drain(drain_corpus)
+        progress.finish()
         if report.failed_batches or report.invalid_batches:
             logger.warning(
                 "embedding_worker.drain retrying failed=%d invalid=%d delay=%.1f",
@@ -219,7 +294,9 @@ async def _run_listener_forever(dependencies: WorkerDependencies) -> None:
         listener: ListenerConnection | None = None
         try:
             listener = await dependencies.connect_listener(dependencies.database_url)
-            await _run_listener_session(dependencies, listener)
+            progress = DrainProgress()
+            async with _heartbeat(listener, progress):
+                await _run_listener_session(dependencies, listener, progress)
             delay = _RECONNECT_MIN_SECONDS
         except (InterfaceError, OSError, PostgresError) as error:
             logger.warning(
@@ -236,6 +313,7 @@ async def _run_listener_forever(dependencies: WorkerDependencies) -> None:
 
 async def run_worker(dependencies: WorkerDependencies) -> None:
     """Run migrations, own process resources, and serve durable dirty-work wakeups."""
+    _clear_heartbeat()
     try:
         await dependencies.database.init()
         await dependencies.database.run_migrations()
