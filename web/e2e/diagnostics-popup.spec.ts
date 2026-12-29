@@ -91,6 +91,7 @@ test('keeps complete diagnostics reachable inside a small viewport', async ({
     };
     await expect(diagnosticsPopup).toBeVisible();
     await waitForPopupAnimation();
+    await diagnosticsPopup.getByText('Технички детали').click();
     await expect
       .poll(() =>
         diagnosticsPopup.evaluate(

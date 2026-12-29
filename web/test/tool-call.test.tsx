@@ -685,9 +685,8 @@ describe('AssistantMessage layout across the stream', () => {
 
     fireEvent.click(screen.getByTestId(SUMMARY_ROW));
 
-    expect(screen.getByTestId('reasoning-panel')).toHaveTextContent(
-      'Размислувам',
-    );
+    // The model's own notes are not for the reader.
+    expect(screen.queryByText('Размислувам')).not.toBeInTheDocument();
   });
 
   it('folds a single finished call with the reasoning into one row', () => {

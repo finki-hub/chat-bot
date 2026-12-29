@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import {
   BUILDINGS,
-  embedMapUrl,
   googleMapsUrl,
   mapPictureUrl,
   selectBuildings,
@@ -119,10 +118,6 @@ describe('building links', () => {
       'https://maps.google.com/?cid=17916382581966404991',
     );
   });
-
-  it('embeds an OpenStreetMap view with the pin', () => {
-    expect(pf && embedMapUrl(pf)).toContain('marker=42.000141,21.405417');
-  });
 });
 
 describe('ChatWidgets building map', () => {
@@ -138,9 +133,13 @@ describe('ChatWidgets building map', () => {
     const card = screen.getByTestId('widget-buildings');
 
     expect(card).toHaveTextContent('Педагошки факултет (ПФ)');
+    expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      '/maps/17916382581966404991.webp',
+    );
     expect(
-      within(card).getByTitle('Мапа: Педагошки факултет (ПФ)'),
-    ).toHaveAttribute('src', expect.stringContaining('openstreetmap.org'));
+      within(card).getByRole('link', { name: '© OpenStreetMap' }),
+    ).toBeInTheDocument();
     expect(
       within(card)
         .getByRole('link', { name: OPEN_IN_GOOGLE_MAPS })

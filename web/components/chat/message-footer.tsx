@@ -1,6 +1,6 @@
 'use client';
 
-import { Ellipsis } from 'lucide-react';
+import { ChevronRight, Ellipsis } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
 import type { MyUIMessage, RetrievedSource } from '@/lib/api-types';
@@ -207,65 +207,78 @@ const DiagnosticsCard = ({
           label={t('diagnostics.total')}
           value={formatMs(t, timing.totalMs)}
         />
-        {timing.ttftMs === null ? null : (
+        {inferenceModel ? (
           <DiagnosticsRow
-            label={t('diagnostics.firstToken')}
-            value={formatMs(t, timing.ttftMs)}
+            label={t('diagnostics.model')}
+            value={inferenceModel}
           />
-        )}
+        ) : null}
       </DiagnosticsGroup>
-      {inferenceModel || traceId ? (
-        <DiagnosticsGroup>
-          {inferenceModel ? (
-            <DiagnosticsRow
-              label={t('diagnostics.model')}
-              value={inferenceModel}
-            />
-          ) : null}
-          {traceId ? (
-            <DiagnosticsRow
-              label={t('diagnostics.traceId')}
-              value={traceId}
-              valueClassName="max-w-44 break-all text-right font-mono text-[0.6875rem] leading-snug"
-            />
-          ) : null}
-        </DiagnosticsGroup>
-      ) : null}
-      <ServerTiming diagnostics={diagnostics} />
-      <ToolTimes diagnostics={diagnostics} />
-      {spans.length === 0 ? null : (
-        <DiagnosticsGroup>
-          <p className="text-muted-foreground/70">{t('diagnostics.stages')}</p>
-          {spans.map(([name, ms]) => (
-            <DiagnosticsRow
-              key={name}
-              label={formatSpanLabel(t, name)}
-              value={formatMs(t, ms)}
-            />
-          ))}
-        </DiagnosticsGroup>
-      )}
-      {hasRetrievalShape ? (
-        <DiagnosticsGroup>
-          <DiagnosticsRow
-            label={t('diagnostics.candidates')}
-            value={
-              typeof diagnostics.candidateCount === 'number'
-                ? String(diagnostics.candidateCount)
-                : '—'
-            }
+      <details className="group/technical">
+        <summary className="flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-muted-foreground transition-colors pointer-coarse:py-2.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <ChevronRight
+            aria-hidden="true"
+            className="size-3 transition-transform group-open/technical:rotate-90"
           />
-          <DiagnosticsRow
-            label={t('diagnostics.topDistance')}
-            value={
-              typeof diagnostics.topDistance === 'number'
-                ? diagnostics.topDistance.toFixed(4)
-                : '—'
-            }
-          />
-        </DiagnosticsGroup>
-      ) : null}
-      <TokenUsage diagnostics={diagnostics} />
+          {t('diagnostics.technical')}
+        </summary>
+        <div className="flex flex-col gap-2 pt-2">
+          {!traceId && timing.ttftMs === null ? null : (
+            <DiagnosticsGroup>
+              {timing.ttftMs === null ? null : (
+                <DiagnosticsRow
+                  label={t('diagnostics.firstToken')}
+                  value={formatMs(t, timing.ttftMs)}
+                />
+              )}
+              {traceId ? (
+                <DiagnosticsRow
+                  label={t('diagnostics.traceId')}
+                  value={traceId}
+                  valueClassName="max-w-44 break-all text-right font-mono text-[0.6875rem] leading-snug"
+                />
+              ) : null}
+            </DiagnosticsGroup>
+          )}
+          <ServerTiming diagnostics={diagnostics} />
+          <ToolTimes diagnostics={diagnostics} />
+          {spans.length === 0 ? null : (
+            <DiagnosticsGroup>
+              <p className="text-muted-foreground/70">
+                {t('diagnostics.stages')}
+              </p>
+              {spans.map(([name, ms]) => (
+                <DiagnosticsRow
+                  key={name}
+                  label={formatSpanLabel(t, name)}
+                  value={formatMs(t, ms)}
+                />
+              ))}
+            </DiagnosticsGroup>
+          )}
+          {hasRetrievalShape ? (
+            <DiagnosticsGroup>
+              <DiagnosticsRow
+                label={t('diagnostics.candidates')}
+                value={
+                  typeof diagnostics.candidateCount === 'number'
+                    ? String(diagnostics.candidateCount)
+                    : '—'
+                }
+              />
+              <DiagnosticsRow
+                label={t('diagnostics.topDistance')}
+                value={
+                  typeof diagnostics.topDistance === 'number'
+                    ? diagnostics.topDistance.toFixed(4)
+                    : '—'
+                }
+              />
+            </DiagnosticsGroup>
+          ) : null}
+          <TokenUsage diagnostics={diagnostics} />
+        </div>
+      </details>
     </div>
   );
 };

@@ -20,12 +20,7 @@ import type { ConsultationSlot, Person, Room, Semester } from '@/lib/widgets';
 
 import { useInAnswer } from '@/components/chat/answer-context';
 import { Button } from '@/components/ui/button';
-import {
-  type Building,
-  embedMapUrl,
-  googleMapsUrl,
-  mapPictureUrl,
-} from '@/lib/buildings';
+import { type Building, googleMapsUrl, mapPictureUrl } from '@/lib/buildings';
 import {
   consultationsCalendar,
   dayNumber,
@@ -490,13 +485,13 @@ const RoomCard = ({ room }: { room: Room }) => {
 const DARK_MAP =
   'dark:[filter:invert(1)_hue-rotate(180deg)_brightness(0.9)_contrast(0.85)]';
 
-// On phones a live map catches the finger while scrolling, and its credits
-// cover a good part of it.
+// A live map catches the finger while scrolling, and its credits cover a good
+// part of it.
 const MapPicture = ({ building }: { building: Building }) => (
   <a
     // The same address is under the map or in the answer, as a named link.
     aria-hidden="true"
-    className="relative block sm:hidden"
+    className="relative block"
     href={googleMapsUrl(building)}
     rel="noreferrer"
     tabIndex={-1}
@@ -514,39 +509,20 @@ const MapPicture = ({ building }: { building: Building }) => (
   </a>
 );
 
-const BuildingCard = ({
-  building,
-  compact = false,
-}: {
-  building: Building;
-  compact?: boolean;
-}) => {
+const BuildingCard = ({ building }: { building: Building }) => {
   const t = useT();
 
   return (
     <li className="flex min-w-0 flex-col gap-2 p-3">
       <span className="text-sm font-semibold">{t(building.nameKey)}</span>
       <MapPicture building={building} />
-      <iframe
-        className={cn(
-          compact ? 'h-36' : 'h-56',
-          'w-full rounded-md max-sm:hidden',
-          DARK_MAP,
-        )}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        // eslint-disable-next-line @eslint-react/dom-no-unsafe-iframe-sandbox -- OpenStreetMap is cross-origin, so it cannot lift the sandbox, and it refuses tiles without its own origin.
-        sandbox="allow-scripts allow-same-origin allow-popups"
-        src={embedMapUrl(building, compact)}
-        title={`${t('widgets.mapOf')} ${t(building.nameKey)}`}
-      />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <ExternalLinkText
           href={googleMapsUrl(building)}
           label={t('widgets.openInGoogleMaps')}
         />
         <a
-          className="inline-flex items-center text-xs text-muted-foreground hover:underline pointer-coarse:min-h-7 sm:hidden"
+          className="inline-flex items-center text-xs text-muted-foreground hover:underline pointer-coarse:min-h-7"
           href="https://www.openstreetmap.org/copyright"
           rel="noreferrer"
           target="_blank"
@@ -592,7 +568,6 @@ export const RoomCards = ({
           {buildings.map((building) => (
             <BuildingCard
               building={building}
-              compact
               key={building.code}
             />
           ))}

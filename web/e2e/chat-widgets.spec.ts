@@ -35,7 +35,6 @@ const CLASSES = `
 
 const LINE_BREAK = /\r?\n/u;
 const DAYS_LEFT = /за [456] дена/u;
-const PF_MARKER = /marker=42\.000141,21\.405417/u;
 
 const entries = (table: string): TimetableEntry[] =>
   table
@@ -799,11 +798,6 @@ test.describe('chat widgets', () => {
 
 test.describe('building maps', () => {
   test('shows a map for the building the question names', async ({ page }) => {
-    // The map itself comes from openstreetmap.org, which the test does not depend on.
-    await page.route('https://www.openstreetmap.org/**', async (route) => {
-      await route.fulfill({ body: '', contentType: 'text/html', status: 200 });
-    });
-
     const server = await startChatStreamServer({
       gapMs: 0,
       head: chunks('„ПФ“ во распоредот значи Педагошки факултет.', []),
@@ -819,9 +813,6 @@ test.describe('building maps', () => {
 
       await expect(card).toContainText('Педагошки факултет (ПФ)');
       await expect(
-        card.getByTitle('Мапа: Педагошки факултет (ПФ)'),
-      ).toHaveAttribute('src', PF_MARKER);
-      await expect(
         card.getByRole('link', { name: 'Отвори во Google Maps' }),
       ).toHaveAttribute(
         'href',
@@ -830,8 +821,6 @@ test.describe('building maps', () => {
       await shootWidgets(page, 'building-desktop');
 
       await page.setViewportSize({ height: 900, width: 390 });
-      // Phones get a picture instead of the live map.
-      await expect(card.locator('iframe')).toBeHidden();
       await expect
         .poll(() =>
           card

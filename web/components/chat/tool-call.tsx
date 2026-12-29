@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
-import { MessageResponse } from '@/components/ai-elements/message';
 import { ActivityPulse, Elapsed } from '@/components/chat/activity-line';
 import { Reveal } from '@/components/ui/reveal';
 import { formatDuration } from '@/lib/duration';
@@ -203,7 +202,6 @@ export const ToolCall = ({
 
 export type FinishedReasoning = {
   durationMs?: null | number;
-  text: string;
 };
 
 const reasoningSummary = (
@@ -297,17 +295,6 @@ export const ToolCallGroup = ({
             className="flex flex-col gap-2 border-l border-border/60 pl-3"
             id={panelId}
           >
-            {reasoning === undefined ? null : (
-              <div
-                className="text-sm text-muted-foreground"
-                data-testid="reasoning-panel"
-              >
-                <p className="mb-1 text-xs font-medium text-foreground/80">
-                  {t('thread.reasoning')}
-                </p>
-                <MessageResponse>{reasoning.text}</MessageResponse>
-              </div>
-            )}
             {parts.map((part) => (
               <ToolCall
                 key={part.toolCallId}
