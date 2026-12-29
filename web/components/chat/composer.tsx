@@ -20,7 +20,7 @@ import { LengthNotice } from '@/components/chat/length-notice';
 import { QueuedNotice } from '@/components/chat/queued-notice';
 import { analytics } from '@/lib/analytics';
 import { useDraft } from '@/lib/composer-drafts';
-import { type Translate } from '@/lib/i18n';
+import { type Translate, translators } from '@/lib/i18n';
 import {
   groupModelsByProvider,
   isModelAvailable,
@@ -33,6 +33,11 @@ import { useT } from '@/lib/use-language';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
+
+// In every language, since a draft outlives a change of language.
+const OPENINGS = Object.values(translators).flatMap((translate) =>
+  STARTER_TOPICS.map((topic) => translate(topic.opening)),
+);
 
 // Touch keyboards have no Shift+Enter, so Enter adds a line there and the
 // send button submits. A tablet with a trackpad or mouse attached hovers, so
@@ -258,13 +263,13 @@ export const Composer = ({
     handleRef,
     () => ({
       startQuestion: (opening) => {
-        const openings = STARTER_TOPICS.map((topic) => t(topic.opening));
-        // Setting the text of a field puts its cursor at the end.
-        setValue(withOpening(value, opening, openings));
+        setValue(withOpening(value, opening, OPENINGS));
         textareaRef.current?.focus();
+        // A new text puts the cursor at its end by itself, the same text does not.
+        textareaRef.current?.setSelectionRange(value.length, value.length);
       },
     }),
-    [setValue, t, value],
+    [setValue, value],
   );
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);

@@ -27,7 +27,13 @@ test('the start page topics fit on a phone', async ({ page }) => {
       ).toBe(false);
     }
 
-    await topics.getByRole('button', { name: 'Просторија…' }).tap();
+    const room = topics.getByRole('button', { name: 'Просторија…' });
+
+    await room.tap();
+    // Tapped again after a reload, the restored text still goes on at its end.
+    await page.reload();
+    await expect(input).toHaveValue('Каде е просторијата ');
+    await room.tap();
     await expect(input).toBeFocused();
     await page.keyboard.type('315');
     await expect(input).toHaveValue('Каде е просторијата 315');
