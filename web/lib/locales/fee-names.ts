@@ -73,7 +73,7 @@ const FEE_NAMES: Readonly<Record<string, Translations>> = {
   'Дупликат индекс': {
     en: 'Duplicate record book',
     sq: 'Dublikatë e indeksit',
-    tr: 'Kopya karne',
+    tr: 'İkinci nüsha indeks',
   },
   'Е-УКИМ': { en: 'E-UKIM', sq: 'E-UKIM', tr: 'E-UKIM' },
   'Едногодишни магистерски студии': {
@@ -110,12 +110,12 @@ const FEE_NAMES: Readonly<Record<string, Translations>> = {
   Индекс: {
     en: 'Student record book (index)',
     sq: 'Indeksi',
-    tr: 'Öğrenci karnesi (indeks)',
+    tr: 'İndeks',
   },
   'Индекс-продолжение': {
     en: 'Extension book',
     sq: 'Indeks vazhdim',
-    tr: 'Devam karnesi',
+    tr: 'Devam indeksi',
   },
   Испишување: {
     en: 'Withdrawal from studies',
