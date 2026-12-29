@@ -6,6 +6,7 @@ from pathlib import Path
 
 import anyio
 import pytest
+from asyncpg import PostgresError
 
 import app.embedding_worker as worker
 from app.data.embedding_lifecycle_sql import EmbeddingCorpus
@@ -259,20 +260,29 @@ def test_worker_reconnects_and_runs_a_new_full_scan_after_listener_termination()
     anyio.run(run)
 
 
-def test_worker_beats_only_while_the_listener_is_connected(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    heartbeat = tmp_path / "heartbeat"
-    heartbeat.touch()
-    monkeypatch.setattr(worker, "_HEARTBEAT_FILE", heartbeat)
+@pytest.fixture
+def heartbeat(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    path = tmp_path / "heartbeat"
+    # A restarted container still has the file of its last run.
+    path.touch()
+    monkeypatch.setattr(worker, "_HEARTBEAT_FILE", path)
     monkeypatch.setattr(worker, "_HEARTBEAT_SECONDS", 0.01)
+    return path
 
+
+async def _beats(heartbeat: Path) -> bool:
+    # Let a beat that is already under way finish.
+    await anyio.sleep(0.05)
+    heartbeat.unlink(missing_ok=True)
+    await anyio.sleep(0.1)
+    return heartbeat.exists()
+
+
+def test_worker_beats_only_while_the_database_answers(heartbeat: Path) -> None:
     async def run() -> None:
         state = ResourceState()
         listener = FakeListener(state)
         reconnecting = anyio.Event()
-        dependencies = _dependencies(state, FakeDatabase(state), [listener])
 
         async def wait_to_reconnect(_delay: float) -> None:
             reconnecting.set()
@@ -281,18 +291,83 @@ def test_worker_beats_only_while_the_listener_is_connected(
         async with anyio.create_task_group() as task_group:
             task_group.start_soon(
                 worker.run_worker,
-                replace(dependencies, reconnect_delay=wait_to_reconnect),
+                replace(
+                    _dependencies(state, FakeDatabase(state), [listener]),
+                    reconnect_delay=wait_to_reconnect,
+                ),
             )
             await _wait_for_drains(state, 1)
-            await anyio.sleep(0.05)
-            assert heartbeat.exists()
+            assert await _beats(heartbeat)
+
+            # A connection that was lost without a termination callback.
+            listener.answers = False
+            assert not await _beats(heartbeat)
+
+            listener.answers = True
+            assert await _beats(heartbeat)
 
             listener.terminate()
             await reconnecting.wait()
-            await anyio.sleep(0.03)
-            heartbeat.unlink()
-            await anyio.sleep(0.05)
-            assert not heartbeat.exists()
+            assert not await _beats(heartbeat)
+            task_group.cancel_scope.cancel()
+
+    anyio.run(run)
+
+
+def test_worker_does_not_beat_when_every_drain_fails(heartbeat: Path) -> None:
+    async def run() -> None:
+        state = ResourceState()
+        listeners = [FakeListener(state) for _ in range(100)]
+
+        async def failing_drain(_target: EmbeddingCorpus | None) -> DirtyDrainReport:
+            await anyio.sleep(0.02)
+            raise PostgresError
+
+        async with anyio.create_task_group() as task_group:
+            task_group.start_soon(
+                worker.run_worker,
+                replace(
+                    _dependencies(state, FakeDatabase(state), listeners),
+                    drain=failing_drain,
+                ),
+            )
+            await listeners[1].listening.wait()
+            assert not await _beats(heartbeat)
+            task_group.cancel_scope.cancel()
+
+    anyio.run(run)
+
+
+def test_worker_stops_beating_when_a_drain_hangs(
+    heartbeat: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def run() -> None:
+        state = ResourceState()
+        listener = FakeListener(state)
+        hanging = anyio.Event()
+
+        async def drain(target: EmbeddingCorpus | None) -> DirtyDrainReport:
+            if state.drain_count:
+                hanging.set()
+                await anyio.sleep_forever()
+            return await _drain(state, target)
+
+        async with anyio.create_task_group() as task_group:
+            task_group.start_soon(
+                worker.run_worker,
+                replace(
+                    _dependencies(state, FakeDatabase(state), [listener]),
+                    drain=drain,
+                ),
+            )
+            await _wait_for_drains(state, 1)
+            listener.notify()
+            await hanging.wait()
+            assert await _beats(heartbeat)
+
+            monkeypatch.setattr(worker, "_STUCK_DRAIN_SECONDS", 0.0)
+            assert not await _beats(heartbeat)
             task_group.cancel_scope.cancel()
 
     anyio.run(run)
