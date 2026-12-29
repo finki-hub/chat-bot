@@ -554,29 +554,13 @@ describe('Composer', () => {
     expect(onModelChange).toHaveBeenCalledWith(GPT_ID);
   });
 
-  it('shows models without provider credentials as disabled', async () => {
-    const { onModelChange } = setup({
-      availableProviders: new Set(['anthropic']),
-    });
-    const user = userEvent.setup();
+  it('leaves out models without provider credentials', () => {
+    setup({ availableProviders: new Set(['anthropic']) });
 
-    await user.click(screen.getByTestId(MODEL_SELECTOR_TEST_ID));
-
-    const unavailableLabel = await screen.findByText(GPT_NAME);
-    const unavailable = unavailableLabel.closest('[role="option"]');
-
-    expect(unavailable).not.toBeNull();
-
-    if (unavailable === null) {
-      throw new Error('Unavailable model option not found');
-    }
-
-    expect(unavailable).toHaveAttribute('aria-disabled', 'true');
-    expect(unavailable).toHaveTextContent('Потребен е API клуч');
-
-    await user.click(unavailable);
-
-    expect(onModelChange).not.toHaveBeenCalled();
+    expect(
+      screen.queryByTestId(MODEL_SELECTOR_TEST_ID),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(GPT_NAME)).not.toBeInTheDocument();
   });
 
   it('keeps configured provider models selectable', async () => {

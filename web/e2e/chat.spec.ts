@@ -538,8 +538,8 @@ test.describe('chat streaming (mocked BFF)', () => {
       await expect(page.getByText('Претходен одговор')).toBeVisible({
         timeout: 15_000,
       });
-      await expect(page.getByTestId('composer-model')).toContainText(
-        'Gemini Helium',
+      await expect(page.getByTestId('composer-single-model')).toContainText(
+        'прашања',
       );
       await expect(page.getByTestId('composer-input')).toBeEnabled();
       await page.getByTestId('composer-input').fill('Ново прашање');

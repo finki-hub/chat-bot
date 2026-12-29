@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { formatClockTime } from '@/lib/clock-time';
 import { composerToggleClass } from '@/lib/composer-toggle';
-import { fill, formatQuotaLeft, type Translate } from '@/lib/i18n';
+import { fill, formatQuotaLeft, isSingular, type Translate } from '@/lib/i18n';
 import {
   isModelAvailable,
   isSponsoredModel,
@@ -105,15 +105,11 @@ const freeQuota = (
 
 // The quota shows up front, not only in the menu, unless the user's own key
 // answers instead.
-const useSelectedQuota = (
+const selectedQuota = (
   model: ModelGroup['models'][number] | undefined,
   hidden: boolean,
-) => {
-  const id = useId();
-  const quota =
-    hidden || model?.availability === 'byok' ? undefined : freeQuota(model);
-  return { describedBy: quota === undefined ? undefined : id, id, quota };
-};
+): SponsoredQuota | undefined =>
+  hidden || model?.availability === 'byok' ? undefined : freeQuota(model);
 
 // The trigger's aria-label replaces its content as the name, so the quota is
 // exposed as its description instead.
@@ -196,6 +192,211 @@ const SubmitIcon = ({
   );
 };
 
+// The own-key models are listed only for people who saved a key for them, so
+// most students have a single model and see just how many questions are left.
+const usableGroups = (
+  groups: readonly ModelGroup[],
+  availableProviders: ReadonlySet<string>,
+  selected: string,
+): ModelGroup[] =>
+  groups
+    .map(({ models, provider }) => ({
+      models: models.filter(
+        (entry) =>
+          entry.id === selected || isModelAvailable(entry, availableProviders),
+      ),
+      provider,
+    }))
+    .filter(({ models }) => models.length > 0);
+
+const SINGLE_MODEL_CLASS =
+  'shrink-0 truncate px-1.5 text-xs font-medium tabular-nums text-muted-foreground sm:px-3';
+
+const SingleModel = ({
+  loading,
+  name,
+  quota,
+}: {
+  loading: boolean;
+  name: string | undefined;
+  quota: SponsoredQuota | undefined;
+}) => {
+  const t = useT();
+  if (loading) {
+    return (
+      <output className="px-3 text-muted-foreground">
+        <span className="sr-only">{t('composer.modelsLoading')}</span>
+        <Loader2
+          aria-hidden="true"
+          className="size-3.5 animate-spin"
+        />
+      </output>
+    );
+  }
+
+  if (quota === undefined) {
+    return name === undefined ? null : (
+      <span
+        className={SINGLE_MODEL_CLASS}
+        data-testid="composer-single-model"
+      >
+        {name}
+      </span>
+    );
+  }
+
+  const count = { count: String(quota.remaining) };
+  const questions = isSingular(t, quota.remaining)
+    ? t('composer.quotaQuestionsOne')
+    : t('composer.quotaQuestions');
+
+  return (
+    <span
+      className={SINGLE_MODEL_CLASS}
+      data-testid="composer-single-model"
+      title={quotaSentence(t, quota)}
+    >
+      <span aria-hidden="true">
+        <span className="max-[374px]:hidden">{fill(questions, count)}</span>
+        <span className="min-[375px]:hidden">
+          {fill(t('composer.quotaLeft'), count)}
+        </span>
+      </span>
+      <span className="sr-only">{quotaSentence(t, quota)}</span>
+    </span>
+  );
+};
+
+const ModelMenu = ({
+  availableProviders,
+  disabled,
+  groups,
+  model,
+  onModelChange,
+  placeholder,
+  quota,
+}: {
+  availableProviders: ReadonlySet<string>;
+  disabled: boolean;
+  groups: readonly ModelGroup[];
+  model: string;
+  onModelChange: (model: string) => void;
+  // Shown instead of the model's name while the list is not usable.
+  placeholder: string | undefined;
+  quota: SponsoredQuota | undefined;
+}) => {
+  const t = useT();
+  const id = useId();
+  const noteId = useId();
+  const models = groups.flatMap((group) => group.models);
+  const menuQuota = freeQuota(
+    models.find((entry) => entry.sponsored_quota !== undefined),
+  );
+  const label =
+    placeholder ??
+    models.find((entry) => entry.id === model)?.name ??
+    t('composer.model');
+
+  return (
+    <Select
+      disabled={disabled}
+      onValueChange={onModelChange}
+      value={model}
+    >
+      <SelectTrigger
+        aria-describedby={quota === undefined ? undefined : id}
+        aria-label={t('composer.model')}
+        className="min-h-11 min-w-0 w-fit max-w-[max(8rem,calc(100vw-12rem))] shrink-0 gap-1.5 overflow-hidden rounded-full border-0 bg-transparent px-3 text-xs font-medium text-muted-foreground shadow-none *:data-[slot=select-value]:min-w-0 hover:bg-muted hover:text-foreground sm:max-w-[240px] sm:pointer-fine:min-h-8"
+        data-testid="composer-model"
+        size="sm"
+      >
+        <Sparkles
+          aria-hidden="true"
+          className="size-3.5 max-sm:hidden"
+        />
+        <SelectValue placeholder={label}>{label}</SelectValue>
+        {quota === undefined ? null : (
+          <SelectedQuota
+            descriptionId={id}
+            quota={quota}
+          />
+        )}
+      </SelectTrigger>
+      <SelectContent
+        align="end"
+        collisionPadding={{ bottom: 12, left: 12, right: 12, top: 56 }}
+        position="popper"
+      >
+        <QuotaNote
+          id={noteId}
+          quota={menuQuota}
+        />
+        {groups.map((group) => (
+          <SelectGroup key={group.provider}>
+            <SelectLabel data-testid="model-provider-label">
+              {providerLabel(t, group.provider)}
+            </SelectLabel>
+            {group.models.map((entry) => {
+              const { accessLabel, available, sponsored } = getOptionAccess(
+                t,
+                entry,
+                availableProviders,
+              );
+              const optionLabel =
+                available && !sponsored
+                  ? entry.name
+                  : `${entry.name} ${accessLabel}`;
+              const unavailable =
+                !available && entry.availability === 'unavailable';
+
+              return (
+                <SelectItem
+                  aria-describedby={
+                    entry.sponsored_quota === undefined ? undefined : noteId
+                  }
+                  aria-label={optionLabel}
+                  className="data-[disabled]:opacity-75"
+                  disabled={!available}
+                  key={entry.id}
+                  textValue={optionLabel}
+                  value={entry.id}
+                >
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                    <span className="truncate">{entry.name}</span>
+                    {sponsored ? (
+                      <span
+                        aria-label={accessLabel}
+                        className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+                        data-testid={`model-free-badge-${entry.id}`}
+                      >
+                        <span>{t('composer.free')}</span>
+                      </span>
+                    ) : null}
+                    {entry.provider === 'ollama' &&
+                    typeof entry.loaded === 'boolean' ? (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                        {entry.loaded
+                          ? t('composer.modelLoaded')
+                          : t('composer.modelNotLoaded')}
+                      </span>
+                    ) : null}
+                    {available ? null : (
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                        {unavailable ? null : <KeyRound aria-hidden="true" />}
+                        {accessLabel}
+                      </span>
+                    )}
+                  </span>
+                </SelectItem>
+              );
+            })}
+          </SelectGroup>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
+
 export const ComposerActions = ({
   availableProviders,
   disabled = false,
@@ -219,22 +420,14 @@ export const ComposerActions = ({
   const selectedModel = groups
     .flatMap((group) => group.models)
     .find((entry) => entry.id === model);
-  const { describedBy, id, quota } = useSelectedQuota(
-    selectedModel,
-    showModelPlaceholder,
-  );
-  const noteId = useId();
-  const menuQuota = freeQuota(
-    groups
-      .flatMap((group) => group.models)
-      .find((entry) => entry.sponsored_quota !== undefined),
-  );
+  const quota = selectedQuota(selectedModel, showModelPlaceholder);
+  const shownGroups = usableGroups(groups, availableProviders, model);
+  const menuShown =
+    modelsLoading !== true &&
+    (showModelPlaceholder ||
+      shownGroups.flatMap((group) => group.models).length > 1);
   const mandatoryReasoning = isReasoningMandatoryModel(model);
   const reasoningEnabled = isReasoningEnabledForModel(model, reasoning);
-  const triggerLabel = showModelPlaceholder
-    ? modelPlaceholder
-    : (selectedModel?.name ?? modelPlaceholder);
-
   return (
     <>
       {quota?.remaining === 0 ? (
@@ -254,7 +447,7 @@ export const ComposerActions = ({
           <Button
             aria-label={t('composer.reasoning')}
             aria-pressed={reasoningEnabled}
-            className={composerToggleClass(reasoningEnabled)}
+            className={composerToggleClass(reasoningEnabled, !menuShown)}
             data-testid="composer-reasoning"
             disabled={
               disabled || mandatoryReasoning || !isReasoningCapableModel(model)
@@ -270,117 +463,31 @@ export const ComposerActions = ({
               aria-hidden="true"
               className="size-3.5"
             />
-            <span className="hidden roomy:inline">
+            <span className={menuShown ? 'hidden roomy:inline' : undefined}>
               {t('composer.reasoning')}
             </span>
           </Button>
-          <WebSearchChip disabled={disabled} />
-          <Select
-            disabled={modelSelectDisabled}
-            onValueChange={onModelChange}
-            value={model}
-          >
-            <SelectTrigger
-              aria-describedby={describedBy}
-              aria-label={t('composer.model')}
-              className="min-h-11 min-w-0 w-fit max-w-[max(8rem,calc(100vw-12rem))] shrink-0 gap-1.5 overflow-hidden rounded-full border-0 bg-transparent px-3 text-xs font-medium text-muted-foreground shadow-none *:data-[slot=select-value]:min-w-0 hover:bg-muted hover:text-foreground sm:max-w-[240px] sm:pointer-fine:min-h-8"
-              data-testid="composer-model"
-              size="sm"
-            >
-              {modelsLoading === true ? (
-                <Loader2
-                  aria-hidden="true"
-                  className="size-3.5 animate-spin"
-                />
-              ) : (
-                <Sparkles
-                  aria-hidden="true"
-                  className="size-3.5 max-sm:hidden"
-                />
-              )}
-              <SelectValue placeholder={modelPlaceholder}>
-                {triggerLabel}
-              </SelectValue>
-              {quota === undefined ? null : (
-                <SelectedQuota
-                  descriptionId={id}
-                  quota={quota}
-                />
-              )}
-            </SelectTrigger>
-            <SelectContent
-              align="end"
-              collisionPadding={{ bottom: 12, left: 12, right: 12, top: 56 }}
-              position="popper"
-            >
-              <QuotaNote
-                id={noteId}
-                quota={menuQuota}
-              />
-              {groups.map((group) => (
-                <SelectGroup key={group.provider}>
-                  <SelectLabel data-testid="model-provider-label">
-                    {providerLabel(t, group.provider)}
-                  </SelectLabel>
-                  {group.models.map((entry) => {
-                    const { accessLabel, available, sponsored } =
-                      getOptionAccess(t, entry, availableProviders);
-                    const optionLabel =
-                      available && !sponsored
-                        ? entry.name
-                        : `${entry.name} ${accessLabel}`;
-                    const unavailable =
-                      !available && entry.availability === 'unavailable';
-
-                    return (
-                      <SelectItem
-                        aria-describedby={
-                          entry.sponsored_quota === undefined
-                            ? undefined
-                            : noteId
-                        }
-                        aria-label={optionLabel}
-                        className="data-[disabled]:opacity-75"
-                        disabled={!available}
-                        key={entry.id}
-                        textValue={optionLabel}
-                        value={entry.id}
-                      >
-                        <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
-                          <span className="truncate">{entry.name}</span>
-                          {sponsored ? (
-                            <span
-                              aria-label={accessLabel}
-                              className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
-                              data-testid={`model-free-badge-${entry.id}`}
-                            >
-                              <span>{t('composer.free')}</span>
-                            </span>
-                          ) : null}
-                          {entry.provider === 'ollama' &&
-                          typeof entry.loaded === 'boolean' ? (
-                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                              {entry.loaded
-                                ? t('composer.modelLoaded')
-                                : t('composer.modelNotLoaded')}
-                            </span>
-                          ) : null}
-                          {available ? null : (
-                            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                              {unavailable ? null : (
-                                <KeyRound aria-hidden="true" />
-                              )}
-                              {accessLabel}
-                            </span>
-                          )}
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
+          <WebSearchChip
+            disabled={disabled}
+            labelled={!menuShown}
+          />
+          {menuShown ? (
+            <ModelMenu
+              availableProviders={availableProviders}
+              disabled={modelSelectDisabled}
+              groups={shownGroups}
+              model={model}
+              onModelChange={onModelChange}
+              placeholder={showModelPlaceholder ? modelPlaceholder : undefined}
+              quota={quota}
+            />
+          ) : (
+            <SingleModel
+              loading={modelsLoading === true}
+              name={selectedModel?.name}
+              quota={quota}
+            />
+          )}
         </div>
         {onQueue === undefined ? null : (
           <Button

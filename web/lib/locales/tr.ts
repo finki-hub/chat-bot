@@ -174,6 +174,8 @@ export const tr: Record<keyof typeof mk, string> = {
   'composer.queuedCancel': 'Göndermeyi iptal et',
   'composer.quotaLeft': '{count} kaldı',
   'composer.quotaNone': 'Bugünlük ücretsiz soru kalmadı.',
+  'composer.quotaQuestions': '{count} soru',
+  'composer.quotaQuestionsOne': '{count} soru',
   'composer.quotaRenewal': 'Yenilenme saati: {time}.',
   'composer.reasoning': 'Akıl yürütme',
   'composer.send': 'Gönder',

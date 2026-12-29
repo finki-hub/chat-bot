@@ -173,6 +173,8 @@ export const mk = {
   'composer.queuedCancel': 'Откажи го испраќањето',
   'composer.quotaLeft': 'уште {count}',
   'composer.quotaNone': 'Нема повеќе бесплатни прашања за денес.',
+  'composer.quotaQuestions': '{count} прашања',
+  'composer.quotaQuestionsOne': '{count} прашање',
   'composer.quotaRenewal': 'Се обновуваат во {time}.',
   'composer.reasoning': 'Размислување',
   'composer.send': 'Испрати',

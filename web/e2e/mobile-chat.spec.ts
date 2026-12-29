@@ -616,7 +616,7 @@ test('mobile keeps the account menu available when authenticated identity is una
   await expect(page.getByRole('menuitem', { name: 'Одјави се' })).toBeVisible();
 });
 
-test('mobile model selector exposes the sponsored badge and remaining quota', async ({
+test('phones show the questions left and name the switches', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ height: 812, width: 375 });
@@ -628,14 +628,23 @@ test('mobile model selector exposes the sponsored badge and remaining quota', as
   await installMockChatState(page, { streamUrl: STREAM_URL });
   await page.goto('/');
 
-  const trigger = page.getByTestId('composer-model');
-  await expect(trigger).toContainText('GPT-6 Luna');
-  await trigger.click();
-
-  await expect(page.getByTestId('model-provider-label')).toHaveText('OpenAI');
-  const badge = page.getByTestId(`model-free-badge-${SPONSORED_MODEL}`);
-  await expect(badge).toContainText('Бесплатно');
-  await expect(page.getByTestId('model-quota-note')).toContainText('3 од 5');
+  await expect(page.getByTestId('composer-single-model')).toContainText(
+    '3 прашања',
+  );
+  await expect(page.getByTestId('composer-model')).toHaveCount(0);
+  await expect(page.getByTestId('composer-reasoning')).toHaveText(
+    'Размислување',
+  );
+  await expect(page.getByTestId('composer-web-search')).toHaveText('Веб');
+  // Everything fits without sliding the row.
+  for (const width of [360, 375, 390]) {
+    await page.setViewportSize({ height: 812, width });
+    expect(
+      await page
+        .getByTestId('composer-chip-scroll')
+        .evaluate((row) => row.scrollWidth <= row.clientWidth),
+    ).toBe(true);
+  }
   await page.screenshot({
     animations: 'disabled',
     path: testInfo.outputPath('sponsored-selector-mobile.png'),

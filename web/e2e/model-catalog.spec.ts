@@ -19,7 +19,6 @@ const ACCOUNT_MENU_LABEL = /Корисничко мени:/u;
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
 const EMPTY_JSON = '{}';
-const LUNA_OPTION_PATTERN = /GPT-6 Luna/u;
 const lunaCatalog = (
   remaining: number,
   availability: 'both' | 'byok' | 'sponsored' = 'sponsored',
@@ -126,7 +125,6 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
       'Google / Gemini',
       'Anthropic',
       'OpenRouter',
-      'OpenCode Go',
       'Ollama',
     ]);
 
@@ -157,7 +155,6 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
       'Google / Gemini',
       'Anthropic',
       'OpenRouter',
-      'OpenCode Go',
       'Ollama',
     ]);
     await expect(page.getByTestId('model-tier-label')).toHaveCount(0);
@@ -178,7 +175,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     await page.screenshot({ path: 'test-results/model-selector-qa.png' });
   });
 
-  test('shows models without credentials as unavailable', async ({ page }) => {
+  test('leaves out models without a key', async ({ page }) => {
     await mockModels(page, ['anthropic']);
     await page.route('**/api/health', async (route) => {
       await route.fulfill({
@@ -207,30 +204,29 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     await expect(trigger).toContainText('Claude Sonnet 5.6');
     await trigger.click();
 
-    const unavailable = page
-      .getByRole('option')
-      .filter({ hasText: 'GPT-5.4 Mini' });
-    await expect(unavailable).toHaveAttribute('aria-disabled', 'true');
-    await expect(unavailable).toContainText('Потребен е API клуч');
-    await unavailable.dispatchEvent('click');
-    await expect(trigger).toContainText('Claude Sonnet 5.6');
+    await expect(page.getByTestId('model-provider-label')).toHaveText([
+      'Anthropic',
+    ]);
+    await expect(
+      page.getByRole('option').filter({ hasText: 'GPT-5.4 Mini' }),
+    ).toHaveCount(0);
     await page.screenshot({
       animations: 'disabled',
-      path: 'test-results/model-selector-unavailable-desktop.png',
+      path: 'test-results/model-selector-own-key-desktop.png',
     });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ height: 900, width: 768 });
     await trigger.click();
     await page.screenshot({
       animations: 'disabled',
-      path: 'test-results/model-selector-unavailable-tablet.png',
+      path: 'test-results/model-selector-own-key-tablet.png',
     });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ height: 812, width: 375 });
     await trigger.click();
     await page.screenshot({
       animations: 'disabled',
-      path: 'test-results/model-selector-unavailable-mobile.png',
+      path: 'test-results/model-selector-own-key-mobile.png',
     });
   });
 
@@ -363,7 +359,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     }
   });
 
-  test('renders the sponsored badge and updates the quota from five to zero', async ({
+  test('updates the free questions from five to zero', async ({
     page,
   }, testInfo) => {
     let catalog = lunaCatalog(5);
@@ -402,20 +398,12 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
       });
 
       await page.goto('/');
-      const trigger = page.getByTestId('composer-model');
-      await expect(trigger).toContainText(LUNA_NAME);
-      await trigger.click();
-
-      const badge = page.getByTestId(`model-free-badge-${LUNA_ID}`);
-      await expect(badge).toContainText('Бесплатно');
-      await expect(page.getByTestId('model-quota-note')).toContainText(
-        '5 од 5',
-      );
+      const left = page.getByTestId('composer-single-model');
+      await expect(left).toContainText('5 прашања');
       await page.screenshot({
         animations: 'disabled',
         path: testInfo.outputPath('sponsored-quota-five.png'),
       });
-      await page.keyboard.press('Escape');
 
       await page.getByTestId('composer-input').fill('Провери квота');
       await page.getByTestId('composer-submit').click();
@@ -423,8 +411,8 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
         .poll(() => catalog.models[0]?.sponsored_quota?.remaining)
         .toBe(0);
 
-      await trigger.click();
-      await expect(page.getByTestId('model-quota-note')).toContainText(
+      await expect(left).toContainText('0 прашања');
+      await expect(page.getByTestId('quota-used-up')).toContainText(
         'Нема повеќе',
       );
       await page.screenshot({
@@ -480,11 +468,8 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByTestId('composer-model')).toContainText(LUNA_NAME);
-    await page.getByTestId('composer-model').click();
-    const unavailable = page.getByRole('option', { name: LUNA_OPTION_PATTERN });
-    await expect(unavailable).toHaveAttribute('aria-disabled', 'true');
-    await page.keyboard.press('Escape');
+    const single = page.getByTestId('composer-single-model');
+    await expect(single).toHaveText(LUNA_NAME);
 
     const accountTrigger = page.getByRole('button', {
       name: ACCOUNT_MENU_LABEL,
@@ -500,8 +485,9 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     ).toBeVisible();
     await page.getByRole('button', { name: 'Откажи' }).click();
     await expect(accountTrigger).toBeFocused();
-    await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId('model-quota-note')).toContainText('5 од 5');
+    await expect(page.getByTestId('composer-single-model')).toContainText(
+      '5 прашања',
+    );
   });
 
   test('does not reuse sponsored quota between authenticated session subjects', async ({
@@ -547,15 +533,16 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     });
 
     await page.goto('/');
-    await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId('model-quota-note')).toContainText('5 од 5');
-    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('composer-single-model')).toContainText(
+      '5 прашања',
+    );
 
     sessionUser = 'session-b';
     await page.reload();
     await expect.poll(() => modelRequests).toBeGreaterThan(1);
-    await page.getByTestId('composer-model').click();
-    await expect(page.getByTestId('model-quota-note')).toContainText('4 од 5');
+    await expect(page.getByTestId('composer-single-model')).toContainText(
+      '4 прашања',
+    );
   });
 });
 
