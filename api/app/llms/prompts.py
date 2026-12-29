@@ -189,6 +189,24 @@ def _language_note(
     return None
 
 
+def language_reminder(
+    question: str,
+    earlier_questions: Sequence[str] = (),
+) -> str | None:
+    """The answer's language again, for after the tool results: a long one in Macedonian
+    outweighs the note next to the question."""
+    language = asked_language([*earlier_questions, question])
+    if language is None:
+        language = albanian_or_turkish(question, margin=_SURE_MARGIN)
+    if language is None or language == "mk":
+        return None
+    name = LANGUAGE_NAMES[language]
+    return (
+        f"The tool results are in Macedonian, but the whole answer has to be in {name}, "
+        f"with days, times and places translated. {_WHOLE_ANSWER[language]}"
+    )
+
+
 def markdown_instructions(interface: ChatInterface) -> str:
     match interface:
         case "discord":

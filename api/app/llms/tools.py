@@ -14,7 +14,12 @@ from langchain.agents.middleware import (
 )
 from langchain_anthropic import ChatAnthropic
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import (
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
 from langchain_core.tools import BaseTool
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
@@ -42,18 +47,25 @@ _fallback_prompts: ContextVar[FallbackPrompts | None] = ContextVar(
     "fallback_prompts",
     default=None,
 )
+_language_reminder: ContextVar[str | None] = ContextVar(
+    "language_reminder",
+    default=None,
+)
 
 
 @contextmanager
 def agent_request_tools(
     tools: Sequence[BaseTool],
     fallback: FallbackPrompts | None = None,
+    language_reminder: str | None = None,
 ) -> Iterator[None]:
     tools_token = _request_tools.set(tuple(tools))
     fallback_token = _fallback_prompts.set(fallback)
+    reminder_token = _language_reminder.set(language_reminder)
     try:
         yield
     finally:
+        _language_reminder.reset(reminder_token)
         _fallback_prompts.reset(fallback_token)
         _request_tools.reset(tools_token)
 
@@ -154,6 +166,35 @@ class AnswerOnLastModelCall(AgentMiddleware[Any, Any, Any]):
             return await handler(request)
 
 
+class RemindOfLanguage(AgentMiddleware[Any, Any, Any]):
+    """Repeats the answer's language after the tool results, which are in Macedonian."""
+
+    def __init__(self, reminder: str) -> None:
+        super().__init__()
+        self._reminder = reminder
+
+    def _reminded(self, request: ModelRequest[Any]) -> ModelRequest[Any]:
+        if not request.messages or not isinstance(request.messages[-1], ToolMessage):
+            return request
+        return request.override(
+            messages=[*request.messages, HumanMessage(content=self._reminder)]
+        )
+
+    def wrap_model_call(
+        self,
+        request: ModelRequest[Any],
+        handler: Callable[[ModelRequest[Any]], ModelResponse[Any]],
+    ) -> ModelResponse[Any]:
+        return handler(self._reminded(request))
+
+    async def awrap_model_call(
+        self,
+        request: ModelRequest[Any],
+        handler: Callable[[ModelRequest[Any]], Awaitable[ModelResponse[Any]]],
+    ) -> ModelResponse[Any]:
+        return await handler(self._reminded(request))
+
+
 _TOOL_UNAVAILABLE = (
     "Алатката не врати одговор. Не го повторувај истото барање. Одговори со она "
     "што го знаеш од другите алатки и кажи што не можеше да провериш."
@@ -166,7 +207,9 @@ def _tool_unavailable(_error: Exception, _request: ToolCallRequest) -> str:
 
 
 def agent_middleware() -> list[AgentMiddleware[Any, Any, Any]]:
+    reminder = _language_reminder.get()
     return [
+        *([RemindOfLanguage(reminder)] if reminder else []),
         ToolCallLimitMiddleware(
             tool_name=SEARCH_TOOL_NAME,
             run_limit=MAX_SEARCHES_PER_ANSWER,
