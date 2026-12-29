@@ -26,7 +26,7 @@ _RECONNECT_MAX_SECONDS = 30.0
 _FAILED_DRAIN_RETRY_MIN_SECONDS = 0.5
 _FAILED_DRAIN_RETRY_MAX_SECONDS = 30.0
 # The container health check reads the age of this file.
-_HEARTBEAT_FILE = Path("/tmp/heartbeat")  # ruff: ignore[S108] -- fixed path shared with the health check
+_HEARTBEAT_FILE = Path("/run/embedding-worker-heartbeat")
 _HEARTBEAT_SECONDS = 30.0
 
 

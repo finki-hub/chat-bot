@@ -95,7 +95,7 @@ def _assert_embedding_worker_contract(
     healthcheck = _compose_object(worker["healthcheck"], "worker health check")
     assert healthcheck["test"] == [
         "CMD-SHELL",
-        'test -n "$$(find /tmp/heartbeat -mmin -3)"',
+        'test -n "$$(find /run/embedding-worker-heartbeat -mmin -3)"',
     ]
     assert "ports" not in worker
     assert "volumes" not in worker

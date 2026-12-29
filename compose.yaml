@@ -84,7 +84,7 @@ services:
       start_period: 120s
       test:
         - CMD-SHELL
-        - test -n "$$(find /tmp/heartbeat -mmin -3)"
+        - test -n "$$(find /run/embedding-worker-heartbeat -mmin -3)"
       timeout: 5s
     environment:
       DATABASE_POOL_MAX_SIZE: ${DATABASE_POOL_MAX_SIZE:-10}
