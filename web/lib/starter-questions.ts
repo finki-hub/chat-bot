@@ -4,61 +4,61 @@ import type { TKey } from '@/lib/i18n';
 // time of the year.
 
 const USUAL = [
-  'starter.credits',
-  'starter.tuition',
-  'starter.attempts',
   'starter.graduation',
+  'starter.credits',
+  'starter.attempts',
+  'starter.mentor',
 ] as const;
 
 const EXAMS = [
-  'starter.nextSession',
+  'starter.exams',
   'starter.examApplication',
-  'starter.room',
   'starter.attempts',
+  'starter.graduation',
 ] as const;
 
 const ENROLLMENT = [
   'starter.enroll',
   'starter.credits',
-  'starter.tuition',
   'starter.changeCourse',
+  'starter.graduation',
 ] as const;
 
-// What else the chat can look up, whatever the time of the year. A weekday
-// keeps the answer useful on weekends too.
-// The third one is cut off at the edge of a phone, which shows the row slides.
+// Questions about one course, person or room: the start is written into the
+// message field and the student adds the name.
 export const STARTER_TOPICS = [
+  {
+    key: 'course',
+    label: 'topic.course',
+    opening: 'topic.courseOpening',
+  },
+  {
+    key: 'exams',
+    label: 'topic.exams',
+    opening: 'topic.examsOpening',
+  },
   {
     key: 'consultations',
     label: 'topic.consultations',
-    question: 'topic.consultationsQuestion',
+    opening: 'topic.consultationsOpening',
   },
   {
-    key: 'payments',
-    label: 'topic.payments',
-    question: 'topic.paymentsQuestion',
-  },
-  {
-    key: 'rooms',
-    label: 'topic.rooms',
-    question: 'topic.roomsQuestion',
-  },
-  {
-    key: 'recordings',
-    label: 'topic.recordings',
-    question: 'topic.recordingsQuestion',
-  },
-  {
-    key: 'internships',
-    label: 'topic.internships',
-    question: 'topic.internshipsQuestion',
-  },
-  {
-    key: 'theses',
-    label: 'topic.theses',
-    question: 'topic.thesesQuestion',
+    key: 'room',
+    label: 'topic.room',
+    opening: 'topic.roomOpening',
   },
 ] as const;
+
+// Puts `opening` before the text, in place of another opening picked earlier.
+export const withOpening = (
+  text: string,
+  opening: string,
+  openings: readonly string[],
+): string => {
+  const former = openings.find((other) => text.startsWith(other.trimEnd()));
+
+  return opening + text.slice(former?.trimEnd().length ?? 0).trimStart();
+};
 
 type Period = {
   from: string;

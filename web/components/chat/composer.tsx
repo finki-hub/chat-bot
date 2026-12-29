@@ -1,8 +1,10 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -25,6 +27,7 @@ import {
   isSponsoredModel,
 } from '@/lib/model-catalog';
 import { questionTooLong } from '@/lib/question-length';
+import { STARTER_TOPICS, withOpening } from '@/lib/starter-questions';
 import { useHeldQuestion } from '@/lib/use-held-question';
 import { useT } from '@/lib/use-language';
 
@@ -42,6 +45,11 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   !e.nativeEvent.isComposing &&
   !(typeof matchMedia === 'function' && matchMedia(TOUCH_ONLY_QUERY).matches);
 
+export type ComposerHandle = {
+  // Writes the start of a question and leaves the cursor after it.
+  startQuestion: (opening: string) => void;
+};
+
 export type ComposerProps = {
   answerFailed?: boolean;
   availableProviders: ReadonlySet<string>;
@@ -49,6 +57,7 @@ export type ComposerProps = {
   credentialsError?: boolean;
   credentialsLoading: boolean;
   disabled?: boolean;
+  handleRef?: Ref<ComposerHandle>;
   model: string;
   models: readonly ModelDescriptor[];
   modelsError?: boolean;
@@ -228,6 +237,7 @@ export const Composer = ({
   credentialsError,
   credentialsLoading,
   disabled,
+  handleRef,
   model,
   models,
   modelsError,
@@ -244,6 +254,18 @@ export const Composer = ({
 
   const [value, setValue] = useDraft(conversationId);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      startQuestion: (opening) => {
+        const openings = STARTER_TOPICS.map((topic) => t(topic.opening));
+        // Setting the text of a field puts its cursor at the end.
+        setValue(withOpening(value, opening, openings));
+        textareaRef.current?.focus();
+      },
+    }),
+    [setValue, t, value],
+  );
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;
