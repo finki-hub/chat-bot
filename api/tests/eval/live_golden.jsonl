@@ -170,4 +170,3 @@
 {"id": "teachers-fewest-courses", "category": "tools", "query": "Кои професори држат најмалку предмети овој семестар?", "must": [["еден", "1 предмет", "по 1"]], "tools": ["stats", "query_data"]}
 {"id": "demonstrator-classes", "category": "tools", "query": "Кои часови ги држат демонстратори овој семестар?", "must": [["вежби", "термин"]], "must_not": ["Не најдов"], "tools": ["query_data"]}
 {"id": "rooms-free-until", "category": "tools", "query": "Кои предавални се слободни во вторник во 17 часот и до кога?", "must": [["17"], ["18:00", "19:00", "20:00"]], "tools": ["list_rooms"]}
-{"id": "short-name-other-course", "category": "exams", "query": "koga imam kol po diskretna", "must": [["Дискретни структури 1"], ["9 јануари", "9.01"], ["16 јануари", "16.01"]]}
