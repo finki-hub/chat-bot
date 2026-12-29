@@ -468,8 +468,7 @@ test.describe('model catalog selector (typed, mocked BFF)', () => {
     });
 
     await page.goto('/');
-    const single = page.getByTestId('composer-single-model');
-    await expect(single).toHaveText(LUNA_NAME);
+    await expect(page.getByTestId('composer-model')).toHaveText(LUNA_NAME);
 
     const accountTrigger = page.getByRole('button', {
       name: ACCOUNT_MENU_LABEL,

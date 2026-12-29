@@ -203,14 +203,17 @@ const usableGroups = (
     .map(({ models, provider }) => ({
       models: models.filter(
         (entry) =>
-          entry.id === selected || isModelAvailable(entry, availableProviders),
+          entry.id === selected ||
+          // Stays with its renewal time once the free questions run out.
+          entry.sponsored_quota !== undefined ||
+          isModelAvailable(entry, availableProviders),
       ),
       provider,
     }))
     .filter(({ models }) => models.length > 0);
 
 const SINGLE_MODEL_CLASS =
-  'shrink-0 truncate px-1.5 text-xs font-medium tabular-nums text-muted-foreground sm:px-3';
+  'max-w-40 shrink-0 truncate px-1.5 text-xs font-medium tabular-nums text-muted-foreground sm:px-3';
 
 const SingleModel = ({
   loading,
@@ -422,10 +425,17 @@ export const ComposerActions = ({
     .find((entry) => entry.id === model);
   const quota = selectedQuota(selectedModel, showModelPlaceholder);
   const shownGroups = usableGroups(groups, availableProviders, model);
+  const [onlyModel, ...otherModels] = shownGroups.flatMap(
+    (group) => group.models,
+  );
+  // The menu also says why a lone model cannot be used.
   const menuShown =
     modelsLoading !== true &&
     (showModelPlaceholder ||
-      shownGroups.flatMap((group) => group.models).length > 1);
+      onlyModel === undefined ||
+      otherModels.length > 0 ||
+      (quota === undefined &&
+        !isModelAvailable(onlyModel, availableProviders)));
   const mandatoryReasoning = isReasoningMandatoryModel(model);
   const reasoningEnabled = isReasoningEnabledForModel(model, reasoning);
   return (

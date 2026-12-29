@@ -325,4 +325,33 @@ describe('ComposerActions web search', () => {
 
     expect(screen.getByTestId('composer-web-search')).toBeDisabled();
   });
+
+  it('keeps the used-up free model next to an own-key one', async () => {
+    const props = createProps('unavailable');
+    render(
+      <ComposerActions
+        {...props}
+        availableProviders={new Set(['google'])}
+        model={GEMINI_ID}
+      />,
+    );
+
+    await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
+
+    expect(
+      screen.getByRole('option', { name: LUNA_NAME_PATTERN }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the menu when the only model cannot be used', () => {
+    const props = oneUsableModel();
+    render(
+      <ComposerActions
+        {...props}
+        groups={props.groups.slice(1)}
+      />,
+    );
+
+    expect(screen.getByTestId(MODEL_TESTID)).toBeInTheDocument();
+  });
 });

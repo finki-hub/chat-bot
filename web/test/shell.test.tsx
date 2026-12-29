@@ -974,7 +974,7 @@ describe('ChatPage persistence', () => {
     renderChatPage();
 
     await waitFor(() => {
-      expect(screen.getByTestId('composer-single-model')).toHaveTextContent(
+      expect(screen.getByTestId('composer-model')).toHaveTextContent(
         'Claude Sonnet 5.6',
       );
     });
