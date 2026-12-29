@@ -79,6 +79,8 @@ def test_the_traceback_of_a_failed_request_has_its_id(capsys):
 
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
+        # A request sent before the server is up waits for it.
+        listener.listen()
         server = uvicorn.Server(uvicorn.Config(app, log_config=None))
         thread = threading.Thread(target=server.run, args=([listener],))
         thread.start()
