@@ -11,7 +11,7 @@ import { AnswerMarkdown } from '@/components/chat/answer-markdown';
 import { ChatWidgets } from '@/components/chat/chat-widgets';
 import { CitationProvider } from '@/components/chat/citations';
 import { MessageFooter } from '@/components/chat/message-footer';
-import { ReasoningDisclosure } from '@/components/chat/reasoning-disclosure';
+import { ReasoningLine } from '@/components/chat/reasoning-line';
 import { SearchStepper } from '@/components/chat/search-stepper';
 import {
   type FinishedReasoning,
@@ -684,10 +684,7 @@ const reasoningState = ({
   return {
     finished:
       !streaming && hasReasoning
-        ? {
-            durationMs: message.metadata?.diagnostics?.thinkingMs,
-            text: reasoningText,
-          }
+        ? { durationMs: message.metadata?.diagnostics?.thinkingMs }
         : undefined,
     // Reasoning streaming right now has its own live label, so the wait line steps aside.
     live: Boolean(pending) && message.parts.at(-1)?.type === 'reasoning',
@@ -776,13 +773,11 @@ export const AssistantMessage = ({
   const diagnostics = message.metadata?.diagnostics;
   const sources = message.metadata?.sources ?? [];
   const fullAnswer = answerText(message) ?? '';
-  // One instance for the whole stream, so it keeps its place and toggle state.
   const reasoning =
     reasoningText.length > 0 ? (
-      <ReasoningDisclosure
+      <ReasoningLine
         durationMs={diagnostics?.thinkingMs}
         streaming={reasoningStreaming}
-        text={reasoningText}
       />
     ) : null;
 
@@ -793,7 +788,7 @@ export const AssistantMessage = ({
         text={fullAnswer}
       >
         <MessageContent className="w-full">
-          {/* Once the answer is visible, reasoning collapses to a toggle above it. */}
+          {/* Once the answer is visible, reasoning is one line above it. */}
           {!withToolCalls && answerVisible ? reasoning : null}
           {withToolCalls ? (
             <InterleavedParts

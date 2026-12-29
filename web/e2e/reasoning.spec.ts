@@ -87,7 +87,7 @@ const startTimedStream = (
   });
 
 test.describe('reasoning streaming (mocked BFF)', () => {
-  test('keeps streamed reasoning collapsed until opened', async ({ page }) => {
+  test('says that the model thinks, without its notes', async ({ page }) => {
     const chatServer = await startTimedStream([
       {
         atMs: 0,
@@ -131,21 +131,16 @@ test.describe('reasoning streaming (mocked BFF)', () => {
       await page.getByTestId('composer-input').fill('Каде е ФИНКИ?');
       await page.getByTestId('composer-input').press('Enter');
 
-      // Mid-stream, before any answer text, reasoning is a collapsed live toggle.
+      // Mid-stream, before any answer text, a live line says so.
       await expect(page.getByTestId('reasoning')).toBeVisible();
       await expect(page.getByTestId('answer-text')).toHaveCount(0);
-      await expect(page.getByTestId('reasoning-panel')).toHaveCount(0);
 
-      // It stays collapsed when the answer arrives, until the user opens it.
       await expect(page.getByTestId('answer-text')).toContainText(
         'ФИНКИ е во Скопје',
       );
-      await expect(page.getByTestId('reasoning-panel')).toHaveCount(0);
 
-      await page.getByTestId('reasoning').getByRole('button').click();
-      await expect(page.getByTestId('reasoning-panel')).toContainText(
-        'чекор еден… и чекор два.',
-      );
+      await expect(page.getByTestId('reasoning')).toHaveText('Размислување');
+      await expect(page.getByText('чекор еден')).toHaveCount(0);
     } finally {
       await chatServer.close();
     }
@@ -236,11 +231,12 @@ test.describe('reasoning streaming (mocked BFF)', () => {
     await expect(
       page.getByText('Stored answer', { exact: true }),
     ).toBeVisible();
-    await page.getByTestId('reasoning').getByRole('button').click();
-    await expect(page.getByTestId('reasoning-panel')).toContainText(
-      'Stored reasoning',
+    await expect(page.getByTestId('reasoning')).toHaveText(
+      'Размислување · 400 мс',
     );
     await page.getByTestId('answer-details').click();
+    await expect(page.getByText(RESPONSE_ID)).toBeHidden();
+    await page.getByText('Технички детали').click();
     await expect(page.getByText(RESPONSE_ID)).toBeVisible();
   });
 });

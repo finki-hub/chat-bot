@@ -66,7 +66,7 @@ const MACEDONIAN: readonly Exchange[] = [
   },
   {
     answer:
-      'Студентската служба е во зградата на ТМФ, до кабинетот 117. Работи секој работен ден од 09:00 до 12:00 часот.',
+      'Студентската служба е во зградата на ТМФ, до лабораторијата 117. Работи секој работен ден од 09:00 до 12:00 часот.',
     question: 'Каде се наоѓа студентската служба и кое е работното време?',
     source: { title: 'Студентска служба', type: 'прашање' },
   },
@@ -144,7 +144,7 @@ const ENGLISH: readonly Exchange[] = [
   },
   {
     answer:
-      'The student office is in the ТМФ building, next to office 117. It is open every working day from 09:00 to 12:00.',
+      'The student office is in the ТМФ building, next to lab 117. It is open every working day from 09:00 to 12:00.',
     question: 'Where is the student office and when is it open?',
     source: { title: 'Студентска служба', type: 'FAQ' },
   },
@@ -181,7 +181,7 @@ const ALBANIAN: readonly Exchange[] = [
   },
   {
     answer:
-      'Shërbimi i studentëve është në ndërtesën e ТМФ, pranë kabinetit 117. Punon çdo ditë pune nga ora 09:00 deri në 12:00.',
+      'Shërbimi i studentëve është në ndërtesën e ТМФ, pranë laboratorit 117. Punon çdo ditë pune nga ora 09:00 deri në 12:00.',
     question: 'Ku ndodhet shërbimi i studentëve dhe kur punon?',
     source: { title: 'Студентска служба', type: 'pyetje' },
   },
@@ -217,7 +217,7 @@ const TURKISH: readonly Exchange[] = [
   },
   {
     answer:
-      'Öğrenci işleri ТМФ binasında, 117 numaralı odanın yanında. Her iş günü 09.00-12.00 arasında açık.',
+      'Öğrenci işleri ТМФ binasında, 117 numaralı laboratuvarın yanında. Her iş günü 09.00-12.00 arasında açık.',
     question: 'Öğrenci işleri nerede ve ne zaman açık?',
     source: { title: 'Студентска служба', type: 'soru' },
   },

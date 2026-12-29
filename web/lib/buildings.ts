@@ -336,20 +336,3 @@ export const googleMapsUrl = (building: Building): string =>
 // of its zoom 18 tiles. A new or moved building needs a new one.
 export const mapPictureUrl = (building: Building): string =>
   `/maps/${building.googleCid}.webp`;
-
-// OpenStreetMap's embeddable map around the building, with its pin.
-export const embedMapUrl = (building: Building, compact = false): string => {
-  const lonSpan = 0.0025;
-  // A lower map needs a lower area, or it zooms out to fit.
-  const latSpan = compact ? 0.0007 : 0.0012;
-  const bbox = [
-    building.lon - lonSpan,
-    building.lat - latSpan,
-    building.lon + lonSpan,
-    building.lat + latSpan,
-  ]
-    .map((value) => value.toFixed(6))
-    .join(',');
-
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${building.lat.toFixed(6)},${building.lon.toFixed(6)}`;
-};

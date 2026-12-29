@@ -316,6 +316,7 @@ test.describe('chat streaming (mocked BFF)', () => {
     await expect(
       page.getByRole('dialog', { name: DETAILS_LABEL }),
     ).toContainText(TOTAL_DURATION_PATTERN);
+    await page.getByText('Технички детали').click();
     await expect(page.getByText('trace ID')).toBeVisible();
     await expect(page.getByText(RESPONSE_ID)).toBeVisible();
     await expect(page.getByText('рерангирање врски')).toBeVisible();
