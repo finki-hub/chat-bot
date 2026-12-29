@@ -1,8 +1,10 @@
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -18,18 +20,24 @@ import { LengthNotice } from '@/components/chat/length-notice';
 import { QueuedNotice } from '@/components/chat/queued-notice';
 import { analytics } from '@/lib/analytics';
 import { useDraft } from '@/lib/composer-drafts';
-import { type Translate } from '@/lib/i18n';
+import { type Translate, translators } from '@/lib/i18n';
 import {
   groupModelsByProvider,
   isModelAvailable,
   isSponsoredModel,
 } from '@/lib/model-catalog';
 import { questionTooLong } from '@/lib/question-length';
+import { STARTER_TOPICS, withOpening } from '@/lib/starter-questions';
 import { useHeldQuestion } from '@/lib/use-held-question';
 import { useT } from '@/lib/use-language';
 
 const TYPEAHEAD_CONTROL_SELECTOR =
   'input, textarea, select, [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="tree"], [role="treeitem"]';
+
+// In every language, since a draft outlives a change of language.
+const OPENINGS = Object.values(translators).flatMap((translate) =>
+  STARTER_TOPICS.map((topic) => translate(topic.opening)),
+);
 
 // Touch keyboards have no Shift+Enter, so Enter adds a line there and the
 // send button submits. A tablet with a trackpad or mouse attached hovers, so
@@ -42,6 +50,11 @@ const submitsOnEnter = (e: KeyboardEvent<HTMLTextAreaElement>): boolean =>
   !e.nativeEvent.isComposing &&
   !(typeof matchMedia === 'function' && matchMedia(TOUCH_ONLY_QUERY).matches);
 
+export type ComposerHandle = {
+  // Writes the start of a question and leaves the cursor after it.
+  startQuestion: (opening: string) => void;
+};
+
 export type ComposerProps = {
   answerFailed?: boolean;
   availableProviders: ReadonlySet<string>;
@@ -49,6 +62,7 @@ export type ComposerProps = {
   credentialsError?: boolean;
   credentialsLoading: boolean;
   disabled?: boolean;
+  handleRef?: Ref<ComposerHandle>;
   model: string;
   models: readonly ModelDescriptor[];
   modelsError?: boolean;
@@ -228,6 +242,7 @@ export const Composer = ({
   credentialsError,
   credentialsLoading,
   disabled,
+  handleRef,
   model,
   models,
   modelsError,
@@ -244,6 +259,18 @@ export const Composer = ({
 
   const [value, setValue] = useDraft(conversationId);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      startQuestion: (opening) => {
+        setValue(withOpening(value, opening, OPENINGS));
+        textareaRef.current?.focus();
+        // A new text puts the cursor at its end by itself, the same text does not.
+        textareaRef.current?.setSelectionRange(value.length, value.length);
+      },
+    }),
+    [setValue, value],
+  );
   const isBusy = status === 'streaming' || status === 'submitted';
   const groups = useMemo(() => groupModelsByProvider(models), [models]);
   const noModels = models.length === 0;

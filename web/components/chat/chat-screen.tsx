@@ -11,7 +11,7 @@ import {
 
 import type { Translate } from '@/lib/i18n';
 
-import { Composer } from '@/components/chat/composer';
+import { Composer, type ComposerHandle } from '@/components/chat/composer';
 import { ConversationContextBar } from '@/components/chat/conversation-context-bar';
 import { ServiceBanner } from '@/components/chat/service-banner';
 import { Thread } from '@/components/chat/thread';
@@ -115,6 +115,7 @@ const ChatWorkspace = () => {
     }>(null);
   const credentialReturnFocusRef = useRef<HTMLElement | null>(null);
   const sidebarTriggerRef = useRef<HTMLButtonElement>(null);
+  const composerRef = useRef<ComposerHandle>(null);
 
   const showCredentialSettings = useCallback(
     (returnFocusTarget: HTMLElement | null) => {
@@ -414,6 +415,9 @@ const ChatWorkspace = () => {
                   }
             }
             onRetry={unavailable ? undefined : retry}
+            onStartQuestion={(opening) => {
+              composerRef.current?.startQuestion(opening);
+            }}
             queuedQuestion={queuedQuestion}
             renderActions={renderActions}
             resumable={resumable}
@@ -429,6 +433,7 @@ const ChatWorkspace = () => {
             credentialsError={credentialsError}
             credentialsLoading={credentialsLoading}
             disabled={unavailable}
+            handleRef={composerRef}
             model={model}
             models={modelList}
             modelsError={modelsError}

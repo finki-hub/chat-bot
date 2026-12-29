@@ -11,8 +11,6 @@ const FIRST_SUGGESTION = translators
   .mk(starterQuestions(localToday())[0] ?? 'starter.credits')
   .replaceAll('\u{A0}', ' ');
 
-const INTERNSHIPS = 'Пракса: Кои компании нудат пракса?';
-
 describe('Thread suggestions', () => {
   it('shows suggestions when picking is available', () => {
     render(
@@ -28,19 +26,22 @@ describe('Thread suggestions', () => {
     ).toBeInTheDocument();
   });
 
-  it('asks the ready question of a tapped topic', async () => {
+  it('starts the question of a tapped topic without asking it', async () => {
     const onPick = vi.fn<(text: string) => void>();
+    const onStart = vi.fn<(opening: string) => void>();
     render(
       <Thread
         messages={[]}
         onPickSuggestion={onPick}
+        onStartQuestion={onStart}
         status="ready"
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: INTERNSHIPS }));
+    await userEvent.click(screen.getByRole('button', { name: 'Просторија…' }));
 
-    expect(onPick).toHaveBeenCalledWith('Кои компании нудат пракса?');
+    expect(onStart).toHaveBeenCalledWith('Каде е просторијата ');
+    expect(onPick).not.toHaveBeenCalled();
   });
 
   it('does not greet while an opened conversation loads', () => {

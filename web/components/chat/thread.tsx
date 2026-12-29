@@ -1,11 +1,9 @@
 import {
-  BriefcaseBusiness,
-  CreditCard,
+  BookOpen,
+  CalendarCheck,
   DoorOpen,
-  GraduationCap,
   History,
   Users,
-  Video,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -61,6 +59,8 @@ export type ThreadProps = {
   onManageCredentials?: (returnFocusTarget: HTMLElement) => void;
   onPickSuggestion?: (text: string) => unknown;
   onRetry?: () => void;
+  // Writes the start of a question into the message field.
+  onStartQuestion?: (opening: string) => void;
   // The last question that waited for an answer to finish before it was sent.
   queuedQuestion?: string;
   renderActions?: (message: MyUIMessage) => ReactNode;
@@ -82,18 +82,15 @@ const CHIP =
   'group rounded-xl border border-border bg-card/60 px-4 py-3 text-left text-pretty text-sm text-foreground/90 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-card hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const TOPIC_ICONS = {
   consultations: Users,
-  internships: BriefcaseBusiness,
-  payments: CreditCard,
-  recordings: Video,
-  rooms: DoorOpen,
-  theses: GraduationCap,
+  course: BookOpen,
+  exams: CalendarCheck,
+  room: DoorOpen,
 } as const;
 const MESSAGE_ENTRANCE =
   'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500';
 
-// One tap asks a ready question about something the chat can look up. On phones
-// the topics slide in one row, so they fit above the composer.
-const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => {
+// One tap starts a question that only needs a name.
+const StarterTopics = ({ onPick }: { onPick: (opening: string) => void }) => {
   const t = useT();
 
   return (
@@ -106,29 +103,26 @@ const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => {
       </p>
       <ul
         aria-labelledby="starter-topics"
-        className="flex max-w-full gap-2 flex-wrap justify-center max-sm:pointer-coarse:w-full max-sm:pointer-coarse:flex-nowrap max-sm:pointer-coarse:justify-start max-sm:pointer-coarse:overflow-x-auto max-sm:pointer-coarse:p-1 max-sm:pointer-coarse:[scrollbar-width:none]"
+        className="flex max-w-full flex-wrap justify-center gap-2"
       >
         {STARTER_TOPICS.map(({ key, ...topic }) => {
-          const label = t(topic.label);
-          const question = t(topic.question);
+          const opening = t(topic.opening);
           const Icon = TOPIC_ICONS[key];
 
           return (
             <li key={key}>
               <button
-                aria-label={`${label}: ${question}`}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
                 onClick={() => {
-                  onPick(question);
+                  onPick(opening);
                 }}
-                title={question}
                 type="button"
               >
                 <Icon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted-foreground"
                 />
-                {label}
+                {t(topic.label)}
               </button>
             </li>
           );
@@ -142,9 +136,11 @@ const StarterTopics = ({ onPick }: { onPick: (text: string) => void }) => {
 // briefly blank or half-built.
 const Welcome = ({
   onPick,
+  onStartQuestion,
   resumable,
 }: {
   onPick?: (text: string) => void;
+  onStartQuestion?: (opening: string) => void;
   resumable?: ResumableConversation;
 }) => {
   const t = useT();
@@ -203,7 +199,9 @@ const Welcome = ({
           </span>
         </button>
       ) : null}
-      {onPick ? <StarterTopics onPick={onPick} /> : null}
+      {onPick && onStartQuestion ? (
+        <StarterTopics onPick={onStartQuestion} />
+      ) : null}
     </div>
   );
 };
@@ -215,6 +213,7 @@ type ThreadEmptyStateProps = Pick<
   | 'onManageCredentials'
   | 'onPickSuggestion'
   | 'onRetry'
+  | 'onStartQuestion'
   | 'resumable'
   | 'retryPending'
 >;
@@ -246,6 +245,7 @@ const ThreadEmptyState = ({
   onManageCredentials,
   onPickSuggestion,
   onRetry,
+  onStartQuestion,
   resumable,
   retryPending,
 }: ThreadEmptyStateProps) => {
@@ -255,6 +255,7 @@ const ThreadEmptyState = ({
     ) : (
       <Welcome
         onPick={onPickSuggestion}
+        onStartQuestion={onStartQuestion}
         resumable={resumable}
       />
     );
@@ -369,6 +370,7 @@ export const Thread = ({
   onManageCredentials,
   onPickSuggestion,
   onRetry,
+  onStartQuestion,
   queuedQuestion,
   renderActions,
   resumable,
@@ -488,6 +490,7 @@ export const Thread = ({
             onManageCredentials={onManageCredentials}
             onPickSuggestion={onPickSuggestion}
             onRetry={onRetry}
+            onStartQuestion={onStartQuestion}
             resumable={resumable}
             retryPending={retryPending}
           />
