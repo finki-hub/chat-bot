@@ -18,6 +18,7 @@ from app.llms.prompts import (
     AGENT_WEB_SEARCH_PROMPT,
     DEFAULT_AGENT_SYSTEM_PROMPT,
     build_user_agent_prompt,
+    language_reminder,
     markdown_instructions,
     to_history_messages,
 )
@@ -185,7 +186,8 @@ async def handle_chat(
             ),
         )
 
-    with agent_request_tools(tools, fallback):
+    reminder = language_reminder(payload.query, earlier_questions)
+    with agent_request_tools(tools, fallback, reminder):
         # Only point the model at MCP tools the server provides.
         available = await _tool_names()
         if ANNOUNCEMENTS_TOOL_NAME in available:
