@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import signal
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import anyio
 import pytest
@@ -253,6 +254,45 @@ def test_worker_reconnects_and_runs_a_new_full_scan_after_listener_termination()
             assert state.events.count("drain") == 2
             assert first.closed
             assert state.events.index("listen", 1) < state.events.index("drain", 1)
+            task_group.cancel_scope.cancel()
+
+    anyio.run(run)
+
+
+def test_worker_beats_only_while_the_listener_is_connected(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    heartbeat = tmp_path / "heartbeat"
+    heartbeat.touch()
+    monkeypatch.setattr(worker, "_HEARTBEAT_FILE", heartbeat)
+    monkeypatch.setattr(worker, "_HEARTBEAT_SECONDS", 0.01)
+
+    async def run() -> None:
+        state = ResourceState()
+        listener = FakeListener(state)
+        reconnecting = anyio.Event()
+        dependencies = _dependencies(state, FakeDatabase(state), [listener])
+
+        async def wait_to_reconnect(_delay: float) -> None:
+            reconnecting.set()
+            await anyio.sleep_forever()
+
+        async with anyio.create_task_group() as task_group:
+            task_group.start_soon(
+                worker.run_worker,
+                replace(dependencies, reconnect_delay=wait_to_reconnect),
+            )
+            await _wait_for_drains(state, 1)
+            await anyio.sleep(0.05)
+            assert heartbeat.exists()
+
+            listener.terminate()
+            await reconnecting.wait()
+            await anyio.sleep(0.03)
+            heartbeat.unlink()
+            await anyio.sleep(0.05)
+            assert not heartbeat.exists()
             task_group.cancel_scope.cancel()
 
     anyio.run(run)

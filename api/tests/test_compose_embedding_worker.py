@@ -92,7 +92,11 @@ def _assert_embedding_worker_contract(
     database_dependency = _compose_object(depends_on["db"], "database dependency")
     assert database_dependency["condition"] == "service_healthy"
     assert worker["restart"] == "unless-stopped"
-    assert worker["healthcheck"] == {"disable": True}
+    healthcheck = _compose_object(worker["healthcheck"], "worker health check")
+    assert healthcheck["test"] == [
+        "CMD-SHELL",
+        'test -n "$$(find /tmp/heartbeat -mmin -3)"',
+    ]
     assert "ports" not in worker
     assert "volumes" not in worker
     assert "working_dir" not in worker

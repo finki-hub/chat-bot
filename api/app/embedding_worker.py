@@ -1,8 +1,10 @@
+import asyncio
 import logging
 import signal
-from collections.abc import Awaitable, Callable
-from contextlib import suppress
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
@@ -23,6 +25,9 @@ _RECONNECT_MIN_SECONDS = 0.5
 _RECONNECT_MAX_SECONDS = 30.0
 _FAILED_DRAIN_RETRY_MIN_SECONDS = 0.5
 _FAILED_DRAIN_RETRY_MAX_SECONDS = 30.0
+# The container health check reads the age of this file.
+_HEARTBEAT_FILE = Path("/tmp/heartbeat")  # ruff: ignore[S108] -- fixed path shared with the health check
+_HEARTBEAT_SECONDS = 30.0
 
 
 class WorkerDatabase(Protocol):
@@ -173,6 +178,32 @@ async def _close_listener(listener: ListenerConnection) -> None:
         await listener.close()
 
 
+def _clear_heartbeat() -> None:
+    """Remove the file that a restarted container keeps from its last run."""
+    _HEARTBEAT_FILE.unlink(missing_ok=True)
+
+
+def _touch_heartbeat() -> None:
+    with suppress(OSError):
+        _HEARTBEAT_FILE.touch()
+
+
+async def _beat() -> None:
+    while True:
+        _touch_heartbeat()
+        await asyncio.sleep(_HEARTBEAT_SECONDS)
+
+
+@contextmanager
+def _heartbeat() -> Iterator[None]:
+    """Keep the heartbeat file fresh while the listener is connected."""
+    task = asyncio.create_task(_beat())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
 async def _run_listener_session(
     dependencies: WorkerDependencies,
     listener: ListenerConnection,
@@ -219,7 +250,8 @@ async def _run_listener_forever(dependencies: WorkerDependencies) -> None:
         listener: ListenerConnection | None = None
         try:
             listener = await dependencies.connect_listener(dependencies.database_url)
-            await _run_listener_session(dependencies, listener)
+            with _heartbeat():
+                await _run_listener_session(dependencies, listener)
             delay = _RECONNECT_MIN_SECONDS
         except (InterfaceError, OSError, PostgresError) as error:
             logger.warning(
@@ -236,6 +268,7 @@ async def _run_listener_forever(dependencies: WorkerDependencies) -> None:
 
 async def run_worker(dependencies: WorkerDependencies) -> None:
     """Run migrations, own process resources, and serve durable dirty-work wakeups."""
+    _clear_heartbeat()
     try:
         await dependencies.database.init()
         await dependencies.database.run_migrations()

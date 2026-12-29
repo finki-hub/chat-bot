@@ -1,6 +1,8 @@
 import sys
 from logging.config import dictConfig
 
+from app.utils.request_id import RequestIdFilter
+
 
 def setup_logging(level: str = "INFO") -> None:
     """
@@ -11,13 +13,17 @@ def setup_logging(level: str = "INFO") -> None:
         "disable_existing_loggers": False,
         "formatters": {
             "default": {
-                "format": "%(asctime)s [%(levelname)s] %(message)s",
+                "format": "%(asctime)s [%(levelname)s] [%(request_id)s] %(message)s",
                 "datefmt": "%Y-%m-%d %H:%M:%S",
             },
+        },
+        "filters": {
+            "request_id": {"()": RequestIdFilter},
         },
         "handlers": {
             "console": {
                 "class": "logging.StreamHandler",
+                "filters": ["request_id"],
                 "formatter": "default",
                 "stream": sys.stdout,
             },
