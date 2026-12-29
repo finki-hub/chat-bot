@@ -260,8 +260,8 @@ const SingleModel = ({
       title={quotaSentence(t, quota)}
     >
       <span aria-hidden="true">
-        <span className="max-[374px]:hidden">{fill(questions, count)}</span>
-        <span className="min-[375px]:hidden">
+        <span className="max-[389px]:hidden">{fill(questions, count)}</span>
+        <span className="min-[390px]:hidden">
           {fill(t('composer.quotaLeft'), count)}
         </span>
       </span>
