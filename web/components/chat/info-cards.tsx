@@ -487,13 +487,7 @@ const DARK_MAP =
 
 // A live map catches the finger while scrolling, and its credits cover a good
 // part of it.
-const MapPicture = ({
-  building,
-  compact,
-}: {
-  building: Building;
-  compact: boolean;
-}) => (
+const MapPicture = ({ building }: { building: Building }) => (
   <a
     // The same address is under the map or in the answer, as a named link.
     aria-hidden="true"
@@ -505,11 +499,7 @@ const MapPicture = ({
   >
     <img
       alt=""
-      className={cn(
-        'h-36 w-full rounded-md object-cover',
-        !compact && 'sm:h-56',
-        DARK_MAP,
-      )}
+      className={cn('h-36 w-full rounded-md object-cover', DARK_MAP)}
       height={240}
       loading="lazy"
       src={mapPictureUrl(building)}
@@ -519,22 +509,13 @@ const MapPicture = ({
   </a>
 );
 
-const BuildingCard = ({
-  building,
-  compact = false,
-}: {
-  building: Building;
-  compact?: boolean;
-}) => {
+const BuildingCard = ({ building }: { building: Building }) => {
   const t = useT();
 
   return (
     <li className="flex min-w-0 flex-col gap-2 p-3">
       <span className="text-sm font-semibold">{t(building.nameKey)}</span>
-      <MapPicture
-        building={building}
-        compact={compact}
-      />
+      <MapPicture building={building} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <ExternalLinkText
           href={googleMapsUrl(building)}
@@ -587,7 +568,6 @@ export const RoomCards = ({
           {buildings.map((building) => (
             <BuildingCard
               building={building}
-              compact
               key={building.code}
             />
           ))}
