@@ -175,6 +175,8 @@ export const en: Record<keyof typeof mk, string> = {
   'composer.queuedCancel': 'Cancel sending',
   'composer.quotaLeft': '{count} left',
   'composer.quotaNone': 'No free questions left for today.',
+  'composer.quotaQuestions': '{count} questions',
+  'composer.quotaQuestionsOne': '{count} question',
   'composer.quotaRenewal': 'They renew at {time}.',
   'composer.reasoning': 'Reasoning',
   'composer.send': 'Send',

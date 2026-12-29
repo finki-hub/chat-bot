@@ -14,6 +14,11 @@ const LONG_MODEL_CATALOG = {
       name: LONG_MODEL_NAME,
       provider: 'anthropic',
     },
+    {
+      id: 'claude-haiku-5-5',
+      name: 'Claude Haiku 5.5',
+      provider: 'anthropic',
+    },
   ],
   source: 'live',
   version: 1,

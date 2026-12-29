@@ -227,11 +227,9 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
       });
 
       await page.goto('/');
-      await page.getByTestId('composer-model').click();
-      await expect(page.getByTestId('model-quota-note')).toContainText(
-        '5 од 5',
+      await expect(page.getByTestId('composer-single-model')).toContainText(
+        '5 прашања',
       );
-      await page.keyboard.press('Escape');
       await page
         .getByTestId('composer-input')
         .fill('Резимирај ми го условот за запишување.');
@@ -265,9 +263,8 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
       await expect(page.getByTestId('answer-text').last()).toContainText(
         `${FIRST_TOKEN}${FINAL_TOKEN}`,
       );
-      await page.getByTestId('composer-model').click();
-      await expect(page.getByTestId('model-quota-note')).toContainText(
-        '5 од 5',
+      await expect(page.getByTestId('composer-single-model')).toContainText(
+        '5 прашања',
       );
       await page.screenshot({
         animations: 'disabled',
@@ -350,11 +347,9 @@ test.describe('resumable chat lifecycle (mocked BFF)', () => {
       });
 
       await page.goto('/');
-      await page.getByTestId('composer-model').click();
-      await expect(page.getByTestId('model-quota-note')).toContainText(
-        '5 од 5',
+      await expect(page.getByTestId('composer-single-model')).toContainText(
+        '5 прашања',
       );
-      await page.keyboard.press('Escape');
       await page.getByTestId('composer-input').fill('Започни долг одговор.');
       await page.getByTestId('composer-input').press('Enter');
       await expect(page.getByTestId('answer-text')).toContainText(STOP_TOKEN);

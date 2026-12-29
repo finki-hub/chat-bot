@@ -178,6 +178,8 @@ export const sq: Record<keyof typeof mk, string> = {
   'composer.queuedCancel': 'Anulo dërgimin',
   'composer.quotaLeft': 'edhe {count}',
   'composer.quotaNone': 'Nuk ka më pyetje falas për sot.',
+  'composer.quotaQuestions': '{count} pyetje',
+  'composer.quotaQuestionsOne': '{count} pyetje',
   'composer.quotaRenewal': 'Rinovohen në {time}.',
   'composer.reasoning': 'Arsyetimi',
   'composer.send': 'Dërgo',

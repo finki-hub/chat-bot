@@ -14,6 +14,7 @@ import { useUiStore } from '@/lib/ui-store';
 const LUNA_ID = 'gpt-6-luna';
 const LUNA_NAME = 'GPT-6 Luna';
 const LUNA_OPTION_NAME = /GPT-6 Luna.*Бесплатно/u;
+const LUNA_NAME_PATTERN = /Luna/u;
 const GEMINI_ID = 'gemini-helium';
 const GEMINI_NAME = 'Gemini Helium';
 const GEMINI_OPTION_NAME = /Gemini Helium.*Бесплатно/u;
@@ -48,6 +49,18 @@ const createProps = (
         },
       ],
       provider: model.provider,
+    },
+    // A second usable model, since the menu is left out for one.
+    {
+      models: [
+        {
+          availability: 'sponsored',
+          id: 'other-model',
+          name: 'Друг модел',
+          provider: 'ollama',
+        },
+      ],
+      provider: 'ollama',
     },
   ],
   isBusy: false,
@@ -143,7 +156,9 @@ describe('ComposerActions Luna availability', () => {
       await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
 
       expect(screen.getByTestId('model-quota-note')).toHaveTextContent(usedUp);
-      expect(screen.getByRole('option')).toHaveAccessibleDescription(usedUp);
+      expect(
+        screen.getByRole('option', { name: LUNA_NAME_PATTERN }),
+      ).toHaveAccessibleDescription(usedUp);
     },
   );
 
@@ -190,6 +205,67 @@ describe('ComposerActions Luna availability', () => {
     expect(option).toHaveTextContent('Бесплатно');
     expect(option).not.toHaveTextContent('Luna');
     expect(option).not.toHaveTextContent('OpenAI');
+  });
+});
+
+const oneUsableModel = (): ComposerActionsProps => {
+  const props = createProps('sponsored');
+  const locked = {
+    availability: 'byok',
+    id: GEMINI_ID,
+    name: GEMINI_NAME,
+    provider: 'google',
+  } as const;
+
+  return {
+    ...props,
+    groups: [
+      ...props.groups.slice(0, 1),
+      { models: [locked], provider: 'google' },
+    ],
+  };
+};
+
+describe('ComposerActions with one usable model', () => {
+  it('shows only the questions left, without a menu', () => {
+    render(<ComposerActions {...oneUsableModel()} />);
+
+    expect(screen.queryByTestId(MODEL_TESTID)).not.toBeInTheDocument();
+    expect(screen.getByTestId('composer-single-model')).toHaveTextContent(
+      'Уште 8 од 10 бесплатни прашања. Се обновуваат во 01:00.',
+    );
+    expect(screen.getByText('Размислување')).not.toHaveClass('hidden');
+    expect(screen.getByText('Веб')).not.toHaveClass('hidden');
+  });
+
+  it('lists the models of a saved key and no others', async () => {
+    const props = oneUsableModel();
+    render(
+      <ComposerActions
+        {...props}
+        availableProviders={new Set(['google'])}
+        groups={[
+          ...props.groups,
+          {
+            models: [
+              {
+                availability: 'byok',
+                id: GLM_ID,
+                name: 'GLM 5.4',
+                provider: 'openrouter',
+              },
+            ],
+            provider: 'openrouter',
+          },
+        ]}
+      />,
+    );
+
+    await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
+
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toStrictEqual(['GPT-6 LunaБесплатно', GEMINI_NAME]);
   });
 });
 
@@ -248,5 +324,34 @@ describe('ComposerActions web search', () => {
     );
 
     expect(screen.getByTestId('composer-web-search')).toBeDisabled();
+  });
+
+  it('keeps the used-up free model next to an own-key one', async () => {
+    const props = createProps('unavailable');
+    render(
+      <ComposerActions
+        {...props}
+        availableProviders={new Set(['google'])}
+        model={GEMINI_ID}
+      />,
+    );
+
+    await userEvent.setup().click(screen.getByTestId(MODEL_TESTID));
+
+    expect(
+      screen.getByRole('option', { name: LUNA_NAME_PATTERN }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the menu when the only model cannot be used', () => {
+    const props = oneUsableModel();
+    render(
+      <ComposerActions
+        {...props}
+        groups={props.groups.slice(1)}
+      />,
+    );
+
+    expect(screen.getByTestId(MODEL_TESTID)).toBeInTheDocument();
   });
 });

@@ -6,7 +6,14 @@ import { useUiStore } from '@/lib/ui-store';
 import { useT } from '@/lib/use-language';
 
 // Off by default; the choice is remembered like the model and reasoning.
-export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
+export const WebSearchChip = ({
+  disabled,
+  labelled,
+}: {
+  disabled: boolean;
+  // Phones have room for the word only without the model menu.
+  labelled: boolean;
+}) => {
   const t = useT();
 
   const webSearch = useUiStore((s) => s.webSearch);
@@ -16,7 +23,7 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
     <Button
       aria-label={t('composer.webSearchHint')}
       aria-pressed={webSearch}
-      className={composerToggleClass(webSearch)}
+      className={composerToggleClass(webSearch, labelled)}
       data-testid="composer-web-search"
       disabled={disabled}
       onClick={() => {
@@ -31,7 +38,9 @@ export const WebSearchChip = ({ disabled }: { disabled: boolean }) => {
         aria-hidden="true"
         className="size-3.5"
       />
-      <span className="hidden roomy:inline">{t('composer.webSearch')}</span>
+      <span className={labelled ? undefined : 'hidden roomy:inline'}>
+        {t('composer.webSearch')}
+      </span>
     </Button>
   );
 };
