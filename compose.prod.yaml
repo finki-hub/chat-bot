@@ -202,6 +202,11 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?PGADMIN_EMAIL is required}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?PGADMIN_PASSWORD is required}
       TZ: ${TZ}
+    healthcheck:
+      interval: 30s
+      start_period: 60s
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/misc/ping"]
+      timeout: 5s
     image: dpage/pgadmin4:latest
     networks:
       - finki_stack
