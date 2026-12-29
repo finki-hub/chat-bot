@@ -164,3 +164,9 @@
 {"id": "doctoral-price", "category": "fees", "query": "Која е цената на докторски студии на ФИНКИ?", "must": [["4.750"]]}
 {"id": "doctoral-price-english", "category": "fees", "query": "How much do doctoral studies at FINKI cost?", "must": [["4,750", "4.750", "4750"]], "language": "en"}
 {"id": "latin-course-abbreviation", "category": "exams", "query": "vis vtor kolokvium koga", "must": [["Веројатност"], ["13 јануари", "13.01"]]}
+{"id": "exam-joint", "category": "exams", "query": "Кога е испитот по Калкулус 2 во јануарската сесија 2026/27?", "must": [["20 јануари", "20.01"], ["11:00"]]}
+{"id": "exam-international-group", "category": "exams", "query": "When is the Object-Oriented Programming exam for the international group in January 2027?", "must": [["January 26", "26 January", "26th"], ["14:00", "2:00", "2 PM"], ["117"]], "language": "en"}
+{"id": "exam-day-without-bookings", "category": "exams", "query": "Кои испити се на 20 јануари 2027?", "must": [["е-влада"], ["машинско учење"], ["калкулус 2"]], "must_not": ["МДТ"]}
+{"id": "teachers-fewest-courses", "category": "tools", "query": "Кои професори држат најмалку предмети овој семестар?", "must": [["еден", "1 предмет", "по 1"]], "tools": ["stats", "query_data"]}
+{"id": "demonstrator-classes", "category": "tools", "query": "Кои часови ги држат демонстратори овој семестар?", "must": [["вежби", "термин"]], "must_not": ["Не најдов"], "tools": ["query_data"]}
+{"id": "rooms-free-until", "category": "tools", "query": "Кои предавални се слободни во вторник во 17 часот и до кога?", "must": [["17"], ["18:00", "19:00", "20:00"]], "tools": ["list_rooms"]}
