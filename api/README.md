@@ -122,8 +122,8 @@ across searches (parallel searches overlap, so the sum exceeds wall-clock time).
 finished answer found nothing useful and no other tool answered, otherwise `null`. The
 `retrieval_gap` table keeps the search queries of these answers.
 
-The `Received chat request` and `chat.timing` logs have `test: true` for questions from
-test scripts inside the container. The Grafana dashboards leave those out.
+The `Received chat request`, `chat.timing` and `chat.tool` logs have `test: true` for
+questions from test scripts inside the container. The Grafana dashboards leave those out.
 
 ## Reranker fields
 
