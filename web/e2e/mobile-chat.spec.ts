@@ -645,10 +645,15 @@ test('phones show the questions left and name the switches', async ({
         .evaluate((row) => row.scrollWidth <= row.clientWidth),
     ).toBe(true);
   }
+  await page.getByTestId('composer-single-model').tap();
+  await expect(page.getByTestId('quota-popover')).toContainText('Уште 3 од');
   await page.screenshot({
     animations: 'disabled',
     path: testInfo.outputPath('sponsored-selector-mobile.png'),
   });
+  // Typing still reaches the message field.
+  await page.keyboard.type('zdravo');
+  await expect(page.getByTestId('composer-input')).toHaveValue('zdravo');
 });
 
 /* eslint-enable camelcase -- end catalog wire fixtures. */
