@@ -268,6 +268,7 @@ const SingleModel = ({
             'min-h-11 rounded-full transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-8',
           )}
           data-testid="composer-single-model"
+          title={quotaSentence(t, quota)}
           type="button"
         >
           <span aria-hidden="true">
@@ -283,6 +284,11 @@ const SingleModel = ({
         className="w-auto max-w-64 px-3 py-2 text-xs"
         collisionPadding={16}
         data-testid="quota-popover"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+        }}
+        // Just a sentence: as a dialog it would keep typing out of the message field.
+        role="note"
         side="top"
       >
         {quotaSentence(t, quota)}

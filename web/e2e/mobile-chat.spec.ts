@@ -651,6 +651,9 @@ test('phones show the questions left and name the switches', async ({
     animations: 'disabled',
     path: testInfo.outputPath('sponsored-selector-mobile.png'),
   });
+  // Typing still reaches the message field.
+  await page.keyboard.type('zdravo');
+  await expect(page.getByTestId('composer-input')).toHaveValue('zdravo');
 });
 
 /* eslint-enable camelcase -- end catalog wire fixtures. */
