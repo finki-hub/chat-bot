@@ -118,6 +118,9 @@ across searches (parallel searches overlap, so the sum exceeds wall-clock time).
 `retrieval_hit` is true when any search returned context; each search also reports
 `hit` and `source_count` on its `tool_called` event.
 
+The `Received chat request` and `chat.timing` logs have `test: true` for questions from
+test scripts inside the container. The Grafana dashboards leave those out.
+
 ## Reranker fields
 
 `reranker_fallback_reason` distinguishes:

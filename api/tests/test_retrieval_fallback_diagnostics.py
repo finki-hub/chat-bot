@@ -17,6 +17,7 @@ from app.schemas.chat import ChatSchema
 from app.schemas.chat_credentials import ChatCredentialSecret
 from app.schemas.questions import QuestionSchema
 from app.utils.exceptions import RetrievalError
+from app.utils.test_traffic import request_from
 from app.utils.timing import reset_request_timings, start_request_timings
 from tests.chat_models_access_support import settings
 
@@ -95,11 +96,13 @@ def test_invalid_rerank_entries_do_not_hide_valid_ranking(invalid):
     assert count == 1
 
 
+@pytest.mark.parametrize("from_script", [False, True])
 @pytest.mark.parametrize("has_candidates", [False, True])
 def test_real_retrieval_propagates_diagnostics_to_events_and_timing_log(
     monkeypatch,
     caplog,
     has_candidates,
+    from_script,
 ):
     """Run the chat endpoint with the agent's search, replacing only external I/O."""
     captured = {}
@@ -189,7 +192,8 @@ def test_real_retrieval_propagates_diagnostics_to_events_and_timing_log(
             )
         ]
 
-    anyio.run(run)
+    with request_from("127.0.0.1" if from_script else "172.18.0.9"):
+        anyio.run(run)
     properties = captured["$ai_generation"]
     assert properties["reranker_fallback_reason"] == (
         "empty_or_invalid_response" if has_candidates else "not_run"
@@ -205,6 +209,7 @@ def test_real_retrieval_propagates_diagnostics_to_events_and_timing_log(
     assert '"reranker_fallback": %s' % ("true" if has_candidates else "false") in (
         timing_log
     )
+    assert f'"test": {str(from_script).lower()}' in timing_log
     for private in (
         private_query,
         "private document",

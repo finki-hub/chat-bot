@@ -76,7 +76,7 @@ from app.utils.posthog_client import (
     safe_session_id,
 )
 from app.utils.settings import Settings, is_opencode_go_base_url
-from app.utils.test_traffic import is_test_host
+from app.utils.test_traffic import is_test_host, is_test_traffic
 from app.utils.timing import (
     RequestTimings,
     record_distinct_id,
@@ -556,6 +556,7 @@ async def _instrument_stream(
                     **timings.fallback_record(),
                     "retrieval_hit": retrieval_hit,
                     "outcome": outcome,
+                    "test": is_test_traffic(),
                     **record,
                 },
             ),
@@ -796,7 +797,10 @@ async def _prepare_chat_response_stream(
         )
     logger.info(
         "Received chat request: %s",
-        json.dumps(_chat_request_log_fields(payload), sort_keys=True),
+        json.dumps(
+            {**_chat_request_log_fields(payload), "test": is_test_traffic()},
+            sort_keys=True,
+        ),
     )
     settings: Settings = request.app.state.settings
     sponsored_model_id = settings.SPONSORED_MODEL_ID
