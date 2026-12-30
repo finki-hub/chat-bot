@@ -551,6 +551,18 @@ async def _instrument_stream(
             outcome = "empty_answer"
         retrieval_hit = observation.search_hit
         gap_reason = _gap_reason(observation, outcome)
+        effective_usage = (
+            observation.usage if any(observation.usage.values()) else usage
+        )
+        costs = None
+        if effective_usage is not None:
+            costs = cost_usd(
+                payload.inference_model,
+                effective_usage["input"],
+                effective_usage["output"],
+                effective_usage.get("cache_read", 0),
+                effective_usage.get("cache_write", 0),
+            )
         logger.info(
             "chat.timing %s",
             json.dumps(
@@ -563,6 +575,8 @@ async def _instrument_stream(
                     "retrieval_gap": gap_reason,
                     "outcome": outcome,
                     "test": is_test_traffic(),
+                    "access": model_access_mode,
+                    "cost_usd": None if costs is None else round(costs[2], 6),
                     **record,
                 },
             ),
@@ -594,9 +608,6 @@ async def _instrument_stream(
                 gap_writes[1],
                 web_search_pages(observation.sources, "".join(answer_parts)),
             )
-        effective_usage = (
-            observation.usage if any(observation.usage.values()) else usage
-        )
         _capture_chat_response(
             distinct_id=distinct_id,
             payload=payload,
@@ -624,20 +635,12 @@ async def _instrument_stream(
                 total_tokens=(effective_usage or {}).get("total", 0),
             )
         meta_payload = {"timing": record}
-        if effective_usage is not None:
-            costs = cost_usd(
-                payload.inference_model,
-                effective_usage["input"],
-                effective_usage["output"],
-                effective_usage.get("cache_read", 0),
-                effective_usage.get("cache_write", 0),
-            )
-            if costs is not None:
-                meta_payload["cost"] = {
-                    "input_usd": round(costs[0], 6),
-                    "output_usd": round(costs[1], 6),
-                    "total_usd": round(costs[2], 6),
-                }
+        if costs is not None:
+            meta_payload["cost"] = {
+                "input_usd": round(costs[0], 6),
+                "output_usd": round(costs[1], 6),
+                "total_usd": round(costs[2], 6),
+            }
         if storage is not None:
             schedule_discord_exchange(
                 storage,
