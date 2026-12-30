@@ -32,7 +32,11 @@ from app.constants.defaults import DEFAULT_EMBEDDINGS_MODEL
 from app.data.connection import Database
 from app.data.db import get_db
 from app.data.discord_conversations import DiscordExchange
-from app.data.retrieval_gaps import RetrievalGap, retrieval_gap_reason
+from app.data.retrieval_gaps import (
+    RetrievalGap,
+    RetrievalGapReason,
+    retrieval_gap_reason,
+)
 from app.data.sponsored_usage import (
     SponsoredQuotaExceededError,
     SponsoredRequestInProgressError,
@@ -546,6 +550,7 @@ async def _instrument_stream(
         if outcome == "completed" and not answered:
             outcome = "empty_answer"
         retrieval_hit = observation.search_hit
+        gap_reason = _gap_reason(observation, outcome)
         logger.info(
             "chat.timing %s",
             json.dumps(
@@ -555,21 +560,23 @@ async def _instrument_stream(
                     "embeddings_model": payload.embeddings_model.value,
                     **timings.fallback_record(),
                     "retrieval_hit": retrieval_hit,
+                    "retrieval_gap": gap_reason,
                     "outcome": outcome,
                     "test": is_test_traffic(),
                     **record,
                 },
             ),
         )
-        # A cancelled or failed answer may have stopped before its later searches.
-        if gap_writes is not None and outcome in _FINISHED_OUTCOMES:
+        if gap_writes is not None and gap_reason is not None:
             _schedule_retrieval_gap(
                 gap_writes,
                 payload=payload,
                 response_id=response_id,
                 observation=observation,
                 outcome=outcome,
+                reason=gap_reason,
             )
+        if gap_writes is not None and outcome in _FINISHED_OUTCOMES:
             gap_writes[0].schedule_web_pages(
                 gap_writes[1],
                 web_search_pages(observation.sources, "".join(answer_parts)),
@@ -665,6 +672,18 @@ async def _instrument_stream(
 _FINISHED_OUTCOMES = frozenset({"completed", "empty_answer"})
 
 
+def _gap_reason(
+    observation: StreamObservation,
+    outcome: str,
+) -> RetrievalGapReason | None:
+    # A cancelled or failed answer may have stopped before its later searches.
+    # Rooms, staff, timetables and semester dates come from their own lookups, so a
+    # weak knowledge base search on those questions is not a missing topic.
+    if outcome not in _FINISHED_OUTCOMES or observation.tool_answered:
+        return None
+    return retrieval_gap_reason(observation.searches)
+
+
 def _schedule_retrieval_gap(
     gap_writes: tuple[RetrievalGapWrites, Database],
     *,
@@ -672,12 +691,8 @@ def _schedule_retrieval_gap(
     response_id: UUID,
     observation: StreamObservation,
     outcome: str,
+    reason: RetrievalGapReason,
 ) -> None:
-    # Rooms, staff, timetables and semester dates come from their own lookups, so a
-    # weak knowledge base search on those questions is not a missing topic.
-    reason = retrieval_gap_reason(observation.searches)
-    if reason is None or observation.tool_answered:
-        return
     writes, db = gap_writes
     writes.schedule(
         db,

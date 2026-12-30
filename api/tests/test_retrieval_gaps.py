@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import cast
@@ -304,6 +305,24 @@ def test_stream_records_no_gap_for_a_failed_answer(monkeypatch) -> None:
     _, scheduled = _run_stream(monkeypatch, [MISS], body=_failed_body())
 
     assert scheduled == []
+
+
+@pytest.mark.parametrize(
+    ("searches", "logged"),
+    [([MISS, WEAK], '"weak_results"'), ([MISS, HIT], "null")],
+)
+def test_the_timing_log_says_why_nothing_was_found(
+    monkeypatch,
+    caplog,
+    searches: list[SearchAttempt],
+    logged: str,
+) -> None:
+    caplog.set_level(logging.INFO)
+
+    _run_stream(monkeypatch, searches)
+
+    [line] = [m for m in caplog.messages if m.startswith("chat.timing ")]
+    assert f'"retrieval_gap": {logged}' in line
 
 
 def _gap() -> RetrievalGap:
