@@ -1,4 +1,5 @@
 import json
+import logging
 from collections.abc import AsyncIterator
 from typing import cast
 from uuid import uuid4
@@ -72,7 +73,8 @@ class _Agent:
 
 
 @pytest.mark.anyio
-async def test_timing_separates_model_tools_and_first_text(monkeypatch):
+async def test_timing_separates_model_tools_and_first_text(monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
     clock = _Clock()
     monkeypatch.setattr("app.llms.agents.time.perf_counter", clock.perf_counter)
     captured: list[dict[str, object]] = []
@@ -113,6 +115,13 @@ async def test_timing_separates_model_tools_and_first_text(monkeypatch):
     assert timing["model_turns"] == 2
     assert timing["tokens_per_sec"] == 50.0
     assert timing["tools"] == [{"name": "get_course", "ms": 500.0, "ok": True}]
+    [tool_line] = [m for m in caplog.messages if m.startswith("chat.tool ")]
+    assert json.loads(tool_line.removeprefix("chat.tool ")) == {
+        "name": "get_course",
+        "ms": 500.0,
+        "ok": True,
+        "test": False,
+    }
     assert meta["cost"]["input_usd"] == pytest.approx(0.000038)
     assert captured[0]["llm_generation_ms"] == 4_000.0
     assert captured[0]["ttft_ms"] == 2_500.0

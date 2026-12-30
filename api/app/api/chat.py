@@ -567,6 +567,19 @@ async def _instrument_stream(
                 },
             ),
         )
+        # One line per tool, since a log query cannot go through the list above.
+        for run in observation.tool_runs:
+            logger.info(
+                "chat.tool %s",
+                json.dumps(
+                    {
+                        "name": run.name,
+                        "ms": _ms(run.ms),
+                        "ok": run.ok,
+                        "test": is_test_traffic(),
+                    },
+                ),
+            )
         if gap_writes is not None and gap_reason is not None:
             _schedule_retrieval_gap(
                 gap_writes,
