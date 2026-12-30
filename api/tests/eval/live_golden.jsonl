@@ -173,3 +173,4 @@
 {"id": "course-materials-channel", "category": "tools", "query": "Каде има материјали за Дискретна математика 1?", "must": [["811366987602722867"]], "tools": ["get_course"]}
 {"id": "abbreviation-inside-question", "category": "tools", "query": "imam vvnp da prezapisam i uste nekoj izboren, dali mozam i diplomska so 199 krediti na akreditacija 2018?", "must": [["вовед во науката за податоци"]], "tools": ["get_course"]}
 {"id": "hpc-courses-done", "category": "credits", "query": "zavrshiv 6 hpc kursevi. shto sega?", "must": [["сертификат"], ["молба"]]}
+{"id": "midterms-of-program-year", "category": "tools", "query": "Кој е распоредот за 3 година СИИС втор колоквиум?", "must": [["бази на податоци"], ["дизајн и архитектура на софтвер"]], "tools": ["list_exams"]}
