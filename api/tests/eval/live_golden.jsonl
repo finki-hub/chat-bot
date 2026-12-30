@@ -171,3 +171,5 @@
 {"id": "demonstrator-classes", "category": "tools", "query": "Кои часови ги држат демонстратори овој семестар?", "must": [["вежби", "термин"]], "must_not": ["Не најдов"], "tools": ["query_data"]}
 {"id": "rooms-free-until", "category": "tools", "query": "Кои предавални се слободни во вторник во 17 часот и до кога?", "must": [["17"], ["18:00", "19:00", "20:00"]], "tools": ["list_rooms"]}
 {"id": "course-materials-channel", "category": "tools", "query": "Каде има материјали за Дискретна математика 1?", "must": [["811366987602722867"]], "tools": ["get_course"]}
+{"id": "abbreviation-inside-question", "category": "tools", "query": "imam vvnp da prezapisam i uste nekoj izboren, dali mozam i diplomska so 199 krediti na akreditacija 2018?", "must": [["вовед во науката за податоци"]], "tools": ["get_course"]}
+{"id": "hpc-courses-done", "category": "credits", "query": "zavrshiv 6 hpc kursevi. shto sega?", "must": [["сертификат"], ["молба"]]}
