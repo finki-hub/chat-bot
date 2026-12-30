@@ -12,6 +12,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.api.embeddings import router as embeddings_router
 from app.api.health import router as health_router
+from app.api.metrics import router as metrics_router
 from app.api.rerank import router as rerank_router
 from app.llms.bge_m3 import init_bge_m3_embedder
 from app.llms.reranker import init_reranker
@@ -88,6 +89,7 @@ def make_app(settings: Settings) -> FastAPI:
     app.include_router(embeddings_router)
     app.include_router(rerank_router)
     app.include_router(health_router)
+    app.include_router(metrics_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
