@@ -357,6 +357,7 @@ GPU API service (`/gpu-api` directory, default port `8888`):
 - `/embeddings/embed` - generate embedding vectors for input text(s)
 - `/rerank/` - re-rank documents by relevance to a query
 - `/health/` - liveness check; `/health/health` - detailed GPU API health check
+- `/metrics` - temperature, memory and load of the GPU and its server, for Prometheus
 
 Web BFF (`/web`, default port `3000`):
 

@@ -22,7 +22,7 @@ def make_test_client() -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-def test_openapi_exposes_gpu_inference_and_health_routes():
+def test_openapi_exposes_gpu_inference_health_and_metrics_routes():
     client = make_test_client()
 
     paths = set(client.get("/openapi.json").json()["paths"])
@@ -31,6 +31,7 @@ def test_openapi_exposes_gpu_inference_and_health_routes():
         "/embeddings/embed",
         "/health/",
         "/health/health",
+        "/metrics",
         "/rerank/",
     }
 
