@@ -1,4 +1,5 @@
 import json
+import logging
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
@@ -68,6 +69,29 @@ def _run_captured_stream(
     assert len(captured) == 1
     _, _, props = captured.pop()
     return chunks, props
+
+
+def test_the_timing_log_says_what_the_answer_cost(monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+
+    _run_captured_stream(monkeypatch, _body(), Model.CLAUDE_SONNET_5_6)
+
+    [line] = [m for m in caplog.messages if m.startswith("chat.timing ")]
+    record = json.loads(line.removeprefix("chat.timing "))
+    assert record["cost_usd"] == pytest.approx(0.012)
+    assert record["access"] == "ordinary"
+
+
+def test_the_timing_log_leaves_an_unknown_cost_empty(monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+
+    async def body() -> AsyncIterator[str]:
+        yield "event: done\ndata: {}\n\n"
+
+    _run_captured_stream(monkeypatch, body(), Model.CLAUDE_SONNET_5_6)
+
+    [line] = [m for m in caplog.messages if m.startswith("chat.timing ")]
+    assert json.loads(line.removeprefix("chat.timing "))["cost_usd"] is None
 
 
 def test_chat_stream_emits_cost_diagnostics_when_pricing_is_known(monkeypatch):
