@@ -11,6 +11,11 @@ import { type MouseEvent, useId } from 'react';
 import { WebSearchChip } from '@/components/chat/web-search-chip';
 import { Button } from '@/components/ui/button';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
   Select,
   SelectContent,
   SelectGroup,
@@ -34,6 +39,7 @@ import {
   isReasoningMandatoryModel,
 } from '@/lib/reasoning';
 import { useT } from '@/lib/use-language';
+import { cn } from '@/lib/utils';
 
 export type ComposerActionsProps = {
   availableProviders: ReadonlySet<string>;
@@ -254,19 +260,34 @@ const SingleModel = ({
     : t('composer.quotaQuestions');
 
   return (
-    <span
-      className={SINGLE_MODEL_CLASS}
-      data-testid="composer-single-model"
-      title={quotaSentence(t, quota)}
-    >
-      <span aria-hidden="true">
-        <span className="max-[389px]:hidden">{fill(questions, count)}</span>
-        <span className="min-[390px]:hidden">
-          {fill(t('composer.quotaLeft'), count)}
-        </span>
-      </span>
-      <span className="sr-only">{quotaSentence(t, quota)}</span>
-    </span>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          className={cn(
+            SINGLE_MODEL_CLASS,
+            'min-h-11 rounded-full transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pointer-fine:min-h-8',
+          )}
+          data-testid="composer-single-model"
+          type="button"
+        >
+          <span aria-hidden="true">
+            <span className="max-[389px]:hidden">{fill(questions, count)}</span>
+            <span className="min-[390px]:hidden">
+              {fill(t('composer.quotaLeft'), count)}
+            </span>
+          </span>
+          <span className="sr-only">{quotaSentence(t, quota)}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-auto max-w-64 px-3 py-2 text-xs"
+        collisionPadding={16}
+        data-testid="quota-popover"
+        side="top"
+      >
+        {quotaSentence(t, quota)}
+      </PopoverContent>
+    </Popover>
   );
 };
 

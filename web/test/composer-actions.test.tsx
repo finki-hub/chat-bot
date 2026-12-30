@@ -238,6 +238,18 @@ describe('ComposerActions with one usable model', () => {
     expect(screen.getByText('Веб')).not.toHaveClass('hidden');
   });
 
+  it('tells the limit and the renewal time on a tap', async () => {
+    render(<ComposerActions {...oneUsableModel()} />);
+
+    expect(screen.queryByTestId('quota-popover')).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByTestId('composer-single-model'));
+
+    expect(screen.getByTestId('quota-popover')).toHaveTextContent(
+      'Уште 8 од 10 бесплатни прашања. Се обновуваат во 01:00.',
+    );
+  });
+
   it('lists the models of a saved key and no others', async () => {
     const props = oneUsableModel();
     render(
