@@ -135,9 +135,12 @@ const CardLinks = ({
 };
 
 export const CalendarButton = ({
+  count,
   onClick,
   title,
 }: {
+  // How many events are chosen; none leaves nothing to add.
+  count?: number;
   onClick: () => void;
   title: string;
 }) => {
@@ -146,6 +149,7 @@ export const CalendarButton = ({
   return (
     <Button
       className="min-h-11 sm:pointer-fine:min-h-8"
+      disabled={count === 0}
       onClick={onClick}
       size="sm"
       title={title}
@@ -154,6 +158,7 @@ export const CalendarButton = ({
     >
       <CalendarPlus aria-hidden="true" />
       {t('widgets.addToCalendar')}
+      {count === undefined ? null : ` (${String(count)})`}
     </Button>
   );
 };

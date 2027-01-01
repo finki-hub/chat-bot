@@ -543,9 +543,12 @@ export const en: Record<keyof typeof mk, string> = {
   'widgets.course.topics': 'Weekly topics',
   'widgets.course.winter': 'winter',
   'widgets.directions': 'How to get there',
+  'widgets.exam.elective': 'Elective',
   'widgets.exam.in': 'in {days}',
+  'widgets.exam.mandatory': 'Mandatory',
   'widgets.exam.passed': 'Past',
   'widgets.exams': 'Exams',
+  'widgets.examsCalendarChoose': 'Choose which exams to add to your calendar',
   'widgets.examsCalendarHint':
     'Download these exams as events, with a reminder one day before',
   'widgets.examSession.day': 'day',

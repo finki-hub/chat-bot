@@ -549,9 +549,12 @@ export const mk = {
   'widgets.course.topics': 'Теми по недели',
   'widgets.course.winter': 'зимски',
   'widgets.directions': 'Како да стигнеш',
+  'widgets.exam.elective': 'Изборни',
   'widgets.exam.in': 'за {days}',
+  'widgets.exam.mandatory': 'Задолжителни',
   'widgets.exam.passed': 'Помина',
   'widgets.exams': 'Испити',
+  'widgets.examsCalendarChoose': 'Избери кои испити да ги додадеш во календар',
   'widgets.examsCalendarHint':
     'Преземи ги овие испити како настани, со потсетник еден ден порано',
   'widgets.examSession.day': 'ден',
