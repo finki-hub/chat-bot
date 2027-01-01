@@ -549,9 +549,12 @@ export const sq: Record<keyof typeof mk, string> = {
   'widgets.course.topics': 'Temat sipas javëve',
   'widgets.course.winter': 'dimëror',
   'widgets.directions': 'Si të shkosh atje',
+  'widgets.exam.elective': 'Zgjedhore',
   'widgets.exam.in': 'edhe {days}',
+  'widgets.exam.mandatory': 'Të detyrueshme',
   'widgets.exam.passed': 'Ka kaluar',
   'widgets.exams': 'Provime',
+  'widgets.examsCalendarChoose': 'Zgjidh cilat provime t’i shtosh në kalendar',
   'widgets.examsCalendarHint':
     'Shkarko këto provime si ngjarje, me kujtesë një ditë më parë',
   'widgets.examSession.day': 'ditë',

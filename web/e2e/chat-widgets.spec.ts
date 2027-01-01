@@ -503,8 +503,16 @@ test.describe('chat widgets', () => {
         [exams, 'ispiti-finki.ics'],
         [page.getByTestId('widget-exam-sessions'), 'ispitni-sesii-finki.ics'],
       ] as const) {
+        const add = card.getByRole('button', { name: 'Додај во календар' });
+
+        if (card === exams) {
+          // Exams of several courses are chosen first.
+          await add.click();
+          await shoot(page, 'exams-choosing');
+        }
+
         const downloadEvent = page.waitForEvent('download');
-        await card.getByRole('button', { name: 'Додај во календар' }).click();
+        await add.click();
         const download = await downloadEvent;
 
         expect(download.suggestedFilename()).toBe(file);

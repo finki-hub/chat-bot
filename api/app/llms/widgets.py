@@ -272,6 +272,7 @@ class _Exam(BaseModel):
     ends: str | None = None
     rooms: str | None = None
     matched_rooms: list[_ExamRoom] | None = None
+    program_status: str | None = None
 
 
 class _Exams(BaseModel):
@@ -849,6 +850,10 @@ def _exam(exam: _Exam) -> dict[str, object] | None:
             starts=starts,
             ends=ends if starts and ends and starts < ends else None,
             rooms=_clean(exam.rooms, 200),
+            # Only a lookup for a program knows which of its courses are mandatory.
+            mandatory=exam.program_status.startswith("задолж")
+            if exam.program_status
+            else None,
             buildings=list(buildings)[:_MAX_BUILDINGS] or None,
         ),
     }

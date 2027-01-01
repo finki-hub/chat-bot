@@ -97,7 +97,9 @@ export type Exam = {
   coursesEn?: readonly string[];
   date: string;
   ends?: string;
-  // As the schedule lists them ("лаб. 138, 117").
+  // Known only when the exams were looked up for a program.
+  mandatory?: boolean;
+  // By the names on their doors ("лаб. 138, 200аб").
   rooms?: string;
   session: string;
   starts?: string;
@@ -784,6 +786,10 @@ const toExam = (value: unknown): Exam | null => {
       ends:
         starts !== undefined && ends !== undefined && starts < ends
           ? ends
+          : undefined,
+      mandatory:
+        typeof value['mandatory'] === 'boolean'
+          ? value['mandatory']
           : undefined,
       rooms: text(value['rooms'], 200),
       starts,
@@ -1756,8 +1762,23 @@ const examNames = ({ courses = [], coursesEn = [], title }: Exam): string[] => [
   ...coursesEn,
 ];
 
-// The exams whose day the answer gives, soonest first. Many exams share a day,
-// so one from a list of several courses must also be named.
+// The exams of a program in two groups, when it has both kinds among them.
+export const examGroups = (
+  exams: readonly Exam[],
+): undefined | { elective: Exam[]; mandatory: Exam[] } => {
+  const mandatory = exams.filter((exam) => exam.mandatory === true);
+  const elective = exams.filter((exam) => exam.mandatory === false);
+
+  return mandatory.length > 0 &&
+    elective.length > 0 &&
+    mandatory.length + elective.length === exams.length
+    ? { elective, mandatory }
+    : undefined;
+};
+
+// The exams whose day the answer gives, mandatory ones first, then soonest
+// first. Many exams share a day, so one from a list of several courses must
+// also be named.
 export const selectExams = (
   widgets: readonly ChatWidget[],
   answer: string,
@@ -1789,11 +1810,15 @@ export const selectExams = (
     }
   }
 
-  return found
+  const exams = found
     .values()
     .toArray()
-    .toSorted((a, b) => (examOrder(a) < examOrder(b) ? -1 : 1))
-    .slice(0, MAX_SHOWN_EXAMS);
+    .toSorted((a, b) => (examOrder(a) < examOrder(b) ? -1 : 1));
+  const groups = examGroups(exams);
+
+  return (
+    groups === undefined ? exams : [...groups.mandatory, ...groups.elective]
+  ).slice(0, MAX_SHOWN_EXAMS);
 };
 
 // "Dönem" is also an exam session, so it needs its season.

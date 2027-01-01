@@ -1,27 +1,31 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatWidgets } from '@/components/chat/chat-widgets';
+import * as calendar from '@/lib/calendar';
 import { examsCalendar, examSessionsCalendar } from '@/lib/calendar';
 import { translators } from '@/lib/i18n';
 import { type ExamsWidget, parseWidget, selectExams } from '@/lib/widgets';
+
+const SESSION = '2026/2027 Јануари';
+const MATH = 'Математика 3';
 
 const math = {
   buildings: ['ТМФ', 'Бараки'],
   date: '2027-01-20',
   ends: '15:00',
   rooms: '315, лаб. 138, Б1',
-  session: '2026/2027 Јануари',
+  session: SESSION,
   starts: '12:00',
-  title: 'Математика 3',
+  title: MATH,
 };
 const web = {
   date: '2027-01-20',
-  session: '2026/2027 Јануари',
+  session: SESSION,
   title: 'Веб програмирање',
 };
 const one: ExamsWidget = {
-  course: 'Математика 3',
+  course: MATH,
   items: [math],
   type: 'exams',
 };
@@ -30,6 +34,14 @@ const at = (instant: string): number =>
   Temporal.Instant.from(instant).epochMilliseconds;
 
 const EXAM_ID = /UID:exam-.+/u;
+
+const programExam = (title: string, day: number, mandatory: boolean) => ({
+  date: `2027-01-${String(day)}`,
+  mandatory,
+  session: SESSION,
+  starts: '08:00',
+  title,
+});
 
 describe('exam cards', () => {
   beforeEach(() => {
@@ -43,7 +55,7 @@ describe('exam cards', () => {
   it('keeps only checked exams', () => {
     expect(
       parseWidget({
-        course: 'Математика 3',
+        course: MATH,
         items: [
           math,
           { ...math, date: '20.01.2027' },
@@ -52,7 +64,7 @@ describe('exam cards', () => {
         type: 'exams',
       }),
     ).toStrictEqual({
-      course: 'Математика 3',
+      course: MATH,
       items: [math, { ...web, starts: '12:00' }],
       type: 'exams',
     });
@@ -192,7 +204,7 @@ describe('exam cards', () => {
     const file = examSessionsCalendar(translators.mk, [
       {
         ends: '2027-02-12',
-        session: '2026/2027 Јануари',
+        session: SESSION,
         starts: '2027-01-18',
       },
     ]).replaceAll('\r\n ', '');
@@ -200,5 +212,82 @@ describe('exam cards', () => {
     expect(file).toContain('DTSTART;VALUE=DATE:20270118');
     expect(file).toContain('DTEND;VALUE=DATE:20270213');
     expect(file).toContain('SUMMARY:Испити: 2026/2027 Јануари');
+  });
+
+  describe('a list for a program', () => {
+    const program: ExamsWidget = {
+      items: [
+        programExam('Дигитизација', 19, false),
+        programExam(MATH, 20, true),
+        programExam('Роботика', 21, false),
+        programExam('Алгоритми', 22, true),
+        programExam('Економија', 23, false),
+        programExam('Криптографија', 24, false),
+      ],
+      type: 'exams',
+    };
+    const answer = program.items
+      .map(({ date, title }) => `${title}: ${date.slice(-2)}.01.2027`)
+      .join('; ');
+
+    const show = () => {
+      render(
+        <ChatWidgets
+          answer={answer}
+          widgets={[program]}
+        />,
+      );
+
+      return within(screen.getByTestId('widget-exams'));
+    };
+
+    it('lists the mandatory exams first and folds the rest', () => {
+      const card = show();
+
+      expect(card.getByText('Задолжителни')).toBeInTheDocument();
+      expect(card.getByText('Изборни')).toBeInTheDocument();
+      expect(
+        card.getAllByRole('listitem').map((item) => item.textContent),
+      ).toStrictEqual([
+        expect.stringContaining(MATH),
+        expect.stringContaining('Алгоритми'),
+        expect.stringContaining('Дигитизација'),
+        expect.stringContaining('Роботика'),
+      ]);
+      expect(card.getAllByText(SESSION)).toHaveLength(1);
+
+      fireEvent.click(
+        card.getByRole('button', { name: 'Прикажи ги сите (6)' }),
+      );
+      expect(card.getAllByRole('listitem')).toHaveLength(6);
+    });
+
+    it('lets the student choose what goes in the calendar', () => {
+      const download = vi
+        .spyOn(calendar, 'downloadCalendar')
+        .mockReturnValue(undefined);
+      const card = show();
+
+      fireEvent.click(card.getByRole('button', { name: 'Додај во календар' }));
+      expect(download).not.toHaveBeenCalled();
+      expect(
+        card
+          .getAllByRole('checkbox', { checked: true })
+          .map((box) => box.closest('label')?.textContent),
+      ).toStrictEqual([MATH, 'Алгоритми']);
+
+      fireEvent.click(card.getByRole('checkbox', { name: 'Роботика' }));
+      fireEvent.click(card.getByRole('checkbox', { name: 'Алгоритми' }));
+      fireEvent.click(
+        card.getByRole('button', { name: 'Додај во календар (2)' }),
+      );
+
+      const file = download.mock.calls[0]?.[0] ?? '';
+      expect(file.match(/SUMMARY:.+/gu)).toStrictEqual([
+        'SUMMARY:Испит: Математика 3',
+        'SUMMARY:Испит: Роботика',
+      ]);
+      expect(card.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
   });
 });

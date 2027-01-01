@@ -539,9 +539,12 @@ export const tr: Record<keyof typeof mk, string> = {
   'widgets.course.topics': 'Haftalık konular',
   'widgets.course.winter': 'güz',
   'widgets.directions': 'Nasıl gidilir',
+  'widgets.exam.elective': 'Seçmeli',
   'widgets.exam.in': '{days} sonra',
+  'widgets.exam.mandatory': 'Zorunlu',
   'widgets.exam.passed': 'Tarihi geçti',
   'widgets.exams': 'Sınavlar',
+  'widgets.examsCalendarChoose': 'Takvime eklenecek sınavları seç',
   'widgets.examsCalendarHint':
     'Bu sınavları bir gün önceden hatırlatmalı etkinlikler olarak indir',
   'widgets.examSession.day': 'gün',
